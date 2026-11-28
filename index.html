@@ -324,7 +324,7 @@ function finishShake(){
  if(finds.length>4)setTimeout(()=>float('+'+(finds.length-4)+' más · '+$$(sum),P.x,L.feet-200*SC,'#ffd84a',15),900);
  for(let i=0;i<24;i++)part(P.x+20*SC,L.feet-50*SC,rnd(-200,200)*SC,rnd(-380,-120)*SC,rnd(.6,1.1),best?TIERS[best.t].c:'#fff',rnd(2,5)*SC,'s');
  if(best&&best.t>=4){const nm=itemName(G.zone,best.t,best.m);bigMsg('¡'+TIERS[best.t].n.toUpperCase()+'!',nm+' · '+best.kg.toFixed(2)+' kg · '+$$(best.v),TIERS[best.t].c);sBig();
-  G.last={txt:nm+' ('+best.kg.toFixed(2)+' kg)',r:best.t,t:Date.now()};if(!G.best||best.v>G.best.v)G.best={txt:nm+' ('+best.kg.toFixed(2)+' kg)',r:best.t,v:best.v};pushRank();feedAdd('Vos encontraste '+nm,TIERS[best.t].c)}
+  G.last={txt:nm+' ('+best.kg.toFixed(2)+' kg)',r:best.t,t:Date.now()};if(!G.best||best.v>G.best.v)G.best={txt:nm+' ('+best.kg.toFixed(2)+' kg)',r:best.t,v:best.v};pushRank();feedAdd('Vos encontraste '+nm,TIERS[best.t].c);botReact('find',nm)}
  if(Math.random()<.06*(1+Math.min(bonus().luck,4)*.1)*(isAdmin()?5:1)){G.geo[G.zone]=(G.geo[G.zone]||0)+1;setTimeout(()=>{float('¡GEODA!',P.x,L.feet-230*SC,'#c070ff',24);tone(300,.4,'sine',.12,600)},1100);updDots()}
  if(lost)toast('Mochila llena: se perdieron '+lost+' hallazgos. ¡Vendé!');
  shakeProg=0;P.pan=0;P.hole=0;P.state='toShore';save();
@@ -364,19 +364,92 @@ let myRank=99;
 function rankList(){const L=[];for(const d of rankDocs)if(d.id!==UID)L.push({nick:String(d.nick||'Buscador').slice(0,16),score:Number(d.score)||0,rb:Number(d.rb)||0,best:d.best&&d.best.txt?String(d.best.txt).slice(0,40):'',kind:'real'});
  BOTS.forEach((b,i)=>L.push({nick:b[0],score:botScore(b,i),rb:Math.floor(Math.log10(Math.max(10,botScore(b,i)))/3.5),best:'',kind:'bot'}));
  L.push({nick:G.nick||'Vos',score:G.life,rb:G.rb,best:G.best?G.best.txt:'',kind:'me',rey:G.rey});L.sort((a,b)=>b.score-a.score);return L}
-function rankTick(dt){const L=rankList();myRank=L.findIndex(x=>x.kind==='me')+1;
+function rankTick(dt){const L=rankList();myRank=L.findIndex(x=>x.kind==='me')+1;if(typeof rankEvents==='function')rankEvents(L);
  if(myRank===1&&!G.rey){G.top1+=dt;if(G.top1>=600){G.rey=true;const p={id:G.pid++,t:'rey',g:false,lv:1};G.pets.push(p);if(G.eq.length<slots())G.eq.push(p.id);else G.eq[G.eq.length-1]=p.id;save();sBig();bigMsg('¡REY DEL RÍO!','Mascota Exótica única: suerte, venta y fuerza enormes','#ffd84a');chatAdd('Admin','Felicitaciones '+G.nick+'. Diez minutos en la cima: el Rey del Río es tuyo.','#ffd84a');for(let i=0;i<80;i++)part(W/2,H/2,rnd(-600,600),rnd(-700,200),rnd(1,2),'exotic',rnd(4,9),'s')}}
  else if(myRank!==1)G.top1=0;
  const h=$('rankHud');h.classList.toggle('top',myRank===1);h.textContent=myRank===1?(G.rey?'TOP 1 · Rey del Río':'TOP 1 · '+Math.floor(G.top1/60)+':'+String(Math.floor(G.top1%60)).padStart(2,'0')+' / 10:00'):'#'+myRank+' en el ranking'}
 /* ===== chat y admin abuse ===== */
-const BOTLINES=['alguien sabe dónde sale el Corazón del Río?','me salió un Ópalo Brillante jaja','admin abuse cuando??','voy por el rebirth 2','cuánto vale la Pala Divina? 100T?? noo','el volcán paga re bien','alguien tiene el Guardián del Río?','hora dorada = vender todo','me quedé sin lugar en la mochila otra vez','gg','fusioné 3 Piedritas y salió dorada','quién es el top 1?','el glaciar es hermoso','tengo 4 geodas sin abrir','alguien me pasa el truco para el PERFECTO?'];
+const BOTLINES=['alguien sabe dónde sale el Corazón del Río?','me salió un Ópalo Brillante jaja','admin abuse cuando??','voy por el rebirth 2','la Pala Divina pide Secretos, qué difícil','el volcán paga re bien','alguien tiene el Guardián del Río?','hora dorada = vender todo','me quedé sin lugar en la mochila otra vez','gg','fusioné 3 Piedritas y salió dorada','quién es el top 1?','el glaciar es hermoso','tengo 4 geodas sin abrir','alguien me pasa el truco para el PERFECTO?'];
 const HYPE=['ADMIN ABUSE!!!','LETS GOOO','al río todos','suerte x10 noooo','me salió un Secreto!!!','gracias admin','ahora sí rebirth'];
 let chatT=12,chatOpen=false;
 function chatAdd(n,t,c){const d=document.createElement('div');const b=document.createElement('b');b.textContent=n+': ';b.style.color=c||'#8fd0ff';d.append(b,document.createTextNode(t));const log=$('chatLog');log.append(d);while(log.children.length>40)log.firstChild.remove();log.scrollTop=log.scrollHeight;if(!chatOpen)$('chatDot').classList.remove('hidden')}
 function botSay(t){const b=BOTS[Math.floor(rnd(0,BOTS.length))];chatAdd(b[0]+' (bot)',t||BOTLINES[Math.floor(rnd(0,BOTLINES.length))])}
 function adminAbuse(){const now=Date.now();if(now<G.adminCD){const m=Math.ceil((G.adminCD-now)/60e3);setTimeout(()=>chatAdd('Admin','Tranqui, el próximo admin abuse es en '+m+' min.','#ffd84a'),700);return}
  G.adminCD=now+36e5;save();setTimeout(()=>{chatAdd('Admin','Bueno, bueno… ¡ADMIN ABUSE ACTIVADO! 3 minutos.','#ffd84a');EV={k:'admin',n:'ADMIN ABUSE',d:'Suerte x10 · Venta x5 · Geodas x5',t:180};$('event').classList.remove('hidden');bigMsg('ADMIN ABUSE','Suerte x10 · Venta x5 · Geodas x5','rainbow');sBig();for(let i=0;i<4;i++)setTimeout(()=>botSay(HYPE[Math.floor(rnd(0,HYPE.length))]),600+i*700)},900)}
-$('chatF').addEventListener('submit',e=>{e.preventDefault();const v=$('chatI').value.trim().slice(0,80);if(!v)return;$('chatI').value='';chatAdd(G.nick||'Vos',v,'#ffd84a');if(/admin\s*abuse/i.test(v))adminAbuse();else if(Math.random()<.5)setTimeout(()=>botSay(['jaja','posta','dale','sí','nah','tal cual','ni idea'][Math.floor(rnd(0,7))]+(Math.random()<.3?' '+(G.nick||''):'')),rnd(1000,3000))});
+/* ===== cerebro de los bots del chat ===== */
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const norm=t=>t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const botNames=()=>BOTS.map(b=>b[0]);
+const say=(bot,t,d)=>setTimeout(()=>chatAdd(bot+' (bot)',t),d==null?rnd(1200,3200):d);
+function ctxInfo(){const L=rankList(),i=L.findIndex(x=>x.kind==='me');const best=G.eq.map(id=>G.pets.find(p=>p.id===id)).filter(Boolean).sort((a,b)=>petR(b)-petR(a))[0];let gs=0;for(const k in G.geo)gs+=G.geo[k];
+ return{L,rank:i+1,above:i>0?L[i-1]:null,below:L[i+1]||null,top:L[0],pet:best?{n:PETS.find(d=>d.id===best.t).n,lv:best.lv||1,g:best.g}:null,sh:SHOVELS[G.shovel].n,pan:PANS[G.pan].n,zone:ZONES[G.zone].n,rb:G.rb,pct:Math.min(100,Math.floor(G.money/REQ(G.rb)*100)),geo:gs,found:Object.keys(G.found).length,nick:G.nick||'che'}}
+function nearBot(){const c=ctxInfo();const n=[c.above,c.below].filter(x=>x&&x.kind==='bot');return n.length&&Math.random()<.6?pick(n).nick:pick(botNames())}
+let pendQ=null;
+const QUESTIONS=[
+ {k:'rank',q:c=>c.above&&c.above.kind==='bot'?`@${c.nick} cuánto te falta para pasarme? jaja`:`@${c.nick} cómo hiciste para estar #${c.rank}??`,who:c=>c.above&&c.above.kind==='bot'?c.above.nick:null},
+ {k:'pet',q:c=>`@${c.nick} cuál es tu mejor mascota?`},
+ {k:'rb',q:c=>`@${c.nick} en qué rebirth estás?`},
+ {k:'best',q:c=>`@${c.nick} qué es lo mejor que encontraste hasta ahora?`},
+ {k:'zone',q:c=>`@${c.nick} qué zona te gusta más?`},
+ {k:'geo',q:c=>`@${c.nick} me pasás una geoda? jaja`},
+ {k:'tip',q:c=>`alguien sabe cómo sacar más PERFECTOS? @${c.nick} vos sabés?`},
+ {k:'pan',q:c=>`@${c.nick} qué batea usás? la mía es malísima`},
+ {k:'goal',q:c=>`@${c.nick} cuánto te falta para el rebirth ${c.rb+1}?`}];
+const REMARKS=[
+ c=>c.above&&c.above.kind==='bot'?`@${c.nick} estás a ${$$(Math.max(0,c.above.score-G.life))} de pasarme, ni lo intentes jaja`:null,
+ c=>c.below&&c.below.kind==='bot'?`@${c.nick} te estoy alcanzando eh, cuidado`:null,
+ c=>c.pet?`@${c.nick} ese ${c.pet.n} nivel ${c.pet.lv} que tenés está muy bueno`:null,
+ c=>c.rank===1?`@${c.nick} cómo estás primero en el ranking? hacés trampa? jaja`:`el top 1 es ${c.top.nick}, alguien lo pasa?`,
+ c=>c.geo>0?`@${c.nick} tenés ${c.geo} geoda${c.geo>1?'s':''} sin abrir, abrilas!!`:null,
+ c=>c.pct>=100?`@${c.nick} ya podés hacer rebirth, qué esperás?`:c.pct>40?`@${c.nick} ya tenés el ${c.pct}% para el rebirth, vas bien`:null,
+ c=>`@${c.nick} me gusta tu ${c.sh}`,
+ c=>c.found>3?`@${c.nick} cuántos te faltan de la colección? yo tengo ${c.found-3} jaja`:null,
+ c=>G.best?`@${c.nick} vi que sacaste ${G.best.txt}, qué suerte que tenés`:null];
+function botAsk(){const c=ctxInfo();if(Math.random()<.55){const Q=pick(QUESTIONS);const bot=(Q.who&&Q.who(c))||nearBot();pendQ={k:Q.k,bot,t:Date.now()};say(bot,Q.q(c),0)}else{const opts=REMARKS.map(f=>f(c)).filter(Boolean);if(opts.length)say(nearBot(),pick(opts),0)}}
+function answerQ(q,v,c){const t=norm(v),yes=/^(si|sii+|obvio|dale|claro|ok|okey|bueno|va)\b/.test(t),no=/^(no+|nop|nah|ni ahi|jamas|nunca)\b/.test(t),num=(t.match(/\d+/)||[])[0];const b=q.bot;
+ if(q.k==='rank'){const a=rankList().find(x=>x.nick===b);if(a&&a.score>G.life)return`jaja te faltan ${$$(a.score-G.life)}, suerte con eso`;return`eh ya me pasaste, no vale`}
+ if(q.k==='pet'){const m=PETS.find(d=>t.includes(norm(d.n).split(' ')[0]));if(m&&c.pet&&norm(c.pet.n).includes(norm(m.n).split(' ')[0]))return`uh el ${m.n} nivel ${c.pet.lv}, tremendo`;if(m)return m.r>=3?`no te creo que tengas un ${m.n} jaja`:`el ${m.n} está bien, pero subilo de nivel`;return c.pet?`yo veo que tenés el ${c.pet.n} equipado jaja`:`equipate alguna mascota che, ayudan un montón`}
+ if(q.k==='rb'){if(num!=null){const n=+num;if(n===G.rb)return n===0?'todo bien, arrancando':`nice, rebirth ${n}`;return n>G.rb?`mentiroso jaja, estás en el rebirth ${G.rb}`:`posta? jaja`}return`dale decime un número jaja`}
+ if(q.k==='best'){if(G.best)return t.length>2?`lo vi, ${G.best.txt}. qué suerte`:`dale contame`;return'todavía nada? seguí sacudiendo'}
+ if(q.k==='zone'){const z=ZONES.find(z=>t.includes(norm(z.n).split(' ')[0].slice(0,5)));if(z)return G.zones[ZONES.indexOf(z)]?`${z.n} es lo más`:`${z.n}? todavía no la tenés desbloqueada jaja`;return`yo estoy acá en ${c.zone} con vos`}
+ if(q.k==='geo'){if(yes)return'gracias crack!! (igual no se puede tradear jaja)';if(no)return'rata jaja';return'era chiste jaja'}
+ if(q.k==='tip'){return t.length>4?'gracias, lo voy a probar':'bueno nadie sabe jaja'}
+ if(q.k==='pan'){return`yo veo que usás la ${PANS[G.pan].n}${G.pan>=8?', está buenísima':', meté plata en una mejor'}`}
+ if(q.k==='goal'){return c.pct>=100?'pero si ya podés hacerlo jaja':(c.pct<10?`uh, te faltan ${$$(REQ(G.rb)-G.money)}, paciencia jaja`:`ya tenés el ${c.pct}%, te faltan ${$$(REQ(G.rb)-G.money)}`)}
+ return'jaja'}
+function botReply(v){const c=ctxInfo(),t=norm(v);
+ const ALIAS={'Rocky_Mineiro':['rocky','mineiro'],'xXGoldHunterXx':['goldhunter','gold hunter','hunter'],'Lucas_09':['lucas'],'SrPepita':['pepita'],'Dino_Digger':['dino','digger'],'Martu.uwu':['martu'],'ElCapoDelRio':['capo'],'NoobMaster':['noobmaster','noob master'],'Zafiro_King':['zafiro'],'MegaPala3000':['megapala','mega pala']};
+ const named=botNames().find(n=>(ALIAS[n]||[norm(n)]).some(k=>t.includes(k)));
+ const fresh=pendQ&&Date.now()-pendQ.t<60e3;
+ const bot=named||(fresh?pendQ.bot:nearBot());
+ if(fresh&&(!named||named===pendQ.bot)){const q=pendQ;pendQ=null;return say(bot,answerQ(q,v,c))}
+ let r=null;
+ if(/\b(hola|buenas|holi|hey|ey|wena)\b/.test(t))r=pick([`hola ${c.nick}!`,`buenas ${c.nick}`,'holaa',`ey ${c.nick}, cómo va?`]);
+ else if(/(sos|son|eres).*\bbots?\b|\bbots?\b.*\?/.test(t))r=pick(['beep boop jaja','sí, somos bots, pero bots buscadores de oro','bot pero con suerte']);
+ else if(/(top|ranking|primero|puesto|quien gana|quien va)/.test(t))r=c.rank===1?`vos sos el top 1 ${c.nick}, no presumas jaja`:`el top 1 es ${c.top.nick} con ${$$(c.top.score)}. vos estás #${c.rank}${c.above?`, atrás de ${c.above.nick}`:''}`;
+ else if(/(cuanta|cuanto).*(plata|tenes|dinero|guita)/.test(t)){const me=rankList().find(x=>x.nick===bot);r=me?`yo gané ${$$(me.score)} en total, vos ${$$(G.life)}`:'una banda jaja'}
+ else if(/(como|donde).*(secreto|mitico|legendario)/.test(t))r='más suerte = más secretos. subí las mascotas de suerte y esperá la lluvia de meteoritos';
+ else if(/(como|donde).*(geoda)/.test(t))r='las geodas salen a veces al sacudir, o comprala en Mascotas. las de zonas difíciles dan mejores mascotas';
+ else if(/(como|donde).*(perfecto)/.test(t))r='tocá justo cuando la flechita está en lo verde clarito del medio';
+ else if(/(como|cuando).*(rebirth)/.test(t))r=`necesitás ${$$(REQ(G.rb))} en la mano. tenés el ${c.pct}%`;
+ else if(/(divina|origen|receta)/.test(t))r='esas piden minerales Secretos. cuando vendés, el juego te los guarda solos';
+ else if(/(mascota|pet)/.test(t))r=c.pet?`tu ${c.pet.n} está bueno, subilo al 30`:'equipate mascotas, en serio';
+ else if(/(pala|batea)/.test(t))r=`con la ${c.sh} y la ${c.pan} vas bien. lo próximo cuesta más jaja`;
+ else if(/(gracias|grax|thx)/.test(t))r=pick(['de nada!','nada crack','cuando quieras']);
+ else if(/(jaja|jsjs|xd|lol)/.test(t))r=pick(['jajaja','JAJA','xd','jsjsjs']);
+ else if(/(tonto|malo|feo|idiota|boludo|noob|manco)/.test(t))r=pick(['tranqui jaja','ok noob','mejor sacudí la batea']);
+ else if(/(te paso|te gano|te voy a pasar)/.test(t))r=c.above&&c.above.nick===bot?'ni en tus sueños':'ya veremos';
+ else if(/\?$/.test(t))r=pick(['ni idea','creo que sí','creo que no','preguntale al admin jaja','buena pregunta']);
+ else if(/\btengo\b/.test(t))r=pick(['mentira jaja','qué crack','mostrá','yo tengo más']);
+ if(!r&&!named&&Math.random()<.45)return;
+ say(bot,r||pick(['posta','tal cual','jaja','dale','sí','nah','ok','claro']))}
+function botReact(kind,txt){const c=ctxInfo(),bot=nearBot();if(Math.random()>.7)return;
+ if(kind==='find')say(bot,pick([`@${c.nick} QUÉ SUERTE, ${txt}!!`,`no puede ser, ${txt}??`,`pasame un poco de tu suerte @${c.nick}`]));
+ else if(kind==='rebirth')say(bot,`felicitaciones por el rebirth ${G.rb} @${c.nick}!`);
+ else if(kind==='pet')say(bot,`@${c.nick} un ${txt}?? qué envidia`)}
+let prevAbove=null;
+function rankEvents(L){const i=L.findIndex(x=>x.kind==='me');const above=L.slice(0,i).filter(x=>x.kind==='bot').map(x=>x.nick);if(prevAbove){const passed=prevAbove.filter(n=>!above.includes(n));const lost=above.filter(n=>!prevAbove.includes(n));if(passed.length&&Math.random()<.8)say(passed[0],pick([`nooo me pasaste @${G.nick}`,`@${G.nick} ya te voy a alcanzar`,'bueno, disfrutalo mientras dure']));else if(lost.length&&Math.random()<.8)say(lost[0],pick([`jaja te pasé @${G.nick}`,`chau @${G.nick}, nos vemos arriba`,'quién es el top ahora?']))}prevAbove=above}
+$('chatF').addEventListener('submit',e=>{e.preventDefault();const v=$('chatI').value.trim().slice(0,80);if(!v)return;$('chatI').value='';chatAdd(G.nick||'Vos',v,'#ffd84a');if(/admin\s*abuse/i.test(v))adminAbuse();else botReply(v)});
 $('chatBtn').addEventListener('click',()=>{chatOpen=!chatOpen;$('chat').classList.toggle('hidden',!chatOpen);$('chatDot').classList.add('hidden');if(chatOpen){const l=$('chatLog');l.scrollTop=l.scrollHeight}});
 $('chat').addEventListener('pointerdown',e=>e.stopPropagation());
 const EVENTS=[{k:'meteor',n:'Lluvia de meteoritos',d:'Suerte x2 y más modificadores'},{k:'gold',n:'Hora dorada',d:'Todo se vende x2'},{k:'flood',n:'Crecida del río',d:'Minerales más grandes'}];
@@ -404,7 +477,7 @@ function update(dt){
  for(const f of floats){f.life-=dt;f.y-=40*dt*SC}floats=floats.filter(f=>f.life>0);
  shownMoney=lerp(shownMoney,G.money,Math.min(1,dt*8));if(Math.abs(shownMoney-G.money)<1)shownMoney=G.money;
  saveT-=dt;if(saveT<=0){saveT=5;save()}
- chatT-=dt;if(chatT<=0){chatT=rnd(15,40);botSay()}
+ chatT-=dt;if(chatT<=0){chatT=rnd(18,40);if(Math.random()<.5)botAsk();else botSay()}
  rkT-=dt;if(rkT<=0){rkT=1;rankTick(1)}
  rateT-=dt;if(rateT<=0){rateT=10;const r=(G.life-rateLife)/10;rateLife=G.life;if(r>=0)G.rate=G.rate?lerp(G.rate,r,.2):r}
  rankT-=dt;if(rankT<=0){rankT=45;if(G.life!==lastLife)pushRank()}
@@ -504,7 +577,7 @@ const geoPrice=()=>Math.round(1500*ZONES[G.zone].mult*rbSell(G.rb)*Math.pow(1.15
 function openGeo(z){const pr=pickW(PR.map((r,i)=>r.w*Math.pow(1+z*.18+G.rb*.1,i)));const pool=PETS.filter(p=>p.r===pr);const d=pool[Math.floor(rnd(0,pool.length))];const p={id:G.pid++,t:d.id,g:false,lv:1};G.pets.push(p);mp('geo');if(G.eq.length<slots())G.eq.push(p.id);save();
  cur='geoopen';$('card').innerHTML=head('Abriendo geoda')+`<div class="open"><svg class="geo" viewBox="0 0 64 64"><polygon points="32,4 56,18 60,44 40,60 20,60 4,42 8,18" fill="#6a5a7a" stroke="#2a2030" stroke-width="3"/><path d="M14 30 L30 24 L34 40 L50 34" stroke="#c070ff" stroke-width="3" fill="none"/></svg></div>`;tone(200,.5,'sawtooth',.05,400);
  setTimeout(()=>{if(cur!=='geoopen')return;const big=d.r>=3;$('card').innerHTML=head('¡Nueva mascota!')+`<div class="open reveal" style="text-align:center">${petSVG(p,140)}<div style="font:28px 'Lilita One'">${esc(d.n)}</div>${tagH(d.r)}<p>${bstr(d.b)}</p></div><button class="big2" data-a="back">Genial</button>`;
-  if(big){sBig();bigMsg('¡MASCOTA '+PR[d.r].n.toUpperCase()+'!',d.n,PR[d.r].c);G.last={txt:'la mascota '+d.n,r:d.r+1,t:Date.now()};pushRank()}else sFind(d.r+1)},1300);updDots()}
+  if(big){botReact('pet',d.n);sBig();bigMsg('¡MASCOTA '+PR[d.r].n.toUpperCase()+'!',d.n,PR[d.r].c);G.last={txt:'la mascota '+d.n,r:d.r+1,t:Date.now()};pushRank()}else sFind(d.r+1)},1300);updDots()}
 $('card').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;ac();
  if(a==='close')close();else if(a==='back')open('pets');
  else if(a==='tab'){tab=v;rer()}
@@ -521,7 +594,7 @@ $('card').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!
  else if(a==='offline'){const g=+v;G.money+=g;G.life+=g;sCoin();save();close()}
  else if(a==='besteq'){G.eq=G.pets.slice().sort((a,b)=>petR(b)-petR(a)).slice(0,slots()).map(p=>p.id);save();rer()}
  else if(a==='fuse'){let made=0;for(const d of PETS){let same=G.pets.filter(p=>p.t===d.id&&!p.g);while(same.length>=3){const rm=same.splice(0,3).map(p=>p.id);G.pets=G.pets.filter(p=>!rm.includes(p.id));G.eq=G.eq.filter(x=>!rm.includes(x));G.pets.push({id:G.pid++,t:d.id,g:true,lv:1});made++}}toast(made?'¡Fusionaste '+made+' mascota'+(made>1?'s':'')+' dorada'+(made>1?'s':'')+'!':'Necesitás 3 mascotas iguales');if(made)sBig();save();rer()}
- else if(a==='rebirth'){if(G.money<REQ(G.rb))return;G.rb++;Object.assign(G,{money:0,shovel:0,pan:0,bag:0,zones:[true],zone:0,inv:{}});shownMoney=0;P.pan=0;P.state='shore';P.x=L.shore;drawBg();spawnNPCs();save();pushRank();close();sBig();bigMsg('¡REBIRTH '+G.rb+'!','Venta x'+fmt(rbSell(G.rb))+' para siempre','#ff8a5a');for(let i=0;i<60;i++)part(W/2,H/2,rnd(-500,500),rnd(-600,200),rnd(.8,1.6),'rainbow',rnd(4,8),'s')}
+ else if(a==='rebirth'){if(G.money<REQ(G.rb))return;G.rb++;Object.assign(G,{money:0,shovel:0,pan:0,bag:0,zones:[true],zone:0,inv:{}});shownMoney=0;P.pan=0;P.state='shore';P.x=L.shore;drawBg();spawnNPCs();save();pushRank();close();sBig();botReact('rebirth');bigMsg('¡REBIRTH '+G.rb+'!','Venta x'+fmt(rbSell(G.rb))+' para siempre','#ff8a5a');for(let i=0;i<60;i++)part(W/2,H/2,rnd(-500,500),rnd(-600,200),rnd(.8,1.6),'rainbow',rnd(4,8),'s')}
  else if(a==='export'){save();let code='RD1:';try{code+=btoa(unescape(encodeURIComponent(JSON.stringify(G))))}catch(_){toast('No se pudo generar el código');return}const ta=$('saveCode');ta.value=code;ta.classList.remove('hidden');ta.focus();ta.select();
   const ok=()=>toast('¡Código copiado! Pegalo en el chat con Claude'),manual=()=>toast('Mantené apretado el texto y elegí Copiar');try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(ok,()=>{try{document.execCommand('copy')?ok():manual()}catch(_){manual()}});else{document.execCommand('copy')?ok():manual()}}catch(_){manual()}}
  else if(a==='import'){$('impBox').classList.toggle('hidden')}
