@@ -44,6 +44,11 @@ window.W = (function () {
   const solids = [], npcs = [], labels = [], decor = {};
   function mat(c, o = {}) { return new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .85, flatShading: true }, o)) }
   const BOX = new T.BoxGeometry(1, 1, 1), CYL = new T.CylinderGeometry(1, 1, 1, 10), SPH = new T.SphereGeometry(1, 12, 8), CONE = new T.ConeGeometry(1, 1, 8), OCT = new T.OctahedronGeometry(1), ICO = new T.IcosahedronGeometry(1, 0);
+  function wrapSprite(txt, o) { const words = txt.split(' '), lines = []; let cur = ''; for (const w of words) { if ((cur + ' ' + w).trim().length > 28 && cur) { lines.push(cur); cur = w } else cur = (cur + ' ' + w).trim() } if (cur) lines.push(cur);
+    const c = document.createElement('canvas'), x = c.getContext('2d'), fs = 34, lh = 42; x.font = `bold ${fs}px Arial`; const w = Math.ceil(Math.max(...lines.map(l => x.measureText(l).width))) + 36, h = lines.length * lh + 24;
+    c.width = w; c.height = h + 14; const g = c.getContext('2d'); g.fillStyle = o.bg; g.beginPath(); g.roundRect(2, 2, w - 4, h - 4, 18); g.fill(); g.beginPath(); g.moveTo(w / 2 - 12, h - 3); g.lineTo(w / 2 + 12, h - 3); g.lineTo(w / 2, h + 12); g.fill();
+    g.font = `bold ${fs}px Arial`; g.fillStyle = o.color; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, w / 2, 14 + lh / 2 + i * lh));
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthWrite: false, depthTest: false, transparent: true })); const k = .011; s.scale.set(w * k, c.height * k, 1); s.renderOrder = 6; s.center.set(.5, 0); return s }
   function textSprite(txt, o = {}) {
     const c = document.createElement('canvas'), x = c.getContext('2d'), fs = 44; x.font = `bold ${fs}px Lilita One, Arial`; const w = Math.ceil(x.measureText(txt).width) + 40;
     c.width = w; c.height = 72; const g = c.getContext('2d'); g.font = `bold ${fs}px Lilita One, Arial`;
@@ -249,6 +254,27 @@ window.W = (function () {
   function voidPortal() { const g = new T.Group(); const r1 = new T.Mesh(new T.TorusGeometry(3.4, .45, 10, 36), new T.MeshStandardMaterial({ color: 0x6a2aff, emissive: 0x5a1aff, emissiveIntensity: 1.6 }));
     r1.rotation.x = PI / 2; g.add(r1); const d = new T.Mesh(new T.CircleGeometry(3.2, 32), new T.MeshBasicMaterial({ color: 0x120020, transparent: true, opacity: .85 })); d.rotation.x = -PI / 2; d.position.y = .05; g.add(d);
     const pl = new T.PointLight(0x8a3aff, 2.5, 30, 2); pl.position.y = 3; g.add(pl); g.position.set(VOID.x, .15, VOID.z); g.visible = false; scene.add(g); decor.void = g }
+  // ---------- personajes extra (otros buscadores) y globos de diálogo ----------
+  const chars = [], bubbles = [];
+  function addChar(o) { const c = blocky(o), y = H(o.x, o.z); c.g.position.set(o.x, y, o.z); scene.add(c.g);
+    const lab = textSprite(o.name, { size: .75, bg: 'rgba(20,40,90,.7)' }); scene.add(lab);
+    const tool = new T.Mesh(BOX, mat(0x9a8a7a)); tool.scale.set(.1, 1.4, .1); tool.position.set(0, -.9, .2); c.arms[1].add(tool);
+    const pan = new T.Mesh(new T.CylinderGeometry(.5, .34, .14, 14), mat(0x9a6a4a, { metalness: .5, roughness: .4 })); pan.position.set(.64, 1.25, .7); pan.visible = false; c.g.add(pan);
+    const ch = { ...o, c, lab, tool, pan, y, face: 0, act: null, actT: 0 }; chars.push(ch); return ch }
+  function walkChar(ch, dt, tx, tz, sp = 5) { const dx = tx - ch.x, dz = tz - ch.z, d = hyp(dx, dz); if (d < .4) { ch.act = ch.act === 'walk' ? null : ch.act; return true }
+    const st = Math.min(d, sp * dt); ch.x += dx / d * st; ch.z += dz / d * st; let df = Math.atan2(dx, dz) - ch.face; while (df > PI) df -= 2 * PI; while (df < -PI) df += 2 * PI; ch.face += df * Math.min(1, dt * 8); ch.act = 'walk'; return false }
+  function bubble(target, txt, secs = 5) { for (let i = bubbles.length - 1; i >= 0; i--) if (bubbles[i].target === target) { scene.remove(bubbles[i].s); bubbles.splice(i, 1) }
+    const t = txt.length > 84 ? txt.slice(0, 82).replace(/\s\S*$/, '') + '…' : txt, s = wrapSprite(t, { bg: 'rgba(255,255,255,.94)', color: '#1a2440' }); scene.add(s); bubbles.push({ target, s, until: clock + secs }) }
+  function updChars(dt) { const p = player;
+    for (const ch of chars) { const far = hyp(ch.x - p.x, ch.z - p.z) > 140; ch.c.g.visible = ch.lab.visible = !far; if (far) continue;
+      ch.y = Math.max(H(ch.x, ch.z), waterAt(ch.x, ch.z) - 1.1); ch.c.g.position.set(ch.x, ch.y, ch.z); ch.c.g.rotation.y = ch.face; ch.lab.position.set(ch.x, ch.y + 3.4, ch.z);
+      const c = ch.c; ch.pan.visible = ch.act === 'shake'; ch.tool.visible = ch.act !== 'shake';
+      if (ch.act === 'walk') { animWalk(c, dt, 5); c.arms[0].rotation.z = 0 }
+      else if (ch.act === 'dig') { ch.actT += dt * 5; const a = Math.sin(ch.actT); c.arms[1].rotation.x = -1.2 + a * .9; c.arms[0].rotation.x = -.8 + a * .5; c.legs[0].rotation.x = c.legs[1].rotation.x = 0 }
+      else if (ch.act === 'shake') { ch.actT += dt * 18; c.arms[0].rotation.x = c.arms[1].rotation.x = -1.35; ch.pan.position.x = .64 + Math.sin(ch.actT) * .1; c.legs[0].rotation.x = c.legs[1].rotation.x = 0 }
+      else { c.legs[0].rotation.x = c.legs[1].rotation.x = 0; c.arms[0].rotation.x = c.arms[1].rotation.x = 0 } }
+    for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i], t = b.target; if (clock > b.until) { scene.remove(b.s); b.s.material.map.dispose(); b.s.material.dispose(); bubbles.splice(i, 1); continue }
+      const y = t.c && t.c.g ? t.c.g.position.y : t.y; b.s.position.set(t.x, y + (t.mark ? 5.2 : 3.9), t.z) } }
   // ---------- partículas y gemas ----------
   const parts = [], gems = [];
   const pGeo = new T.BoxGeometry(.18, .18, .18);
@@ -313,6 +339,7 @@ window.W = (function () {
     for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.life -= dt; q.vy -= 18 * dt; q.m.position.x += q.vx * dt; q.m.position.y += q.vy * dt; q.m.position.z += q.vz * dt; if (q.life <= 0) { scene.remove(q.m); q.m.geometry !== pGeo && q.m.geometry.dispose(); q.m.material.dispose(); parts.splice(i, 1) } }
     for (let i = gems.length - 1; i >= 0; i--) { const q = gems[i]; q.t += dt; q.m.rotation.y += dt * 4; q.m.position.y += dt * (2.5 - q.t * 1.6); q.m.position.x += q.ox * dt; q.m.position.z += q.oz * dt; if (q.t > 1.6) { scene.remove(q.m); q.m.material.dispose(); gems.splice(i, 1) } }
     for (let i = totems.length - 1; i >= 0; i--) { const t = totems[i]; t.top.rotation.y += dt * 2; if (Date.now() > t.until) { scene.remove(t.g); totems.splice(i, 1) } }
+    updChars(dt);
     // vacío
     if (decor.void) { decor.void.visible = !!st.voidOpen; decor.void.rotation.y += dt * 1.5 }
     if (decor.vines) decor.vines.visible = !st.keys.jardin;
@@ -336,5 +363,5 @@ window.W = (function () {
       if (h < 0) { r = 40; g = 130; b = 190 } else if (hyp(wx - MOUNT.x, wz - MOUNT.z) < MOUNT.r && h > 9) { r = g = b = 235 } else if (hyp(wx - VOLC.x, wz - VOLC.z) < VOLC.r) { r = 90; g = 64; b = 56 } else if (h < 1) { r = 216; g = 192; b = 138 } else { r = 95; g = 154; b = 72 }
       img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255 }
     x.putImageData(img, 0, 0); return img }
-  return { build, update, H, ZPOS, VOID, npcs, player: () => player, input, bindTouch, burst, gem, placeTotem, totems, zoneAt, nearNPC, setGear, teleport, minimap, hyp, sens: 1, shakeKick: () => shake = .15, camYaw: () => yaw };
+  return { addChar, walkChar, bubble, chars, gemAt: (x, y, z, color, rar) => { const m = new T.Mesh(OCT, new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .6 })); m.scale.setScalar(.25 + rar * .05); m.position.set(x, y, z); scene.add(m); gems.push({ m, t: 0, ox: (Math.random() - .5) * 2, oz: (Math.random() - .5) * 2 }) }, build, update, H, ZPOS, VOID, npcs, player: () => player, input, bindTouch, burst, gem, placeTotem, totems, zoneAt, nearNPC, setGear, teleport, minimap, hyp, sens: 1, shakeKick: () => shake = .15, camYaw: () => yaw };
 })();

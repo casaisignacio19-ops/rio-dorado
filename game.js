@@ -10,7 +10,7 @@
   function fresh() { return { v: 1, money: 0, shards: 0, xp: 0, lv: 1, pan: 0, shovel: 0, bag: 0, sluice: -1, owned: { pan: [0], shovel: [0], sluice: [] }, ench: -1,
     inv: [], nid: 1, museum: {}, gear: [], eq: { collar: -1, amuleto: -1, anillo: [-1, -1, -1, -1] }, quests: {}, keys: {}, found: {}, zones: { 1: 1 },
     pot: {}, totems: { tluck: 0, tstr: 0 }, sl: { n: 0, t: now() }, sellB: 0, daily: 0, codes: {}, stats: { sold: 0, earned: 0, pans: 0, best: null, play: 0 },
-    pos: null, set: { q: 'alta', sens: 1, snd: 1 }, last: now() } }
+    pos: null, set: { q: 'alta', sens: 1, snd: 1, mus: 1 }, nick: 'Buscador', admin: 0, adminCD: 0, last: now() } }
   let S = fresh();
   try { const t = localStorage.getItem(SAVE); if (t) S = Object.assign(fresh(), JSON.parse(t)) } catch (e) { }
   const save = () => { S.last = now(); const p = W.player && W.player(); if (p) S.pos = [p.x, p.z]; try { localStorage.setItem(SAVE, JSON.stringify(S)) } catch (e) { } };
@@ -37,7 +37,7 @@
   function stats() {
     const pan = R.PANS[S.pan], sh = R.SHOVELS[S.shovel], e = ench() ? ench().fx : {}, g = gearFx(), mu = museumBonus(), po = potFx(), ev = eventNow();
     const st = {};
-    st.luck = (pan.luck + (e.luck || 0) + (g.luck || 0)) * (1 + (mu.luck || 0)) * (1 + (po.luckP || 0)) * (totemAt('luck') ? 2 : 1) * (ev && ev.k === 'meteor' ? 2 : 1);
+    st.luck = (pan.luck + (e.luck || 0) + (g.luck || 0)) * (1 + (mu.luck || 0)) * (1 + (po.luckP || 0)) * (totemAt('luck') ? 2 : 1) * (ev && ev.k === 'meteor' ? 2 : 1) * (S.admin > now() ? 10 : 1);
     st.cap = Math.round((pan.cap + (e.cap || 0) + (g.cap || 0)) * (1 + (mu.cap || 0)) * (1 + (po.capP || 0)));
     st.shk = (pan.shk + (e.shk || 0) + (g.shk || 0)) * (1 + (mu.shakeStr || 0));
     st.shkSpd = pan.spd * (1 + (e.shakeSpdP || 0) + (mu.shakeSpd || 0));
@@ -73,9 +73,9 @@
   // ---------- UI helpers ----------
   let toastT = 0; function toast(t, c) { const el = $('toast'); el.innerHTML = t; el.style.borderColor = c || '#ffd23f'; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600) }
   function feed(html, c) { const el = document.createElement('div'); el.className = 'fi'; el.style.borderLeftColor = c || '#fff'; el.innerHTML = html; $('feed').prepend(el); setTimeout(() => el.classList.add('out'), 3200); setTimeout(() => el.remove(), 3800); while ($('feed').children.length > 6) $('feed').lastChild.remove() }
-  let openP = null;
-  function panel(title, html, cls = '') { openP = title; $('pt').textContent = title; $('pb').innerHTML = html; $('panel').className = 'on ' + cls; $('pb').scrollTop = 0 }
-  G.close = () => { openP = null; $('panel').className = ''; sfx.click() };
+  let openP = null, curNPC = null;
+  function panel(title, html, cls = '') { openP = title; if (curNPC && G.npcChatHTML) html += G.npcChatHTML(curNPC); $('pt').textContent = title; $('pb').innerHTML = html; $('panel').className = 'on ' + cls; $('pb').scrollTop = 0 }
+  G.close = () => { openP = null; curNPC = null; $('panel').className = ''; sfx.click() };
   function itemRow(it, btns = '') { const m = R.byName[it.m], r = R.RAR[m.r]; return `<div class="it"><i class="gm" style="background:${m.c};box-shadow:0 0 8px ${m.c}"></i><div class="in"><b style="color:${r.c}">${esc(it.mod ? it.m + ' ' + it.mod : it.m)}</b><small>${r.n} · ${kgf(it.kg)}${it.mod ? ' · <span style="color:' + R.MODS.find(q => q.n === it.mod).c + '">x' + modX(it.mod) + '</span>' : ''}</small></div><span class="v">$${fmt(value(it))}</span>${btns}</div>` }
   function count(name) { return S.inv.filter(i => i.m === name).length }
   function take(need) { const used = []; for (const n in need) { const pool = S.inv.filter(i => i.m === n).sort((a, b) => (a.lock - b.lock) || (a.kg - b.kg)); for (let k = 0; k < need[n]; k++) { const it = pool[k]; used.push(it); S.inv.splice(S.inv.indexOf(it), 1) } } return used }
@@ -83,7 +83,7 @@
   const needTxt = need => Object.keys(need).map(n => `<span class="${count(n) >= need[n] ? 'ok' : 'no'}">${n} ${Math.min(count(n), need[n])}/${need[n]}</span>`).join(' ');
   // ---------- niveles ----------
   const xpNeed = l => Math.round(60 * Math.pow(l, 1.55));
-  function addXP(x) { S.xp += x; while (S.xp >= xpNeed(S.lv)) { S.xp -= xpNeed(S.lv); S.lv++; sfx.lvl(); toast(`⭐ ¡Nivel ${S.lv}!`, '#7ad8ff'); const p = W.player(); W.burst(p.x, p.y + 2, p.z, 0x7ad8ff, 30, 6, 8) } }
+  function addXP(x) { S.xp += x; while (S.xp >= xpNeed(S.lv)) { S.xp -= xpNeed(S.lv); S.lv++; sfx.lvl(); G.onLevel && G.onLevel(S.lv); toast(`⭐ ¡Nivel ${S.lv}!`, '#7ad8ff'); const p = W.player(); W.burst(p.x, p.y + 2, p.z, 0x7ad8ff, 30, 6, 8) } }
   // ---------- cavar y sacudir ----------
   function digZoneOK(z) { const Z = R.ZONES[z], st = stats(); if (Z.t > st.t) return `Tu pala no es tan dura: necesitás Dureza ${Z.t}`; if (S.lv < Z.lv) return `Necesitás nivel ${Z.lv}`; if (Z.key && !S.keys[Z.key]) return Z.key === 'cumbre' ? 'El paso está cerrado: hablá con la Exploradora' : 'Necesitás la llave del jardín'; return '' }
   function strike() {
@@ -112,7 +112,7 @@
       if (m.r >= 2 || it.mod) feed(`<b style="color:${R.RAR[m.r].c}">${esc(it.m)}${it.mod ? ' ' + it.mod : ''}</b> · ${kgf(it.kg)}`, R.RAR[m.r].c);
       if (i < 6 || m.r >= 2) W.gem(parseInt(m.c.slice(1), 16), m.r);
       if (m.r >= 4) { toast(`✨ ¡${R.RAR[m.r].n.toUpperCase()}! ${esc(it.m)}${it.mod ? ' ' + it.mod : ''}`, R.RAR[m.r].c); const p = W.player(); W.burst(p.x, p.y + 2, p.z, parseInt(m.c.slice(1), 16), 40, 7, 9) }
-      if (!S.stats.best || value(it) > S.stats.best.v) S.stats.best = { m: it.m, mod: it.mod, kg: it.kg, v: value(it) } }
+      if (m.r >= 4 && G.onFind) G.onFind(it, m); if (!S.stats.best || value(it) > S.stats.best.v) S.stats.best = { m: it.m, mod: it.mod, kg: it.kg, v: value(it) } }
     if (ev && ev.k === 'meteor') S.shards += 1 + Math.floor(Math.random() * 3);
     const maxR = best ? rarOf(best) : 0; sfx.find(maxR); addXP(xp);
     feed(`🪙 ${n} minerales${lost ? ` · <span style="color:#ff7a7a">${lost} no entraron: bolsa llena</span>` : ''}`, '#ffd23f');
@@ -216,11 +216,11 @@
     if (!q.special) take(q.need); S.quests[id] = 1; const rw = q.rw; S.money += rw.money; S.shards += rw.shards; if (rw.sell) S.sellB += rw.sell; if (rw.key) S.keys[rw.key] = 1; addXP(rw.xp);
     sfx.lvl(); toast(`✅ ${q.t}: +$${fmt(rw.money)}${rw.key ? ' · ¡llave nueva!' : ''}`, '#5fd16a'); save(); reopen() };
   // ---------- hablar ----------
-  function talk(n) { sfx.click(); unlockAudio();
+  function talk(n) { sfx.click(); unlockAudio(); curNPC = n; G.onTalk && G.onTalk(n);
     if (n.role === 'sell') return sellPanel(); if (n.role === 'shop') return shop(n.shop); if (n.role === 'museum') return museumPanel(); if (n.role === 'craft') return craftPanel();
     if (n.role === 'enchant') return enchPanel(); if (n.role === 'potion') return potionPanel(); if (n.role === 'shards') return shardPanel(); if (n.role === 'sluice') return sluicePanel(); if (n.role === 'quest') return questPanel(n.id) }
   // ---------- menú ----------
-  G.menu = () => { sfx.click(); lastOpen = G.menu; const st = stats(), e = ench();
+  G.menu = () => { sfx.click(); curNPC = null; lastOpen = G.menu; const st = stats(), e = ench();
     panel('Menú', `<div class="tabs"><button onclick="G.inv()">🎒 Bolsa</button><button onclick="G.book()">📖 Colección</button><button onclick="G.qlog()">📜 Misiones</button><button onclick="G.map()">🗺 Mapa</button><button onclick="G.opts()">⚙ Ajustes</button></div>
       <h4>Tus stats</h4><div class="bon"><span>🍀 Suerte ${st.luck.toFixed(1)}</span><span>📦 Capacidad ${st.cap}</span><span>💪 Fuerza sacudir ${st.shk.toFixed(1)}</span><span>⏱ Vel. sacudir ${st.shkSpd.toFixed(2)}</span><span>⛏ Fuerza cavar ${st.digStr.toFixed(1)}</span><span>⚡ Vel. cavar ${st.digSpd.toFixed(2)}</span><span>🪨 Dureza ${st.t}</span><span>📏 Tamaño +${Math.round(st.size * 100)}%</span><span>✨ Modificadores +${Math.round(st.mod * 100)}%</span><span>💰 Venta +${Math.round(st.sell * 100)}%</span><span>🎒 Bolsa ${S.inv.length}/${st.bag}</span></div>
       <div class="bon"><span>Batea: ${esc(R.PANS[S.pan].n)}${e ? ' (' + e.n + ')' : ''}</span><span>Pala: ${esc(R.SHOVELS[S.shovel].n)}</span><span>Bolsa: ${R.BAGS[S.bag].n}</span>${S.sluice >= 0 ? `<span>Canaleta: ${R.SLUICES[S.sluice].n}</span>` : ''}</div>
@@ -238,11 +238,13 @@
   G.tp = z => { if (z > 0 && !S.zones[z]) { sfx.err(); return toast('Primero tenés que llegar caminando', '#ff5a5a') } const p = z === 0 ? [-30, 2] : z === -1 ? [62, 34] : W.ZPOS[z].dig;
     W.teleport(p[0] + 1, p[1] + 1); G.close(); sfx.lvl() };
   G.opts = () => { lastOpen = G.opts; panel('Ajustes', `<div class="grid"><div class="card"><b>Gráficos</b><small>Ahora: ${S.set.q === 'alta' ? 'Alta (sombras)' : 'Rápida'}</small><button onclick="G.setQ()">Cambiar (recarga)</button></div>
-      <div class="card"><b>Sonido</b><button onclick="G.setSnd()">${S.set.snd ? 'Apagar' : 'Prender'}</button></div><div class="card"><b>Sensibilidad de cámara</b><small>${S.set.sens.toFixed(1)}</small><button onclick="G.sens(-.2)">−</button><button onclick="G.sens(.2)">+</button></div>
+      <div class="card"><b>Sonido</b><button onclick="G.setSnd()">${S.set.snd ? 'Apagar' : 'Prender'}</button></div><div class="card"><b>Música jazz</b><button onclick="G.setMus()">${S.set.mus ? 'Apagar' : 'Prender'}</button></div><div class="card"><b>Tu nombre en el chat</b><input id="nick" maxlength="16" value="${esc(S.nick)}"><button onclick="G.setNick()">Guardar</button></div><div class="card"><b>Sensibilidad de cámara</b><small>${S.set.sens.toFixed(1)}</small><button onclick="G.sens(-.2)">−</button><button onclick="G.sens(.2)">+</button></div>
       <div class="card"><b>Código</b><input id="code" placeholder="Escribí un código"><button onclick="G.code()">Canjear</button></div>
       <div class="card"><b>Guardar partida</b><small>Copiá el código para pasarla a otro lado</small><button onclick="G.exp()">Exportar</button><button onclick="G.imp()">Importar</button></div>
       ${/github\.io$/.test(location.hostname) ? '<div class="card"><b>Río Dorado clásico (2D)</b><small>Tu partida vieja sigue ahí</small><button onclick="location.href=\'./clasico/\'">Abrir</button></div>' : ''}<div class="card"><b>Empezar de cero</b><button class="red" onclick="G.wipe()">Borrar partida</button></div></div><textarea id="sv" rows="3" placeholder="Código de partida"></textarea>`, 'wide') };
   G.setQ = () => { S.set.q = S.set.q === 'alta' ? 'rapida' : 'alta'; save(); location.reload() };
+  G.setMus = () => { S.set.mus = S.set.mus ? 0 : 1; save(); G.music && G.music(S.set.mus); reopen() };
+  G.setNick = () => { const v = ($('nick').value || '').trim().replace(/[<>]/g, '').slice(0, 16); if (v) { S.nick = v; save(); toast('Ahora te llamás ' + esc(v)) } };
   G.setSnd = () => { S.set.snd = S.set.snd ? 0 : 1; save(); reopen() };
   G.sens = d => { S.set.sens = Math.max(.4, Math.min(2.4, S.set.sens + d)); W.sens = S.set.sens; save(); reopen() };
   G.code = () => { const c = ($('code').value || '').trim().toUpperCase(), C = { RIODORADO: { money: 1000, shards: 25 }, PEPITA: { money: 2500, shards: 50 }, METEORO: { shards: 100 } }[c];
@@ -281,7 +283,7 @@
     $('bag').textContent = `🎒 ${S.inv.length}/${st.bag}`; $('bag').className = S.inv.length >= st.bag ? 'full' : '';
     let evt = ''; if (ev) evt = `<b>${ev.n}</b> · ${ev.d} · ${Math.ceil((ev.end - now()) / 1000 / 60)} min`; else { const nx = (Math.floor(now() / (15 * MIN)) + 1) * 15 * MIN, ne = eventNow(nx); evt = `Próximo evento: ${ne.n} en ${Math.ceil((nx - now()) / MIN)} min` }
     $('ev').innerHTML = evt; $('ev').className = ev ? 'live ' + ev.k : '';
-    const ps = Object.keys(S.pot).filter(k => S.pot[k] > now()).map(k => `<span>${R.POTIONS.find(x => x.id === k).n.replace('Poción', '🧪')} ${Math.ceil((S.pot[k] - now()) / 1000)}s</span>`); if (totemAt('luck')) ps.push('<span>🟢 Tótem suerte</span>'); if (totemAt('str')) ps.push('<span>🟠 Tótem fuerza</span>'); $('buffs').innerHTML = ps.join('');
+    const ps = Object.keys(S.pot).filter(k => S.pot[k] > now()).map(k => `<span>${R.POTIONS.find(x => x.id === k).n.replace('Poción', '🧪')} ${Math.ceil((S.pot[k] - now()) / 1000)}s</span>`); if (totemAt('luck')) ps.push('<span>🟢 Tótem suerte</span>'); if (S.admin > now()) ps.push(`<span style="background:#c89a10">👑 ADMIN ABUSE suerte x10 ${Math.ceil((S.admin - now()) / 1000)}s</span>`); if (totemAt('str')) ps.push('<span>🟠 Tótem fuerza</span>'); $('buffs').innerHTML = ps.join('');
     for (const q of W.npcs) if (q.role === 'quest') q.mark.visible = questsOf(q.id).length > 0;
     mmT -= .2; if (mmT <= 0) { mmT = .6; drawMap($('mm')) }
     if (openP === 'Mecánico' || openP === 'Alquimista') { /* refresco liviano */ }
@@ -306,6 +308,7 @@
     requestAnimationFrame(loop); save();
   }
   G.tutOff = () => { $('tut').classList.remove('on'); unlockAudio(); sfx.click() };
-  G._S = () => S; G._fill = v => fill = v; G._roll = roll; G._stats = stats; G._table = table;
+  G._S = () => S; G.save = save; G.toast = toast; G.feed = feed; G.sfx = sfx; G.stats = stats; G.eventNow = eventNow; G.questsOf = questsOf; G.fmt = fmt; G.count = count; G.unlock = unlockAudio; G.audio = () => AC && { AC, MG }; G.isOpen = () => !!openP; G.npcById = npcById; G.digZoneOK = digZoneOK; G.museumBonus = museumBonus;
+  G.adminAbuse = () => { if (now() < S.adminCD) return Math.ceil((S.adminCD - now()) / MIN); S.adminCD = now() + 60 * MIN; S.admin = now() + 3 * MIN; save(); sfx.lvl(); toast('👑 ¡ADMIN ABUSE! Suerte x10 durante 3 minutos', '#ffd23f'); return 0 }; G._fill = v => fill = v; G._roll = roll; G._stats = stats; G._table = table;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
