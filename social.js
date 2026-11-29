@@ -101,7 +101,7 @@
   function botSay(b, t, delay = 0) { setTimeout(() => { chatAdd(b.name, t); W.bubble(b.ch, t); b.hist.push({ role: 'assistant', content: t }); b.hist = b.hist.slice(-8) }, delay) }
   let chatOpen = false, pend = null, chatT = 14, busy = false;
   function nearestBot() { const p = W.player(); return bots.slice().sort((a, b) => Math.hypot(a.ch.x - p.x, a.ch.z - p.z) - Math.hypot(b.ch.x - p.x, b.ch.z - p.z))[0] }
-  function ambient() { const s = S(), e = G.eventNow(), b = Math.random() < .5 ? nearestBot() : pick(bots), nick = s.nick;
+  function ambient() { if (!bots.length) return; const s = S(), e = G.eventNow(), b = Math.random() < .5 ? nearestBot() : pick(bots), nick = s.nick;
     if (Math.random() < .45) { // pregunta al jugador
       const Q = [
         () => { const m = pick(R.M.filter(m => m.r >= 2 && m.r <= 4 && !m.z.includes(99))); return { k: 'where', m, q: `alguien sabe dónde sale ${m.n}?` } },
@@ -183,7 +183,7 @@
   async function chatSend(v) { const s = S(); v = v.trim().slice(0, 120); if (!v) return; chatAdd(s.nick, v, '#ffd23f'); const t = norm(v);
     if (/admin ?abuse/.test(t)) { const m = G.adminAbuse(); setTimeout(() => m ? chatAdd('Admin', `Tranqui, el próximo admin abuse se puede en ${m} min.`, '#ffd23f') : (chatAdd('Admin', '¡ADMIN ABUSE ACTIVADO! Suerte x10 durante 3 minutos.', '#ffd23f'), botSay(pick(bots), 'ADMIN ABUSE VAMOOOS', 900)), 600); return }
     let b = bots.find(x => t.includes(norm(x.name)) || t.includes(norm(x.name).replace(/[\d_.x]+/g, '').trim()) && norm(x.name).replace(/[\d_.x]+/g, '').trim().length > 3);
-    const fresh = pend && Date.now() - pend.t < 90000; if (!b) b = fresh ? pend.b : nearestBot();
+    const fresh = pend && Date.now() - pend.t < 90000; if (!b) b = fresh ? pend.b : nearestBot(); if (!b) return;
     b.hist.push({ role: 'user', content: v });
     setTimeout(() => chatAdd('', `${b.name} está escribiendo…`, '#888', true), 500);
     let r = null; if (fresh && pend.b === b && !sample) { r = answerPending(pend, t); pend = null } else { if (fresh && pend.b === b) { v = `(vos le habías preguntado: "${pend.q}") ${v}`; pend = null } r = await reply(b, true, v, b.hist) }
@@ -245,7 +245,9 @@
     ['pointerdown', 'touchstart'].forEach(ev => box.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
   }
   function init() { if (!window.W || !W.player || !W.player()) return setTimeout(init, 200);
-    buildUI(); spawnBots(); chatAdd('', 'Hay más buscadores en el servidor. Escribí en el chat para hablarles (nombralos para elegir a quién). Escribí "admin abuse" si te animás.', '#aaa', true);
+    if (!W.addChar || !G.npcById || !G.digZoneOK) { // archivos viejos mezclados: limpiar y recargar una vez
+      if (!sessionStorage.getItem('rd_fix')) { sessionStorage.setItem('rd_fix', '1'); const go = () => location.reload(); (window.caches ? caches.keys().then(k => Promise.all(k.map(n => caches.delete(n)))) : Promise.resolve()).then(go, go); } return }
+    buildUI(); try { spawnBots() } catch (e) { console.error(e); bots = [] } chatAdd('', 'Hay más buscadores en el servidor. Escribí en el chat para hablarles (nombralos para elegir a quién). Escribí "admin abuse" si te animás.', '#aaa', true);
     setTimeout(() => botSay(pick(bots.slice(0, 2)), `hola ${s_nick()}! bienvenido al río`), 4000);
     let last = performance.now(); (function tick(t) { const dt = Math.min(.05, (t - last) / 1000); last = t; try { botTick(dt); chatT -= dt; if (chatT <= 0) { chatT = rnd(25, 50); if (!busy) ambient() } } catch (e) { console.error(e) } requestAnimationFrame(tick) })(last);
     // reacción a hallazgos buenos
