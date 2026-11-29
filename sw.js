@@ -1,7 +1,7 @@
 // Guarda el juego en el celu para jugar sin internet.
 // La página se busca primero en internet (para recibir actualizaciones) y, si no hay conexión, se usa la copia guardada.
-const C = 'rio-dorado-v4';
-const F = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const C = 'rio-dorado-3d-v1';
+const F = ['./', './index.html', './data.js', './world.js', './game.js', './three.min.js', './manifest.json', './icon-192.png', './icon-512.png', './clasico/', './clasico/index.html'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(F)));

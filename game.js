@@ -1,0 +1,311 @@
+// Río Dorado 3D — sistemas del juego
+(function () {
+  const $ = id => document.getElementById(id), R = RD, now = () => Date.now();
+  const SAVE = 'rd3d_v1', MIN = 60000;
+  const fmt = n => { n = Math.floor(n); const u = [[1e15, 'Qa'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]; for (const [v, s] of u) if (n >= v) return (n / v).toFixed(n / v < 10 ? 2 : n / v < 100 ? 1 : 0) + s; return '' + n };
+  const kgf = k => k >= 1 ? k.toFixed(2) + ' kg' : Math.round(k * 1000) + ' g';
+  const rnd = (a, b) => a + Math.random() * (b - a), gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v) };
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // ---------- estado ----------
+  function fresh() { return { v: 1, money: 0, shards: 0, xp: 0, lv: 1, pan: 0, shovel: 0, bag: 0, sluice: -1, owned: { pan: [0], shovel: [0], sluice: [] }, ench: -1,
+    inv: [], nid: 1, museum: {}, gear: [], eq: { collar: -1, amuleto: -1, anillo: [-1, -1, -1, -1] }, quests: {}, keys: {}, found: {}, zones: { 1: 1 },
+    pot: {}, totems: { tluck: 0, tstr: 0 }, sl: { n: 0, t: now() }, sellB: 0, daily: 0, codes: {}, stats: { sold: 0, earned: 0, pans: 0, best: null, play: 0 },
+    pos: null, set: { q: 'alta', sens: 1, snd: 1 }, last: now() } }
+  let S = fresh();
+  try { const t = localStorage.getItem(SAVE); if (t) S = Object.assign(fresh(), JSON.parse(t)) } catch (e) { }
+  const save = () => { S.last = now(); const p = W.player && W.player(); if (p) S.pos = [p.x, p.z]; try { localStorage.setItem(SAVE, JSON.stringify(S)) } catch (e) { } };
+  // ---------- sonido ----------
+  let AC = null, MG = null;
+  function unlockAudio() { if (AC) { AC.state === 'suspended' && AC.resume(); return } try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (e) { }
+    AC = new (window.AudioContext || window.webkitAudioContext)(); MG = AC.createGain(); MG.gain.value = .5; MG.connect(AC.destination); const b = AC.createBuffer(1, 1, 22050), s = AC.createBufferSource(); s.buffer = b; s.connect(AC.destination); s.start(0) }
+  function tone(f, d = .12, type = 'sine', vol = .3, slide = 0, delay = 0) { if (!AC || !S.set.snd) return; const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(MG); o.start(t); o.stop(t + d + .02) }
+  function noiseHit(d = .12, vol = .3, f = 900) { if (!AC || !S.set.snd) return; const n = AC.createBuffer(1, AC.sampleRate * d, AC.sampleRate), a = n.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / a.length);
+    const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); fl.type = 'lowpass'; fl.frequency.value = f; g.gain.value = vol; s.buffer = n; s.connect(fl); fl.connect(g); g.connect(MG); s.start() }
+  const sfx = { dig: q => { noiseHit(.16, .4, 500 + q * 300); q >= 1.5 && tone(880, .1, 'triangle', .15) }, shake: () => noiseHit(.09, .18, 2500), coin: () => { tone(988, .08, 'square', .12); tone(1319, .18, 'square', .12, 0, .08) },
+    find: r => { const b = 520 + r * 90; tone(b, .12, 'triangle', .22); tone(b * 1.25, .12, 'triangle', .2, 0, .1); if (r >= 3) tone(b * 1.5, .3, 'triangle', .22, 0, .2); if (r >= 5) tone(b * 2, .5, 'sine', .2, 0, .32) },
+    lvl: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .2, 'triangle', .2, 0, i * .1)), err: () => tone(180, .15, 'sawtooth', .12), click: () => tone(700, .04, 'square', .06) };
+  // ---------- stats ----------
+  const ench = () => S.ench >= 0 ? R.ENCH[S.ench] : null;
+  function museumBonus() { const b = {}; for (const n in S.museum) { const it = S.museum[n], m = R.byName[n]; if (!m) continue; const v = [2, 3, 5, 8, 12, 18, 30][m.r] * (it.mod ? 1.5 : 1) / 100;
+      if (m.ms === 'luckcap') { b.luck = (b.luck || 0) + v; b.cap = (b.cap || 0) + v } else b[m.ms] = (b[m.ms] || 0) + v;
+      if (it.mod) { const md = R.MODS.find(x => x.n === it.mod); if (md && md.ms !== 'luckcap') b[md.ms] = (b[md.ms] || 0) + v * .5 } } return b }
+  function gearFx() { const f = {}; const add = i => { if (i < 0 || !S.gear[i]) return; const g = S.gear[i], r = R.RECIPES[g.r], k = [.6, .8, 1, 1.2, 1.5][g.q - 1]; for (const s in r.fx) f[s] = (f[s] || 0) + r.fx[s] * k };
+    add(S.eq.collar); add(S.eq.amuleto); S.eq.anillo.forEach(add); return f }
+  function potFx() { const f = {}; for (const id in S.pot) { if (S.pot[id] < now()) { delete S.pot[id]; continue } const p = R.POTIONS.find(x => x.id === id); for (const k in p.fx) f[k] = Math.max(f[k] || 0, p.fx[k]) } return f }
+  function totemAt(kind) { const p = W.player(); return W.totems.some(t => t.kind === kind && W.hyp(t.x - p.x, t.z - p.z) < 18) }
+  function stats() {
+    const pan = R.PANS[S.pan], sh = R.SHOVELS[S.shovel], e = ench() ? ench().fx : {}, g = gearFx(), mu = museumBonus(), po = potFx(), ev = eventNow();
+    const st = {};
+    st.luck = (pan.luck + (e.luck || 0) + (g.luck || 0)) * (1 + (mu.luck || 0)) * (1 + (po.luckP || 0)) * (totemAt('luck') ? 2 : 1) * (ev && ev.k === 'meteor' ? 2 : 1);
+    st.cap = Math.round((pan.cap + (e.cap || 0) + (g.cap || 0)) * (1 + (mu.cap || 0)) * (1 + (po.capP || 0)));
+    st.shk = (pan.shk + (e.shk || 0) + (g.shk || 0)) * (1 + (mu.shakeStr || 0));
+    st.shkSpd = pan.spd * (1 + (e.shakeSpdP || 0) + (mu.shakeSpd || 0));
+    st.digStr = (sh.str + (g.digStr || 0)) * (1 + (mu.digStr || 0)) * (1 + (po.strP || 0)) * (totemAt('str') ? 2 : 1);
+    st.digSpd = sh.spd * (1 + (mu.digSpd || 0));
+    st.size = (pan.pas.size || 0) + (e.size || 0) + (g.size || 0) + (mu.size || 0) + (ev && ev.k === 'flare' ? .3 : 0);
+    st.mod = (pan.pas.mod || 0) + (e.mod || 0) + (g.mod || 0) + (mu.mod || 0);
+    st.sell = (e.sell || 0) + S.sellB + (mu.sell || 0) + (po.sellP || 0);
+    st.speed = 1 + (g.speed || 0) + (mu.speed || 0);
+    st.t = sh.t; st.bag = R.BAGS[S.bag].c;
+    return st;
+  }
+  // ---------- eventos (cada 15 min, duran 6) ----------
+  function eventNow(t = now()) { const slot = Math.floor(t / (15 * MIN)), into = t % (15 * MIN); if (into > 6 * MIN) return null; const h = Math.abs(Math.sin(slot * 91.7) * 1e4) % 1; return Object.assign({ end: slot * 15 * MIN + 6 * MIN }, R.EVENTS[Math.floor(h * R.EVENTS.length)]) }
+  // ---------- tablas de botín ----------
+  const LT = {}; function table(z) { if (LT[z]) return LT[z]; const t = R.lootTable(z); let tot = 0; t.forEach(e => tot += e.p); const com = t.filter(e => e.m.r === 0), cs = com.reduce((a, e) => a + e.p, 0);
+    if (tot < 1) com.forEach(e => e.p += (1 - tot) * e.p / cs); let c = 0; t.forEach(e => { c += e.p; e.c = c }); return LT[z] = t }
+  function roll(z, luck, st) {
+    const t = table(z), L = Math.random() < .15 ? Math.sqrt(luck) : luck, x = 1 - Math.pow(Math.random(), 1 / Math.max(1, L));
+    let m = t[t.length - 1].m; for (const e of t) if (x < e.c) { m = e.m; break }
+    const kg = Math.max(.01, .12 * Math.exp(gauss() * .7) * (1 + st.size) * (.6 + Math.sqrt(st.cap) / 12) * (m.r >= 4 ? .8 : 1));
+    let mod = null; const ev = eventNow();
+    if (z === 99 && Math.random() < .25) mod = 'del Vacío';
+    else if (Math.random() < .04 * (1 + st.mod) * (ev && ev.k === 'flare' ? 2 : 1)) { const ws = R.MODS.filter(q => q.w), tot = ws.reduce((a, q) => a + q.w, 0); let r = Math.random() * tot; for (const q of ws) { r -= q.w; if (r <= 0) { mod = q.n; break } } }
+    return { id: S.nid++, m: m.n, kg, mod, lock: m.r >= 4 };
+  }
+  const modX = n => n ? R.MODS.find(q => q.n === n).x : 1;
+  const value = it => R.byName[it.m].v * it.kg * modX(it.mod) * (1 + stats().sell);
+  const rarOf = it => R.byName[it.m].r;
+  // ---------- estado de juego en vivo ----------
+  const G = window.G = {}; let fill = 0, shakeP = 0, shakeCd = 0, holding = false, digPh = 0, panZone = 0, msg = '', lastZone = 0;
+  const live = () => ({ panFill: fill / Math.max(1, stats().cap), keys: S.keys, sluice: S.sluice, voidOpen: eventNow() && eventNow().k === 'void', event: eventNow() && eventNow().k, frozen: !!openP, speedMult: stats().speed });
+  // ---------- UI helpers ----------
+  let toastT = 0; function toast(t, c) { const el = $('toast'); el.innerHTML = t; el.style.borderColor = c || '#ffd23f'; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600) }
+  function feed(html, c) { const el = document.createElement('div'); el.className = 'fi'; el.style.borderLeftColor = c || '#fff'; el.innerHTML = html; $('feed').prepend(el); setTimeout(() => el.classList.add('out'), 3200); setTimeout(() => el.remove(), 3800); while ($('feed').children.length > 6) $('feed').lastChild.remove() }
+  let openP = null;
+  function panel(title, html, cls = '') { openP = title; $('pt').textContent = title; $('pb').innerHTML = html; $('panel').className = 'on ' + cls; $('pb').scrollTop = 0 }
+  G.close = () => { openP = null; $('panel').className = ''; sfx.click() };
+  function itemRow(it, btns = '') { const m = R.byName[it.m], r = R.RAR[m.r]; return `<div class="it"><i class="gm" style="background:${m.c};box-shadow:0 0 8px ${m.c}"></i><div class="in"><b style="color:${r.c}">${esc(it.mod ? it.m + ' ' + it.mod : it.m)}</b><small>${r.n} · ${kgf(it.kg)}${it.mod ? ' · <span style="color:' + R.MODS.find(q => q.n === it.mod).c + '">x' + modX(it.mod) + '</span>' : ''}</small></div><span class="v">$${fmt(value(it))}</span>${btns}</div>` }
+  function count(name) { return S.inv.filter(i => i.m === name).length }
+  function take(need) { const used = []; for (const n in need) { const pool = S.inv.filter(i => i.m === n).sort((a, b) => (a.lock - b.lock) || (a.kg - b.kg)); for (let k = 0; k < need[n]; k++) { const it = pool[k]; used.push(it); S.inv.splice(S.inv.indexOf(it), 1) } } return used }
+  const hasAll = need => Object.keys(need || {}).every(n => count(n) >= need[n]);
+  const needTxt = need => Object.keys(need).map(n => `<span class="${count(n) >= need[n] ? 'ok' : 'no'}">${n} ${Math.min(count(n), need[n])}/${need[n]}</span>`).join(' ');
+  // ---------- niveles ----------
+  const xpNeed = l => Math.round(60 * Math.pow(l, 1.55));
+  function addXP(x) { S.xp += x; while (S.xp >= xpNeed(S.lv)) { S.xp -= xpNeed(S.lv); S.lv++; sfx.lvl(); toast(`⭐ ¡Nivel ${S.lv}!`, '#7ad8ff'); const p = W.player(); W.burst(p.x, p.y + 2, p.z, 0x7ad8ff, 30, 6, 8) } }
+  // ---------- cavar y sacudir ----------
+  function digZoneOK(z) { const Z = R.ZONES[z], st = stats(); if (Z.t > st.t) return `Tu pala no es tan dura: necesitás Dureza ${Z.t}`; if (S.lv < Z.lv) return `Necesitás nivel ${Z.lv}`; if (Z.key && !S.keys[Z.key]) return Z.key === 'cumbre' ? 'El paso está cerrado: hablá con la Exploradora' : 'Necesitás la llave del jardín'; return '' }
+  function strike() {
+    const z = W.zoneAt(W.player().x, W.player().z).dig, st = stats(); if (!z) return; const err = digZoneOK(z); if (err) { sfx.err(); toast(err, '#ff5a5a'); return }
+    if (fill >= st.cap) { toast('La batea está llena: andá al agua a sacudirla', '#7ad8ff'); return }
+    const pos = (Math.sin(digPh) + 1) / 2, d = Math.abs(pos - .5), q = d < .07 ? 1.5 : d < .2 ? 1 : .3;
+    fill = Math.min(st.cap, fill + st.digStr * q); panZone = z; sfx.dig(q); const p = W.player(); W.player().act = 'dig'; W.player().actT = 0;
+    W.burst(p.x + Math.sin(p.face) * 1.2, p.y + .3, p.z + Math.cos(p.face) * 1.2, R.ZONES[z].lava ? 0x3a2a24 : 0x8a6a4a, 8, 3, 4);
+    $('dq').textContent = q === 1.5 ? '¡PERFECTO!' : q === 1 ? 'Bien' : 'Flojo'; $('dq').className = 'q' + (q * 10 | 0); setTimeout(() => $('dq').textContent = '', 500);
+    if (fill >= st.cap) toast('¡Batea llena! Metete al agua y sacudí', '#7ad8ff');
+  }
+  function shakeOnce() {
+    const pp = W.player(), zz = W.zoneAt(pp.x, pp.z), ev = eventNow(); let z = zz.pan; if (ev && ev.k === 'void' && W.hyp(pp.x - W.VOID.x, pp.z - W.VOID.z) < 7) z = 99;
+    if (!z || fill <= 0) return; if (z !== 99) { const err = digZoneOK(z); if (err) { sfx.err(); toast(err, '#ff5a5a'); return } }
+    if (shakeCd > 0) return; const st = stats(); shakeCd = .45 / st.shkSpd; W.shakeKick(); sfx.shake(); pp.act = 'shake';
+    shakeP += st.shk * 2.5 / Math.max(1, fill) ; W.burst(pp.x + Math.sin(pp.face) * .9, pp.y + 1.2, pp.z + Math.cos(pp.face) * .9, 0x9ad8ff, 5, 2.5, 3);
+    if (shakeP >= .999) finishPan(z);
+  }
+  function finishPan(z) {
+    const st = stats(), ev = eventNow(); let n = Math.max(1, Math.round(Math.sqrt(fill) * rnd(.8, 1.2))); if (ev && ev.k === 'rapids' && (z === 3 || z === 5)) n *= 2;
+    fill = 0; shakeP = 0; S.stats.pans++; let xp = 0, best = null, lost = 0;
+    for (let i = 0; i < n; i++) { const it = roll(z, st.luck, st), m = R.byName[it.m]; xp += 4 * Math.pow(3, m.r);
+      if (!S.found[it.m]) { S.found[it.m] = 1; feed(`📖 Nuevo en la colección: <b style="color:${R.RAR[m.r].c}">${esc(it.m)}</b>`, R.RAR[m.r].c) }
+      if (m.r >= 3) S.shards += m.r * 2;
+      if (S.inv.length >= st.bag) { lost++; continue } S.inv.push(it); if (!best || value(it) > value(best)) best = it;
+      if (m.r >= 2 || it.mod) feed(`<b style="color:${R.RAR[m.r].c}">${esc(it.m)}${it.mod ? ' ' + it.mod : ''}</b> · ${kgf(it.kg)}`, R.RAR[m.r].c);
+      if (i < 6 || m.r >= 2) W.gem(parseInt(m.c.slice(1), 16), m.r);
+      if (m.r >= 4) { toast(`✨ ¡${R.RAR[m.r].n.toUpperCase()}! ${esc(it.m)}${it.mod ? ' ' + it.mod : ''}`, R.RAR[m.r].c); const p = W.player(); W.burst(p.x, p.y + 2, p.z, parseInt(m.c.slice(1), 16), 40, 7, 9) }
+      if (!S.stats.best || value(it) > S.stats.best.v) S.stats.best = { m: it.m, mod: it.mod, kg: it.kg, v: value(it) } }
+    if (ev && ev.k === 'meteor') S.shards += 1 + Math.floor(Math.random() * 3);
+    const maxR = best ? rarOf(best) : 0; sfx.find(maxR); addXP(xp);
+    feed(`🪙 ${n} minerales${lost ? ` · <span style="color:#ff7a7a">${lost} no entraron: bolsa llena</span>` : ''}`, '#ffd23f');
+    if (lost) toast('¡Bolsa llena! Vendé en el Mercader o comprá una más grande', '#ff9a5a'); save();
+  }
+  // ---------- canaleta (sluice) ----------
+  function sluiceTick() { if (S.sluice < 0) return; const sl = R.SLUICES[S.sluice], per = 20 / sl.eff * 1000, dt = now() - S.sl.t; if (dt < per) return; const k = Math.floor(dt / per); S.sl.t += k * per; S.sl.n = Math.min(sl.cap, S.sl.n + k) }
+  function bestZoneFor(t) { let z = 1; for (let i = 1; i <= 11; i++) { const Z = R.ZONES[i]; if (Z.t <= t && !Z.key && S.lv >= Z.lv) z = i } return z }
+  G.collect = () => { sluiceTick(); const sl = R.SLUICES[S.sluice], st = stats(), z = bestZoneFor(sl.t); let got = 0;
+    while (S.sl.n > 0 && S.inv.length < st.bag) { const it = roll(z, sl.luck * (1 + (museumBonus().luck || 0)), st); S.inv.push(it); S.found[it.m] = 1; S.sl.n--; got++ }
+    sfx.coin(); toast(`Recogiste ${got} minerales de la canaleta${S.sl.n ? ' (bolsa llena)' : ''}`); save(); talk(npcById('mecanico')) };
+  // ---------- tienda ----------
+  const npcById = id => W.npcs.find(n => n.id === id);
+  function canBuy(it) { if (it.lv && S.lv < it.lv) return `Nivel ${it.lv}`; if (it.need && !hasAll(it.need)) return 'Faltan minerales'; if (S.money < it.p) return 'Sin plata'; return '' }
+  function gearCard(kind, i, it) {
+    const own = S.owned[kind].includes(i), eq = S[kind] === i;
+    const statL = kind === 'pan' ? `🍀 ${it.luck} · 📦 ${it.cap} · 💪 ${it.shk} · ⏱ ${it.spd}${it.pas.size ? ' · Tamaño ' + (it.pas.size > 0 ? '+' : '') + it.pas.size * 100 + '%' : ''}${it.pas.mod ? ' · Mod +' + it.pas.mod * 100 + '%' : ''}`
+      : kind === 'shovel' ? `⛏ Fuerza ${it.str} · ⚡ Vel ${it.spd} · 🪨 Dureza ${it.t}` : `🍀 ${it.luck} · 📦 ${it.cap} · Dureza ${it.t} · x${it.eff}`;
+    const why = own ? '' : canBuy(it);
+    return `<div class="card ${eq ? 'eq' : ''}"><b>${esc(it.n)}</b><small>${statL}</small>${it.need ? `<small class="need">${needTxt(it.need)}</small>` : ''}${it.lv ? `<small>Nivel ${it.lv}</small>` : ''}
+      ${eq ? '<button disabled>Equipado</button>' : own ? `<button onclick="G.equip('${kind}',${i})">Equipar</button>` : `<button ${why ? 'class="dis"' : ''} onclick="G.buy('${kind}',${i})">$${fmt(it.p)}${why ? ' · ' + why : ''}</button>`}</div>` }
+  G.buy = (kind, i) => { const list = kind === 'pan' ? R.PANS : kind === 'shovel' ? R.SHOVELS : R.SLUICES, it = list[i], why = canBuy(it); if (why) { sfx.err(); toast(why, '#ff5a5a'); return }
+    S.money -= it.p; if (it.need) take(it.need); S.owned[kind].push(i); G.equip(kind, i, true); sfx.coin(); toast(`Compraste ${it.n}`); save(); reopen() };
+  G.equip = (kind, i, q) => { if (kind === 'pan' && S.pan !== i) { S.ench = -1 } S[kind] = i; if (kind === 'sluice') S.sl.t = now(); if (!q) { sfx.click(); reopen() } updGear() };
+  G.buyBag = i => { const b = R.BAGS[i]; if (S.money < b.p) { sfx.err(); return toast('Sin plata', '#ff5a5a') } S.money -= b.p; S.bag = i; sfx.coin(); toast(`Ahora tenés ${b.n} (${b.c} lugares)`); save(); reopen() };
+  let lastOpen = null; const reopen = () => lastOpen && lastOpen();
+  function shop(id) {
+    lastOpen = () => shop(id); let h = '<h4>Bateas</h4><div class="grid">'; R.PANS.forEach((p, i) => { if (p.shop === id) h += gearCard('pan', i, p) }); h += '</div><h4>Palas</h4><div class="grid">';
+    R.SHOVELS.forEach((p, i) => { if (p.shop === id) h += gearCard('shovel', i, p) }); h += '</div>';
+    if (id === 'pueblo' || id === 'fortuna') { h += '<h4>Bolsas</h4><div class="grid">'; R.BAGS.forEach((b, i) => { if (i === 0) return; h += `<div class="card ${S.bag >= i ? 'eq' : ''}"><b>${b.n}</b><small>🎒 ${b.c} lugares</small>${S.bag >= i ? '<button disabled>Tuya</button>' : `<button onclick="G.buyBag(${i})">$${fmt(b.p)}</button>`}</div>` }); h += '</div>' }
+    panel(npcById(NPC_SHOP[id]).n, h, 'wide') }
+  const NPC_SHOP = { pueblo: 'tendero', fortuna: 'tendero2', gruta: 'tendero3', volcan: 'tendero4', cumbre: 'tendero5', jardin: 'tendero6' };
+  // ---------- vender ----------
+  function sellPanel() { lastOpen = sellPanel; const items = S.inv.slice().sort((a, b) => value(b) - value(a)); let tot = 0; items.forEach(i => { if (!i.lock) tot += value(i) });
+    panel('Mercader', `<p class="say">"Te compro todo lo que encuentres. Lo bloqueado 🔒 no lo toco."</p><button class="big" onclick="G.sellAll()">Vender todo · $${fmt(tot)}</button>
+      <div class="list">${items.map(i => itemRow(i, `<button class="sm ${i.lock ? 'lk' : ''}" onclick="G.lock(${i.id})">${i.lock ? '🔒' : '🔓'}</button><button class="sm" onclick="G.sell(${i.id})">Vender</button>`)).join('') || '<p class="mut">No tenés nada para vender.</p>'}</div>`) }
+  function doSell(list) { let v = 0; list.forEach(it => { v += value(it); S.inv.splice(S.inv.indexOf(it), 1) }); if (!list.length) return; S.money += v; S.stats.sold += list.length; S.stats.earned += v; addXP(Math.round(Math.sqrt(v) / 3));
+    sfx.coin(); toast(`+$${fmt(v)}`, '#5fd16a'); const p = W.player(); W.burst(p.x, p.y + 2, p.z, 0xffd23f, 18, 5, 7); save() }
+  G.sellAll = () => { doSell(S.inv.filter(i => !i.lock)); reopen() };
+  G.sell = id => { doSell(S.inv.filter(i => i.id === id)); reopen() };
+  G.lock = id => { const i = S.inv.find(x => x.id === id); if (i) i.lock = !i.lock; sfx.click(); reopen() };
+  // ---------- museo ----------
+  function museumPanel() { lastOpen = museumPanel; const mb = museumBonus(); const cand = {}; S.inv.forEach(i => { const c = cand[i.m], sc = i.kg * modX(i.mod); if (!c || sc > c.kg * modX(c.mod)) cand[i.m] = i });
+    let h = `<p class="say">"Donanos un ejemplar de cada mineral y te damos bonus permanentes. Si traés uno con modificador, vale más."</p><div class="bon">${Object.keys(mb).map(k => `<span>${R.MSTAT[k] || k} +${(mb[k] * 100).toFixed(0)}%</span>`).join('') || '<span>Sin bonus todavía</span>'}</div>`;
+    const ready = Object.values(cand).filter(i => { const cur = S.museum[i.m]; return !cur || (i.mod && !cur.mod) });
+    h += ready.length ? `<h4>Podés donar</h4><div class="list">${ready.map(i => itemRow(i, `<button class="sm" onclick="G.donate(${i.id})">Donar</button>`)).join('')}</div>` : '<p class="mut">No tenés minerales nuevos para donar.</p>';
+    h += `<h4>Vitrinas (${Object.keys(S.museum).length}/${R.M.length})</h4><div class="mus">${R.M.map(m => { const it = S.museum[m.n]; return `<div class="vit ${it ? 'on' : ''}" style="${it ? 'border-color:' + R.RAR[m.r].c : ''}"><i class="gm" style="background:${it ? m.c : '#333'}"></i><small>${it ? esc(m.n) + (it.mod ? ' ★' : '') : '???'}</small></div>` }).join('')}</div>`;
+    panel('Museo', h, 'wide') }
+  G.donate = id => { const it = S.inv.find(i => i.id === id); if (!it) return; S.inv.splice(S.inv.indexOf(it), 1); S.museum[it.m] = { kg: it.kg, mod: it.mod }; const m = R.byName[it.m];
+    sfx.find(m.r); toast(`Donaste ${it.m}: ${R.MSTAT[m.ms]} +${[2, 3, 5, 8, 12, 18, 30][m.r] * (it.mod ? 1.5 : 1)}%`, R.RAR[m.r].c); save(); reopen() };
+  // ---------- crafteo ----------
+  function craftPanel() { lastOpen = craftPanel; const gf = gearFx();
+    let h = `<p class="say">"Traeme minerales y te forjo joyas. Cuanto más pesados, más estrellas."</p><div class="bon">${Object.keys(gf).map(k => `<span>${statName(k)} +${fmtStat(k, gf[k])}</span>`).join('') || '<span>Sin joyas equipadas</span>'}</div><h4>Recetas</h4><div class="grid">`;
+    R.RECIPES.forEach((r, i) => { const ok = hasAll(r.need); h += `<div class="card"><b>${esc(r.n)}</b><small>${r.slot} · ${Object.keys(r.fx).map(k => statName(k) + ' +' + fmtStat(k, r.fx[k])).join(', ')}</small><small class="need">${needTxt(r.need)}</small><button ${ok ? '' : 'class="dis"'} onclick="G.craft(${i})">Forjar</button></div>` });
+    h += '</div><h4>Tus joyas</h4><div class="list">' + (S.gear.map((g, i) => { const r = R.RECIPES[g.r], on = isEq(i); return `<div class="it"><i class="gm" style="background:#ffd23f"></i><div class="in"><b>${esc(r.n)} ${'★'.repeat(g.q)}</b><small>${r.slot}</small></div><button class="sm" onclick="G.wear(${i})">${on ? 'Sacar' : 'Poner'}</button></div>` }).join('') || '<p class="mut">Todavía no forjaste nada.</p>') + '</div>';
+    panel('Herrera', h, 'wide') }
+  const statName = k => ({ luck: 'Suerte', cap: 'Capacidad', shk: 'Fuerza sacudir', digStr: 'Fuerza cavar', size: 'Tamaño', mod: 'Modificadores', speed: 'Velocidad', sell: 'Venta', shakeSpdP: 'Vel. sacudir' }[k] || k);
+  const fmtStat = (k, v) => ['size', 'mod', 'speed', 'sell', 'shakeSpdP'].includes(k) ? Math.round(v * 100) + '%' : (Math.round(v * 10) / 10);
+  const isEq = i => S.eq.collar === i || S.eq.amuleto === i || S.eq.anillo.includes(i);
+  G.craft = i => { const r = R.RECIPES[i]; if (!hasAll(r.need)) { sfx.err(); return toast('Te faltan minerales', '#ff5a5a') } const used = take(r.need), avg = used.reduce((a, b) => a + b.kg, 0) / used.length;
+    const q = 1 + [.12, .22, .4, .8].filter(t => avg >= t).length; S.gear.push({ r: i, q }); const gi = S.gear.length - 1; G.wear(gi, true); sfx.lvl(); toast(`Forjaste ${r.n} ${'★'.repeat(q)}`, '#ffd23f'); save(); reopen() };
+  G.wear = (i, q) => { const r = R.RECIPES[S.gear[i].r]; if (isEq(i)) { if (S.eq.collar === i) S.eq.collar = -1; if (S.eq.amuleto === i) S.eq.amuleto = -1; S.eq.anillo = S.eq.anillo.map(x => x === i ? -1 : x) }
+    else if (r.slot === 'anillo') { const f = S.eq.anillo.indexOf(-1); S.eq.anillo[f >= 0 ? f : 0] = i } else S.eq[r.slot] = i; if (!q) { sfx.click(); reopen() } };
+  // ---------- encantar ----------
+  function enchPanel() { lastOpen = enchPanel; const e = ench();
+    let h = `<p class="say">El cristal brilla. Ofrecé un mineral catalizador para encantar tu batea (<b>${esc(R.PANS[S.pan].n)}</b>). El encantamiento anterior se pierde.</p>
+      <div class="bon"><span>Actual: ${e ? `<b>${e.n}</b> (${Object.keys(e.fx).map(k => statName(k) + ' +' + fmtStat(k, e.fx[k])).join(', ')})` : 'ninguno'}</span></div>
+      <div class="grid"><div class="card"><b>Con Prismita</b><small>Encantamientos comunes a raros</small><small class="need">${needTxt({ 'Prismita': 1 })}</small><button onclick="G.enchant('Prismita')">Encantar</button></div>
+      <div class="card"><b>Con Eterita</b><small>Sin los comunes. Puede salir Divino o Cósmico</small><small class="need">${needTxt({ 'Eterita': 1 })}</small><button onclick="G.enchant('Eterita')">Encantar</button></div></div>
+      <h4>Posibles</h4><div class="bon">${R.ENCH.map(x => `<span>${x.n}: ${Object.keys(x.fx).map(k => statName(k) + ' +' + fmtStat(k, x.fx[k])).join(', ')}${x.only === 'e' ? ' (solo Eterita)' : x.only === 'a' ? ' (solo Prismita)' : ''}</span>`).join('')}</div>`;
+    panel('Altar de Encantar', h, 'wide') }
+  G.enchant = cat => { if (!count(cat)) { sfx.err(); return toast(`Necesitás ${cat}`, '#ff5a5a') } take({ [cat]: 1 });
+    const pool = R.ENCH.map((x, i) => ({ i, w: cat === 'Prismita' ? (x.only === 'e' ? 0 : x.w) : (x.only === 'a' ? 0 : x.only === 'e' ? x.we * 20 : x.w) })), tot = pool.reduce((a, b) => a + b.w, 0); let r = Math.random() * tot, pick = 0;
+    for (const p of pool) { r -= p.w; if (r <= 0) { pick = p.i; break } } S.ench = pick; const e = R.ENCH[pick]; sfx.find(e.w <= 1 ? 5 : e.w <= 5 ? 3 : 1); toast(`✨ Tu batea ahora es <b>${e.n}</b>`, '#c070ff');
+    const a = npcById('altar'); W.burst(a.x, a.y + 2.4, a.z, 0xc070ff, 40, 6, 7); save(); reopen() };
+  // ---------- pociones, esquirlas, tótems ----------
+  function potionPanel() { lastOpen = potionPanel; const po = S.pot;
+    panel('Alquimista', `<p class="say">"Burbujeantes y recién hechas. Duran unos minutos."</p><div class="grid">${R.POTIONS.map(p => { const on = po[p.id] && po[p.id] > now();
+      return `<div class="card ${on ? 'eq' : ''}"><b>${p.n}</b><small>${Object.keys(p.fx).map(k => ({ luckP: 'Suerte', capP: 'Capacidad', strP: 'Fuerza de cavar', sellP: 'Venta' }[k]) + ' +' + p.fx[k] * 100 + '%').join(', ')} · ${p.min} min</small>${on ? `<small>Activa: ${Math.ceil((po[p.id] - now()) / 1000)} s</small>` : ''}<button onclick="G.potion('${p.id}')">${p.cur === 'f' ? '💎 ' + p.cost : '$' + fmt(p.cost)}</button></div>` }).join('')}</div>`, 'wide') }
+  G.potion = id => { const p = R.POTIONS.find(x => x.id === id); if (p.cur === 'f' ? S.shards < p.cost : S.money < p.cost) { sfx.err(); return toast('No te alcanza', '#ff5a5a') }
+    if (p.cur === 'f') S.shards -= p.cost; else S.money -= p.cost; S.pot[id] = Math.max(now(), S.pot[id] || 0) + p.min * MIN; sfx.find(2); toast(`Tomaste ${p.n}`, '#c070ff'); save(); reopen() };
+  function shardPanel() { lastOpen = shardPanel;
+    panel('Vendedor de Esquirlas', `<p class="say">"Esquirlas de meteorito 💎. Las conseguís con misiones, minerales épicos o más, y en la lluvia de meteoritos."</p><div class="grid">${R.TOTEMS.map(t => `<div class="card"><b>${t.n}</b><small>${t.fx === 'luck' ? 'Suerte' : 'Fuerza de cavar'} x2 en un área, 10 minutos. Tenés ${S.totems[t.id]}</small><button onclick="G.buyTotem('${t.id}')">💎 ${t.cost}</button>${S.totems[t.id] ? `<button onclick="G.useTotem('${t.id}')">Plantar acá</button>` : ''}</div>`).join('')}
+      <div class="card"><b>Bolsa de plata</b><small>Cambiá 100 💎 por plata según tu nivel</small><button onclick="G.shardCash()">💎 100</button></div></div>`, 'wide') }
+  G.buyTotem = id => { const t = R.TOTEMS.find(x => x.id === id); if (S.shards < t.cost) { sfx.err(); return toast('Te faltan esquirlas', '#ff5a5a') } S.shards -= t.cost; S.totems[id]++; sfx.coin(); save(); reopen() };
+  G.useTotem = id => { if (!S.totems[id]) return; S.totems[id]--; const p = W.player(); W.placeTotem(R.TOTEMS.find(x => x.id === id).fx, p.x + Math.sin(p.face) * 2, p.z + Math.cos(p.face) * 2, now() + 10 * MIN); sfx.lvl(); toast('Tótem plantado: x2 en el círculo durante 10 min', '#3aff7a'); save(); G.close() };
+  G.shardCash = () => { if (S.shards < 100) { sfx.err(); return toast('Te faltan esquirlas', '#ff5a5a') } S.shards -= 100; const v = Math.round(800 * Math.pow(S.lv, 2.4)); S.money += v; sfx.coin(); toast(`+$${fmt(v)}`, '#5fd16a'); save(); reopen() };
+  // ---------- canaleta ----------
+  function sluicePanel() { lastOpen = sluicePanel; sluiceTick(); let h = `<p class="say">"Una canaleta lava sedimento sola, aunque cierres el juego. Se pone en el arroyo de acá al lado."</p>`;
+    if (S.sluice >= 0) { const sl = R.SLUICES[S.sluice]; h += `<div class="bon"><span><b>${sl.n}</b> · ${S.sl.n}/${sl.cap} minerales · 1 cada ${Math.round(20 / sl.eff)} s · sacando de ${R.ZONES[bestZoneFor(sl.t)].n}</span></div><button class="big" onclick="G.collect()">Recoger ${S.sl.n}</button>` }
+    h += '<div class="grid">' + R.SLUICES.map((s, i) => gearCard('sluice', i, s)).join('') + '</div>'; panel('Mecánico', h, 'wide') }
+  // ---------- misiones ----------
+  function questsOf(npc) { return R.QUESTS.filter(q => q.npc === npc && !S.quests[q.id] && (!q.req || S.quests[q.req])) }
+  function questPanel(npc) { lastOpen = () => questPanel(npc); const q = questsOf(npc)[0], name = npcById(npc).n;
+    if (!q) return panel(name, `<p class="say">"¡Gracias por todo, buscador! Por ahora no necesito nada más."</p>`);
+    const ok = q.special === 'tutorial' ? S.stats.sold > 0 : hasAll(q.need), rw = q.rw;
+    panel(name, `<h4>${esc(q.t)}</h4><p class="say">"${esc(q.d)}"</p>${q.special ? `<small class="need"><span class="${ok ? 'ok' : 'no'}">Vender algo al Mercader</span></small>` : `<small class="need">${needTxt(q.need)}</small>`}
+      <div class="bon"><span>Premio: $${fmt(rw.money)}</span><span>⭐ ${fmt(rw.xp)} XP</span><span>💎 ${rw.shards}</span>${rw.sell ? `<span>Venta +${rw.sell * 100}% permanente</span>` : ''}${rw.key ? `<span>🗝 Llave: ${rw.key === 'jardin' ? 'Jardín Perdido' : 'Cumbre Helada'}</span>` : ''}</div>
+      <button class="big ${ok ? '' : 'dis'}" onclick="G.turnIn('${q.id}')">${ok ? 'Entregar' : 'Todavía no'}</button>`) }
+  G.turnIn = id => { const q = R.QUESTS.find(x => x.id === id), ok = q.special === 'tutorial' ? S.stats.sold > 0 : hasAll(q.need); if (!ok) { sfx.err(); return toast('Todavía te falta', '#ff5a5a') }
+    if (!q.special) take(q.need); S.quests[id] = 1; const rw = q.rw; S.money += rw.money; S.shards += rw.shards; if (rw.sell) S.sellB += rw.sell; if (rw.key) S.keys[rw.key] = 1; addXP(rw.xp);
+    sfx.lvl(); toast(`✅ ${q.t}: +$${fmt(rw.money)}${rw.key ? ' · ¡llave nueva!' : ''}`, '#5fd16a'); save(); reopen() };
+  // ---------- hablar ----------
+  function talk(n) { sfx.click(); unlockAudio();
+    if (n.role === 'sell') return sellPanel(); if (n.role === 'shop') return shop(n.shop); if (n.role === 'museum') return museumPanel(); if (n.role === 'craft') return craftPanel();
+    if (n.role === 'enchant') return enchPanel(); if (n.role === 'potion') return potionPanel(); if (n.role === 'shards') return shardPanel(); if (n.role === 'sluice') return sluicePanel(); if (n.role === 'quest') return questPanel(n.id) }
+  // ---------- menú ----------
+  G.menu = () => { sfx.click(); lastOpen = G.menu; const st = stats(), e = ench();
+    panel('Menú', `<div class="tabs"><button onclick="G.inv()">🎒 Bolsa</button><button onclick="G.book()">📖 Colección</button><button onclick="G.qlog()">📜 Misiones</button><button onclick="G.map()">🗺 Mapa</button><button onclick="G.opts()">⚙ Ajustes</button></div>
+      <h4>Tus stats</h4><div class="bon"><span>🍀 Suerte ${st.luck.toFixed(1)}</span><span>📦 Capacidad ${st.cap}</span><span>💪 Fuerza sacudir ${st.shk.toFixed(1)}</span><span>⏱ Vel. sacudir ${st.shkSpd.toFixed(2)}</span><span>⛏ Fuerza cavar ${st.digStr.toFixed(1)}</span><span>⚡ Vel. cavar ${st.digSpd.toFixed(2)}</span><span>🪨 Dureza ${st.t}</span><span>📏 Tamaño +${Math.round(st.size * 100)}%</span><span>✨ Modificadores +${Math.round(st.mod * 100)}%</span><span>💰 Venta +${Math.round(st.sell * 100)}%</span><span>🎒 Bolsa ${S.inv.length}/${st.bag}</span></div>
+      <div class="bon"><span>Batea: ${esc(R.PANS[S.pan].n)}${e ? ' (' + e.n + ')' : ''}</span><span>Pala: ${esc(R.SHOVELS[S.shovel].n)}</span><span>Bolsa: ${R.BAGS[S.bag].n}</span>${S.sluice >= 0 ? `<span>Canaleta: ${R.SLUICES[S.sluice].n}</span>` : ''}</div>
+      <div class="bon"><span>Bateas lavadas: ${S.stats.pans}</span><span>Ganado: $${fmt(S.stats.earned)}</span>${S.stats.best ? `<span>Mejor hallazgo: ${esc(S.stats.best.m)}${S.stats.best.mod ? ' ' + S.stats.best.mod : ''} ($${fmt(S.stats.best.v)})</span>` : ''}</div>`, 'wide') };
+  G.inv = () => { lastOpen = G.inv; const items = S.inv.slice().sort((a, b) => value(b) - value(a));
+    let h = `<div class="bon"><span>🎒 ${S.inv.length}/${stats().bag}</span>${Object.keys(S.totems).filter(k => S.totems[k]).map(k => `<span>${R.TOTEMS.find(t => t.id === k).n} x${S.totems[k]} <button class="sm" onclick="G.useTotem('${k}')">Plantar</button></span>`).join('')}</div>`;
+    h += '<div class="list">' + (items.map(i => itemRow(i, `<button class="sm ${i.lock ? 'lk' : ''}" onclick="G.lock(${i.id})">${i.lock ? '🔒' : '🔓'}</button>`)).join('') || '<p class="mut">Bolsa vacía.</p>') + '</div>'; panel('Bolsa', h, 'wide') };
+  G.book = () => { lastOpen = G.book; const n = Object.keys(S.found).length;
+    panel(`Colección ${n}/${R.M.length}`, R.RAR.map((r, ri) => `<h4 style="color:${r.c}">${r.n}</h4><div class="mus">${R.M.filter(m => m.r === ri).map(m => { const f = S.found[m.n]; return `<div class="vit ${f ? 'on' : ''}"><i class="gm" style="background:${f ? m.c : '#333'}"></i><small>${f ? esc(m.n) : '???'}</small><small class="mut">${f ? '$' + fmt(m.v) + '/kg' : ''}</small><small class="mut">${m.z.map(z => z === 99 ? 'Vacío' : (S.zones[z] ? R.ZONES[z].n : '?')).join(', ')}</small></div>` }).join('')}</div>`).join(''), 'wide') };
+  G.qlog = () => { lastOpen = G.qlog; const act = R.QUESTS.filter(q => !S.quests[q.id] && (!q.req || S.quests[q.req]));
+    panel('Misiones', (act.map(q => `<div class="card wide"><b>${esc(q.t)}</b><small>De: ${npcById(q.npc).n}</small><small>${esc(q.d)}</small>${q.special ? '' : `<small class="need">${needTxt(q.need)}</small>`}</div>`).join('') || '<p class="mut">¡Completaste todas!</p>') + `<p class="mut">Completadas: ${Object.keys(S.quests).length}/${R.QUESTS.length}</p>`) };
+  G.map = () => { lastOpen = G.map; let h = `<p class="mut">Tocá una zona que ya visitaste para viajar.</p><div class="mapw"><canvas id="bigmap" width="300" height="300"></canvas></div><div class="grid">`;
+    for (let z = 1; z <= 11; z++) { const Z = R.ZONES[z], v = S.zones[z], why = digZoneOK(z); h += `<div class="card ${v ? '' : 'lockd'}"><b>${v ? Z.n : '???'}</b><small>Dureza ${Z.t}${Z.lv ? ' · Nivel ' + Z.lv : ''}${Z.key ? ' · 🗝' : ''}</small>${why ? `<small class="no">${why}</small>` : ''}<button ${v ? '' : 'class="dis"'} onclick="G.tp(${z})">Viajar</button></div>` }
+    h += `<div class="card"><b>Pueblo Dorado</b><button onclick="G.tp(0)">Viajar</button></div><div class="card"><b>Fortuna</b><button onclick="G.tp(-1)">Viajar</button></div></div>`; panel('Mapa', h, 'wide'); drawMap($('bigmap'), true) };
+  G.tp = z => { if (z > 0 && !S.zones[z]) { sfx.err(); return toast('Primero tenés que llegar caminando', '#ff5a5a') } const p = z === 0 ? [-30, 2] : z === -1 ? [62, 34] : W.ZPOS[z].dig;
+    W.teleport(p[0] + 1, p[1] + 1); G.close(); sfx.lvl() };
+  G.opts = () => { lastOpen = G.opts; panel('Ajustes', `<div class="grid"><div class="card"><b>Gráficos</b><small>Ahora: ${S.set.q === 'alta' ? 'Alta (sombras)' : 'Rápida'}</small><button onclick="G.setQ()">Cambiar (recarga)</button></div>
+      <div class="card"><b>Sonido</b><button onclick="G.setSnd()">${S.set.snd ? 'Apagar' : 'Prender'}</button></div><div class="card"><b>Sensibilidad de cámara</b><small>${S.set.sens.toFixed(1)}</small><button onclick="G.sens(-.2)">−</button><button onclick="G.sens(.2)">+</button></div>
+      <div class="card"><b>Código</b><input id="code" placeholder="Escribí un código"><button onclick="G.code()">Canjear</button></div>
+      <div class="card"><b>Guardar partida</b><small>Copiá el código para pasarla a otro lado</small><button onclick="G.exp()">Exportar</button><button onclick="G.imp()">Importar</button></div>
+      ${/github\.io$/.test(location.hostname) ? '<div class="card"><b>Río Dorado clásico (2D)</b><small>Tu partida vieja sigue ahí</small><button onclick="location.href=\'./clasico/\'">Abrir</button></div>' : ''}<div class="card"><b>Empezar de cero</b><button class="red" onclick="G.wipe()">Borrar partida</button></div></div><textarea id="sv" rows="3" placeholder="Código de partida"></textarea>`, 'wide') };
+  G.setQ = () => { S.set.q = S.set.q === 'alta' ? 'rapida' : 'alta'; save(); location.reload() };
+  G.setSnd = () => { S.set.snd = S.set.snd ? 0 : 1; save(); reopen() };
+  G.sens = d => { S.set.sens = Math.max(.4, Math.min(2.4, S.set.sens + d)); W.sens = S.set.sens; save(); reopen() };
+  G.code = () => { const c = ($('code').value || '').trim().toUpperCase(), C = { RIODORADO: { money: 1000, shards: 25 }, PEPITA: { money: 2500, shards: 50 }, METEORO: { shards: 100 } }[c];
+    if (!C) { sfx.err(); return toast('Código inválido', '#ff5a5a') } if (S.codes[c]) return toast('Ya lo usaste', '#ff9a5a'); S.codes[c] = 1; S.money += C.money || 0; S.shards += C.shards || 0; sfx.lvl(); toast(`Código canjeado: ${C.money ? '$' + fmt(C.money) + ' ' : ''}💎 ${C.shards}`); save() };
+  G.exp = () => { save(); const t = 'RD3D' + btoa(unescape(encodeURIComponent(JSON.stringify(S)))); $('sv').value = t; $('sv').select(); try { navigator.clipboard.writeText(t); toast('Copiado') } catch (e) { } };
+  G.imp = () => { try { const t = $('sv').value.trim(); if (!t.startsWith('RD3D')) throw 0; const o = JSON.parse(decodeURIComponent(escape(atob(t.slice(4))))); S = Object.assign(fresh(), o); localStorage.setItem(SAVE, JSON.stringify(S)); location.reload() } catch (e) { sfx.err(); toast('Código de partida inválido', '#ff5a5a') } };
+  G.wipe = () => { if (!confirm('¿Borrar toda la partida?')) return; localStorage.removeItem(SAVE); location.reload() };
+  // ---------- mapa ----------
+  let mapBG = null;
+  function drawMap(cv, big) { if (!cv) return; const x = cv.getContext('2d'), w = cv.width; if (!mapBG) { const c = document.createElement('canvas'); c.width = c.height = 160; W.minimap(c); mapBG = c }
+    x.imageSmoothingEnabled = true; x.drawImage(mapBG, 0, 0, w, w); const P = (a, b) => [(a / 380 + .5) * w, (b / 380 + .5) * w];
+    for (let z = 1; z <= 11; z++) { const [px, py] = P(...W.ZPOS[z].dig); x.fillStyle = S.zones[z] ? '#ffd23f' : '#777'; x.beginPath(); x.arc(px, py, big ? 5 : 2.5, 0, 7); x.fill(); if (big && S.zones[z]) { x.fillStyle = '#fff'; x.font = 'bold 10px sans-serif'; x.fillText(R.ZONES[z].n, px + 6, py + 3) } }
+    for (const n of W.npcs) if (n.role === 'quest' && questsOf(n.id).length) { const [px, py] = P(n.x, n.z); x.fillStyle = '#ffcc00'; x.fillRect(px - 1.5, py - 4, 3, 5) }
+    const ev = eventNow(); if (ev && ev.k === 'void') { const [px, py] = P(W.VOID.x, W.VOID.z); x.fillStyle = '#a05aff'; x.beginPath(); x.arc(px, py, 4, 0, 7); x.fill() }
+    const p = W.player(), [px, py] = P(p.x, p.z); x.save(); x.translate(px, py); x.rotate(-p.face + Math.PI); x.fillStyle = '#ff3a3a'; x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(0, -6); x.lineTo(4.5, 5); x.lineTo(-4.5, 5); x.closePath(); x.fill(); x.stroke(); x.restore();
+    if (big) cv.onclick = e => { const r = cv.getBoundingClientRect(), mx = (e.clientX - r.left) / r.width * w, my = (e.clientY - r.top) / r.height * w; let best = 0, bd = 18; for (let z = 1; z <= 11; z++) { const [a, b] = P(...W.ZPOS[z].dig), d = Math.hypot(a - mx, b - my); if (d < bd) { bd = d; best = z } } if (best) G.tp(best) } }
+  // ---------- HUD ----------
+  function updGear() { const pc = ['#9a6a4a', '#5a8aff', '#9aa0aa', '#d8dfe8', '#ffd23f', '#c04a4a', '#7a5aff', '#cff4ff', '#7ad8ff', '#3ad07a', '#ff6a1a', '#bfeaff', '#ff7af0'][S.pan], sc = ['#8a7a6a', '#9aa0aa', '#c0c8d0', '#e8eef4', '#7a8090', '#e8a020', '#ffd23f', '#7a5aff', '#cff4ff', '#bfe8ff', '#3ad07a', '#ff6a1a', '#bfeaff', '#3aff7a'][S.shovel]; W.setGear(sc, pc) }
+  let hudT = 0, mmT = 0;
+  function hud(dt) {
+    const p = W.player(), st = stats(), z = W.zoneAt(p.x, p.z), n = openP ? null : W.nearNPC(p.x, p.z), ev = eventNow();
+    const inVoid = ev && ev.k === 'void' && W.hyp(p.x - W.VOID.x, p.z - W.VOID.z) < 7;
+    const zoneHere = z.dig || z.pan; if (zoneHere && zoneHere !== lastZone) { if (!S.zones[zoneHere]) { S.zones[zoneHere] = 1; toast(`📍 Descubriste ${R.ZONES[zoneHere].n}`, '#7ad8ff'); sfx.lvl(); save() } $('zn').textContent = R.ZONES[zoneHere].n } lastZone = zoneHere || lastZone;
+    if (!zoneHere && !inVoid) $('zn').textContent = W.hyp(p.x + 30, p.z - 6) < 28 ? 'Pueblo Dorado' : W.hyp(p.x - 62, p.z - 34) < 28 ? 'Fortuna' : ''; if (inVoid) $('zn').textContent = 'Grieta del Vacío';
+    // acción contextual
+    let act = '', sub = '';
+    if (n) { act = 'talk'; sub = n.n } else if ((z.pan || inVoid) && fill > 0) { act = 'shake'; sub = 'Mantené para sacudir' } else if (z.dig) { act = 'dig'; sub = fill >= st.cap ? 'Batea llena' : 'Tocá cuando la flecha esté en el verde' } else if (z.pan && fill <= 0) { sub = 'Primero cavá en la orilla' }
+    const ab = $('act'); ab.dataset.a = act; ab.className = act ? 'on ' + act : ''; $('actl').textContent = act === 'talk' ? 'Hablar' : act === 'shake' ? 'Sacudir' : act === 'dig' ? 'Cavar' : ''; $('hint').textContent = sub;
+    // medidor de cavar
+    const dm = $('dm'); if (act === 'dig' && fill < st.cap) { digPh += dt * 3.2 * st.digSpd; dm.style.display = 'block'; $('dp').style.left = ((Math.sin(digPh) + 1) / 2 * 100) + '%' } else dm.style.display = 'none';
+    // sacudir
+    shakeCd = Math.max(0, shakeCd - dt); if (act === 'shake' && holding) shakeOnce(); if (act !== 'shake' && act !== 'dig' && p.act) p.act = null; if (act === 'shake' && !holding && p.act === 'shake' && shakeCd <= 0) p.act = null; if (p.act === 'dig' && p.actT > 3) p.act = null;
+    $('pf').style.width = Math.min(100, fill / st.cap * 100) + '%'; $('pfl').textContent = `Batea ${Math.floor(fill)}/${st.cap}`; $('sp').style.width = (shakeP * 100) + '%'; $('spw').style.display = fill > 0 ? 'block' : 'none';
+    hudT -= dt; if (hudT > 0) return; hudT = .2;
+    $('money').textContent = '$' + fmt(S.money); $('shards').textContent = '💎 ' + fmt(S.shards); $('lvl').textContent = 'Nv ' + S.lv; $('xpb').style.width = (S.xp / xpNeed(S.lv) * 100) + '%';
+    $('bag').textContent = `🎒 ${S.inv.length}/${st.bag}`; $('bag').className = S.inv.length >= st.bag ? 'full' : '';
+    let evt = ''; if (ev) evt = `<b>${ev.n}</b> · ${ev.d} · ${Math.ceil((ev.end - now()) / 1000 / 60)} min`; else { const nx = (Math.floor(now() / (15 * MIN)) + 1) * 15 * MIN, ne = eventNow(nx); evt = `Próximo evento: ${ne.n} en ${Math.ceil((nx - now()) / MIN)} min` }
+    $('ev').innerHTML = evt; $('ev').className = ev ? 'live ' + ev.k : '';
+    const ps = Object.keys(S.pot).filter(k => S.pot[k] > now()).map(k => `<span>${R.POTIONS.find(x => x.id === k).n.replace('Poción', '🧪')} ${Math.ceil((S.pot[k] - now()) / 1000)}s</span>`); if (totemAt('luck')) ps.push('<span>🟢 Tótem suerte</span>'); if (totemAt('str')) ps.push('<span>🟠 Tótem fuerza</span>'); $('buffs').innerHTML = ps.join('');
+    for (const q of W.npcs) if (q.role === 'quest') q.mark.visible = questsOf(q.id).length > 0;
+    mmT -= .2; if (mmT <= 0) { mmT = .6; drawMap($('mm')) }
+    if (openP === 'Mecánico' || openP === 'Alquimista') { /* refresco liviano */ }
+  }
+  // ---------- entrada ----------
+  function press(down) { const a = $('act').dataset.a; if (down) { unlockAudio(); if (a === 'dig') strike(); else if (a === 'talk') { const p = W.player(), n = W.nearNPC(p.x, p.z); n && talk(n) } else if (a === 'shake') { holding = true; shakeOnce() } } else holding = false }
+  // ---------- arranque ----------
+  function start() {
+    W.sens = S.set.sens; W.build($('world'), S.set.q); updGear(); W.bindTouch($('touch'), $('joy'), $('knob'));
+    if (S.pos) W.teleport(S.pos[0], S.pos[1]);
+    const ab = $('act'); ab.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); press(true) }); ab.addEventListener('pointerup', () => press(false)); ab.addEventListener('pointercancel', () => press(false)); ab.addEventListener('pointerleave', () => press(false));
+    $('jump').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); W.input.jump = true });
+    addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; if (e.key === 'e' || e.key === 'E') press(true); if (e.key === 'Escape') G.close(); if (e.key === 'Tab') { e.preventDefault(); G.menu() } });
+    addEventListener('keyup', e => { if (e.key === 'e' || e.key === 'E') press(false) });
+    document.addEventListener('visibilitychange', () => document.hidden && save()); addEventListener('pagehide', save);
+    // canaleta offline + diario
+    sluiceTick(); const off = now() - (S.last || now()); if (S.sluice >= 0 && off > 2 * MIN && S.sl.n) setTimeout(() => toast(`Tu canaleta juntó ${S.sl.n} minerales mientras no estabas. Pasá por el Mecánico.`, '#7ad8ff'), 1500);
+    const day = Math.floor(now() / 864e5); if (S.daily !== day) { const first = !S.daily; S.daily = day; if (!first) { const v = Math.round(500 * Math.pow(S.lv, 2)); S.money += v; S.shards += 20; setTimeout(() => toast(`🎁 Premio diario: $${fmt(v)} y 💎 20`, '#ffd23f'), 3500) } }
+    if (!S.quests.q1 && S.stats.pans === 0) setTimeout(() => { $('tut').classList.add('on') }, 600);
+    let last = performance.now(), saveT = 0;
+    function loop(t) { const dt = Math.min(.05, (t - last) / 1000); last = t; try { W.update(dt, live()); hud(dt) } catch (e) { console.error(e) } saveT += dt; if (saveT > 15) { saveT = 0; sluiceTick(); S.stats.play += 15; save() } requestAnimationFrame(loop) }
+    requestAnimationFrame(loop); save();
+  }
+  G.tutOff = () => { $('tut').classList.remove('on'); unlockAudio(); sfx.click() };
+  G._S = () => S; G._fill = v => fill = v; G._roll = roll; G._stats = stats; G._table = table;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

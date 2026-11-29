@@ -1,0 +1,154 @@
+// Río Dorado 3D — datos del juego (nombres propios, mecánicas al estilo Prospecting)
+window.RD = (function () {
+  const RAR = [
+    { n: 'Común', c: '#c3ccd6', base: 4 },
+    { n: 'Poco común', c: '#5fd16a', base: 30 },
+    { n: 'Raro', c: '#4aa8ff', base: 400 },
+    { n: 'Épico', c: '#c070ff', base: 8000 },
+    { n: 'Legendario', c: '#ffc23d', base: 150000 },
+    { n: 'Mítico', c: '#ff4f7a', base: 4e6 },
+    { n: 'Exótico', c: '#ffffff', base: 8e7 }
+  ];
+  // zonas: 1 Arroyo Manso, 2 Depósitos, 3 Río Fortuna, 4 Playa del Ocaso, 5 Delta Fortuna, 6 Gruta Cristal,
+  // 7 Arenas Volcánicas, 8 Río Helado, 9 Cumbre Helada, 10 Horno de Magma, 11 Jardín Perdido
+  // [nombre, rareza, $/kg, color, zonas, stat de museo]
+  const M = [
+    ['Pirita', 0, 500, '#d8c05a', [1, 2], 'cap'], ['Plata', 0, 700, '#dfe6ee', [4, 5, 8], 'shakeSpd'], ['Cobre', 0, 800, '#e08a4a', [6, 7], 'size'],
+    ['Oro', 0, 1000, '#ffd23f', [1, 2, 3, 5, 6, 7], 'sell'], ['Hielo Azul', 0, 1500, '#bfe8ff', [8, 9], 'digSpd'], ['Platino', 0, 2000, '#e8ecf2', [2, 3], 'digSpd'],
+    ['Caracola', 0, 2200, '#f4d8c8', [4], 'cap'], ['Obsidiana', 0, 3000, '#2a2a3a', [7, 10], 'size'], ['Amatista', 0, 3500, '#b46aff', [1, 6], 'digSpd'], ['Perla', 0, 5000, '#f6f2ea', [4, 5], 'shakeSpd'],
+    ['Titanio', 1, 7500, '#a8b0bc', [1, 2, 3, 8, 9], 'digSpd'], ['Neodimio', 1, 10000, '#7a8090', [4, 6], 'shakeStr'], ['Musgo de Luz', 1, 12000, '#9aff7a', [11], 'sell'],
+    ['Topacio', 1, 14000, '#ffc85a', [2, 3, 10], 'cap'], ['Cuarzo Ahumado', 1, 16000, '#8a7a6a', [4, 6], 'shakeStr'], ['Malaquita', 1, 18000, '#2fa87a', [6], 'mod'],
+    ['Coral', 1, 23000, '#ff7a6a', [4, 5], 'cap'], ['Zafiro', 1, 25000, '#3a6aff', [2, 3, 9], 'digSpd'], ['Circón', 1, 25000, '#ff9a5a', [7, 10], 'size'],
+    ['Rubí', 2, 30000, '#ff2a4a', [1, 2], 'shakeStr'], ['Lapislázuli', 2, 40000, '#2a4aff', [2, 3], 'digSpd'], ['Jade', 2, 40000, '#3fd08a', [8, 9], 'mod'],
+    ['Peridoto', 2, 60000, '#9ae04a', [7, 10], 'luck'], ['Ónix', 2, 75000, '#1a1a22', [7, 10], 'mod'], ['Hierro Meteórico', 2, 80000, '#6a6a80', [1, 2, 3], 'shakeStr'],
+    ['Cuarzo Glacial', 2, 100000, '#d8f4ff', [8, 9], 'digSpd'], ['Ámbar', 2, 110000, '#ffa82a', [11], 'sell'], ['Azurita', 2, 120000, '#3ac8ff', [6], 'digSpd'], ['Piedra Ígnea', 2, 150000, '#ff5a1a', [10], 'sell'],
+    ['Iridio', 3, 150000, '#c8d0e0', [2], 'digSpd'], ['Piedra Luna', 3, 200000, '#e8eaff', [4], 'shakeSpd'], ['Amonita', 3, 200000, '#c8a070', [5], 'cap'],
+    ['Esmeralda', 3, 250000, '#2ae07a', [1, 2, 3, 6], 'luck'], ['Perla Dorada', 3, 250000, '#ffe08a', [4, 5], 'cap'], ['Cobalto', 3, 250000, '#2a5aff', [11], 'digSpd'],
+    ['Osmio', 3, 300000, '#8a9ab0', [3, 6, 7, 10], 'size'], ['Ópalo', 3, 325000, '#a8f0ff', [2, 3], 'shakeSpd'], ['Prismita', 3, 444444, '#ff9af0', [2, 3, 5, 8], 'digSpd'],
+    ['Oro Rosa', 4, 500000, '#ffb0a0', [5, 7], 'shakeStr'], ['Paladio', 4, 500000, '#d0d8e0', [8], 'sell'], ['Cinabrio', 4, 900000, '#d0302a', [7, 10], 'size'],
+    ['Diamante', 4, 1000000, '#f0faff', [4, 5], 'luck'], ['Uranio', 4, 1500000, '#7aff3a', [10], 'mod'], ['Luminita', 4, 1500000, '#fff6a0', [4], 'cap'],
+    ['Llave Volcánica', 4, 1500000, '#ff7a2a', [10], 'size'], ['Hueso de Dragón', 4, 2000000, '#f0e6d0', [10], 'size'], ['Ojo de Gato', 4, 2222222, '#d8c05a', [5], 'cap'],
+    ['Estrellita', 4, 2500000, '#fff4c0', [6], 'shakeSpd'], ['Turmalina', 4, 2888000, '#ff5ab0', [8, 9], 'sell'], ['Aguamarina', 4, 4000000, '#5ae0f0', [9], 'digSpd'], ['Eterita', 4, 4444444, '#c0a0ff', [9], 'digSpd'],
+    ['Diamante Rosa', 5, 6000000, '#ff9ad8', [5], 'luck'], ['Painita', 5, 10000000, '#c0302a', [4], 'size'], ['Mithril', 5, 20000000, '#c8f0ff', [9], 'shakeStr'],
+    ['Prisma Vivo', 5, 25000000, '#ff7af0', [11], 'luck'], ['Flor de Lava', 5, 30000000, '#ff6a1a', [10], 'luck'], ['Núcleo Volcánico', 5, 40000000, '#ff3a0a', [10], 'digStr'],
+    ['Oro Radiante', 5, 40000000, '#fff07a', [11], 'sell'], ['Escarcha Eterna', 5, 50000000, '#e8ffff', [9], 'digStr'],
+    ['Cráneo de Dinosaurio', 6, 50000000, '#efe6d0', [10], 'size'], ['Artefacto Criónico', 6, 100000000, '#8ae8ff', [9], 'luck'],
+    ['Piedra del Vacío', 6, 111111111, '#6a2aff', [99], 'luck'], ['Corazón de Raíz', 6, 125000000, '#3aff7a', [11], 'luck']
+  ].map(([n, r, v, c, z, ms], id) => ({ id, n, r, v, c, z, ms }));
+  const byName = {}; M.forEach(m => byName[m.n] = m);
+
+  const MODS = [
+    { n: 'Brillante', x: 1.2, w: 40, ms: 'shakeStr', c: '#fff6a0' }, { n: 'Puro', x: 1.35, w: 25, ms: 'digSpd', c: '#bff' },
+    { n: 'Resplandeciente', x: 1.6, w: 15, ms: 'shakeSpd', c: '#ffe' }, { n: 'Ardiente', x: 2, w: 9, ms: 'digStr', c: '#ff7a2a' },
+    { n: 'Irradiado', x: 2.5, w: 6, ms: 'mod', c: '#7aff3a' }, { n: 'Electrificado', x: 3, w: 3, ms: 'speed', c: '#7ad8ff' },
+    { n: 'Iridiscente', x: 3.5, w: 2, ms: 'luck', c: '#ff9af0' }, { n: 'del Vacío', x: 10, w: 0, ms: 'luckcap', c: '#9a5aff' }
+  ];
+
+  // Zonas: dig/pan se calculan en el mundo. t = Toughness, lv = nivel, key = llave necesaria
+  const ZONES = [
+    null,
+    { id: 1, n: 'Arroyo Manso', t: 1, lv: 0, water: 0 },
+    { id: 2, n: 'Depósitos del Arroyo', t: 2, lv: 0, water: 0 },
+    { id: 3, n: 'Río Fortuna', t: 3, lv: 0, water: 0 },
+    { id: 4, n: 'Playa del Ocaso', t: 3, lv: 0, water: 0 },
+    { id: 5, n: 'Delta Fortuna', t: 4, lv: 0, water: 0 },
+    { id: 6, n: 'Gruta Cristal', t: 4, lv: 10, water: 0 },
+    { id: 7, n: 'Arenas Volcánicas', t: 4, lv: 0, water: 0 },
+    { id: 8, n: 'Río Helado', t: 5, lv: 0, water: 0 },
+    { id: 9, n: 'Cumbre Helada', t: 6, lv: 25, water: 29.5, key: 'cumbre' },
+    { id: 10, n: 'Horno de Magma', t: 5, lv: 20, water: 12.3, lava: true },
+    { id: 11, n: 'Jardín Perdido', t: 6, lv: 35, water: 0, key: 'jardin' }
+  ];
+  // probabilidades por zona: chance de un mineral = 1/(base de su rareza * minerales de esa rareza en la zona) * bonus de zona
+  function lootTable(z) {
+    const list = z === 99 ? M.filter(m => m.r < 6 || m.z.includes(99)) : M.filter(m => m.z.includes(z));
+    const cnt = {}; list.forEach(m => cnt[m.r] = (cnt[m.r] || 0) + 1);
+    const tier = z === 99 ? 6 : (ZONES[z] ? ZONES[z].t : 1);
+    return list.map(m => {
+      let p = 1 / (RAR[m.r].base * cnt[m.r]);
+      if (m.r >= 3) p *= Math.pow(1.35, tier - 1);
+      if (z === 99) p *= m.r === 6 ? 1 : 1.5;
+      return { m, p };
+    }).sort((a, b) => a.p - b.p);
+  }
+
+  // Equipo: [nombre, precio, ...stats, dónde se vende, nivel, receta]
+  const PANS = [
+    ['Batea Oxidada', 0, 1, 5, .2, .8, {}, 'pueblo'], ['Batea de Plástico', 500, 1.5, 10, .4, .8, {}, 'pueblo'],
+    ['Batea de Metal', 12e3, 2, 20, .5, .8, {}, 'pueblo'], ['Batea de Plata', 55e3, 4, 30, .8, .9, {}, 'pueblo'],
+    ['Batea Dorada', 333e3, 10, 35, 1, .8, {}, 'fortuna'], ['Batea Imantada', 1e6, 15, 50, 1, .75, { size: .25 }, 'fortuna'],
+    ['Batea Meteórica', 3.5e6, 22, 75, 2, 1, { mod: .25 }, 'fortuna'], ['Batea de Diamante', 10e6, 35, 100, 3, 1, { size: .1, mod: .1 }, 'fortuna'],
+    ['Batea Boreal', 35e6, 50, 130, 3, 1.25, { mod: .25 }, 'gruta', 10], ['Batea Terremoto', 125e6, 70, 150, 5, 1, { size: .25 }, 'gruta', 15, { 'Esmeralda': 1, 'Diamante': 1, 'Estrellita': 1 }],
+    ['Batea de Fuego', 400e6, 150, 180, 10, 1.1, { size: -.1 }, 'volcan', 20], ['Batea Glacial', 10e9, 300, 250, 15, .8, { size: .25 }, 'cumbre', 25],
+    ['Batea Viva', 100e9, 400, 300, 8, 1.1, { mod: .5 }, 'jardin', 35, { 'Prisma Vivo': 1, 'Oro Radiante': 1 }]
+  ].map(([n, p, luck, cap, shk, spd, pas, shop, lv, need]) => ({ n, p, luck, cap, shk, spd, pas, shop, lv: lv || 0, need }));
+  const SHOVELS = [
+    ['Pala Oxidada', 0, 1, .8, 1, 'pueblo'], ['Pala de Hierro', 3e3, 2, .8, 1, 'pueblo'], ['Pala de Acero', 25e3, 3, .8, 2, 'pueblo'],
+    ['Pala de Plata', 75e3, 4, 1.1, 2, 'pueblo'], ['Pala Reforzada', 135e3, 5, .9, 3, 'pueblo'], ['La Excavadora', 320e3, 7, .7, 3, 'fortuna'],
+    ['Pala Dorada', 1.333e6, 8, 1, 3, 'fortuna'], ['Pala Meteórica', 4e6, 7, 1.5, 4, 'fortuna'], ['Pala de Diamante', 12.5e6, 12, 1, 4, 'fortuna'],
+    ['Pala Celestial', 40e6, 16, 1.1, 5, 'gruta', 10], ['Rompetierra', 125e6, 25, 1, 5, 'gruta', 15, { 'Esmeralda': 1, 'Diamante': 1, 'Estrellita': 1 }],
+    ['Pala de Fuego', 400e6, 50, .6, 5, 'volcan', 20], ['Rompehielo', 10e9, 60, 1.1, 6, 'cumbre', 25], ['Pala Viva', 80e9, 100, 1, 7, 'jardin', 35, { 'Prisma Vivo': 1, 'Oro Radiante': 1 }]
+  ].map(([n, p, str, spd, t, shop, lv, need]) => ({ n, p, str, spd, t, shop, lv: lv || 0, need }));
+  const BAGS = [['Bolsa de Tela', 30, 0], ['Morral', 60, 5e3], ['Mochila', 100, 75e3], ['Mochila Grande', 160, 1e6], ['Baúl', 250, 20e6], ['Carretilla', 400, 500e6], ['Carro Minero', 600, 20e9]]
+    .map(([n, c, p]) => ({ n, c, p }));
+  // Sluices: generan minerales solos (también offline)
+  const SLUICES = [['Canaleta de Madera', 5e3, 2, 30, 1, 1], ['Canaleta de Acero', 100e3, 4, 60, 2, 1.5], ['Canaleta de Oro', 655e3, 8, 75, 3, 2],
+    ['Canaleta de Obsidiana', 5e6, 15, 100, 4, 2], ['Canaleta Encantada', 12.5e6, 30, 75, 4, 3], ['Canaleta de Fuego', 200e6, 60, 125, 5, 2], ['Canaleta Ártica', 10e9, 150, 200, 6, 4]]
+    .map(([n, p, luck, cap, t, eff]) => ({ n, p, luck, cap, t, eff }));
+
+  const ENCH = [
+    ['Fuerte', 20, { cap: 20 }, 'a'], ['Veloz', 20, { shakeSpdP: .1 }, 'a'], ['Potente', 20, { shk: 2 }, 'a'], ['Afortunado', 10, { luck: 5 }, 'a'],
+    ['Gigante', 5, { cap: 40 }], ['Brillante', 5, { shakeSpdP: .25 }], ['Destructor', 5, { shk: 5 }], ['Agrandado', 5, { size: .1 }],
+    ['Codicioso', 5, { sell: .2 }], ['Inestable', 2, { mod: .25 }], ['Bendito', 1, { cap: 25, luck: 10 }], ['Titánico', 1, { size: .2, cap: 25 }],
+    ['Midas', 1, { sell: .5 }], ['Divino', 0, { luck: 20, cap: 40 }, 'e', .6], ['Cósmico', 0, { luck: 30, shk: 5, shakeSpdP: .2 }, 'e', .25]
+  ].map(([n, w, fx, only, we]) => ({ n, w, fx, only, we: we || 0 }));
+
+  // Crafteo: [nombre, ranura, receta, stats base]
+  const RECIPES = [
+    ['Anillo de Oro', 'anillo', { 'Oro': 10, 'Platino': 3 }, { luck: 2 }],
+    ['Anillo de Rubí', 'anillo', { 'Rubí': 3, 'Oro': 10 }, { luck: 6 }],
+    ['Anillo Meteoro', 'anillo', { 'Hierro Meteórico': 5, 'Ópalo': 1 }, { digStr: 2, shk: 1.5 }],
+    ['Anillo Lunar', 'anillo', { 'Piedra Luna': 2, 'Perla': 10 }, { luck: 10, speed: .1 }],
+    ['Corazón del Océano', 'anillo', { 'Diamante': 1, 'Perla Dorada': 2, 'Coral': 20 }, { luck: 25, mod: .1 }],
+    ['Anillo Boreal', 'anillo', { 'Aguamarina': 3, 'Turmalina': 5 }, { luck: 40, shk: 5 }],
+    ['Collar de Topacio', 'collar', { 'Topacio': 10, 'Esmeralda': 1 }, { cap: 15, luck: 8 }],
+    ['Acumulador', 'collar', { 'Osmio': 1, 'Perla Dorada': 3, 'Diamante': 1 }, { cap: 40, size: .2 }],
+    ['Collar de Mithril', 'collar', { 'Mithril': 1, 'Cuarzo Glacial': 20 }, { cap: 80, luck: 30 }],
+    ['Amuleto de Ópalo', 'amuleto', { 'Ópalo': 2, 'Zafiro': 5 }, { luck: 12, mod: .15 }],
+    ['Brazalete de Lapis', 'amuleto', { 'Lapislázuli': 15, 'Esmeralda': 3 }, { luck: 20, speed: .15 }],
+    ['Corona Antigua', 'amuleto', { 'Hueso de Dragón': 1, 'Uranio': 1, 'Ojo de Gato': 2 }, { luck: 50, cap: 30 }]
+  ].map(([n, slot, need, fx]) => ({ n, slot, need, fx }));
+
+  // Misiones
+  const QUESTS = [
+    { id: 'q1', npc: 'tito', t: 'Primeros pasos', d: 'Cavá en la orilla, sacudí la batea en el agua y vendé lo que encuentres al Mercader.', need: {}, special: 'tutorial', rw: { money: 300, xp: 60, shards: 10 } },
+    { id: 'q2', npc: 'tito', t: 'La colección del arroyo', d: 'Traeme 20 Oro, 5 Platino y 2 Amatista.', need: { 'Oro': 20, 'Platino': 5, 'Amatista': 2 }, req: 'q1', rw: { money: 15e3, xp: 600, shards: 30 } },
+    { id: 'q3', npc: 'tito', t: 'Nuevos depósitos', d: 'Traeme 1 Rubí y 1 Hierro Meteórico.', need: { 'Rubí': 1, 'Hierro Meteórico': 1 }, req: 'q2', rw: { money: 60e3, xp: 2500, shards: 50 } },
+    { id: 'c1', npc: 'comerciante', t: 'Pedido especial I', d: 'Busco un Rubí. Pago bien.', need: { 'Rubí': 1 }, rw: { money: 30e3, xp: 2000, shards: 25 } },
+    { id: 'c2', npc: 'comerciante', t: 'Pedido especial II', d: 'Ahora quiero una Esmeralda.', need: { 'Esmeralda': 1 }, req: 'c1', rw: { money: 80e3, xp: 25e3, shards: 75, sell: .1 } },
+    { id: 'c3', npc: 'comerciante', t: 'Pedido especial III', d: 'El último: un Diamante.', need: { 'Diamante': 1 }, req: 'c2', rw: { money: 1e6, xp: 25e3, shards: 200, sell: .1 } },
+    { id: 'p1', npc: 'pescador', t: 'Limpiar el río', d: 'El río está lleno de metal. Sacá 200 Oro, 75 Platino y 25 Lapislázuli.', need: { 'Oro': 200, 'Platino': 75, 'Lapislázuli': 25 }, rw: { money: 300e3, xp: 15e3, shards: 200 } },
+    { id: 'i1', npc: 'ingeniero', t: 'Arreglar el generador', d: 'Necesito 1 Iridio y 1 Osmio.', need: { 'Iridio': 1, 'Osmio': 1 }, rw: { money: 1e6, xp: 30e3, shards: 200 } },
+    { id: 'pi1', npc: 'pirata', t: 'Tesoro del mar', d: 'Traeme 1 Perla Dorada, 20 Coral y 5 Piedra Luna.', need: { 'Perla Dorada': 1, 'Coral': 20, 'Piedra Luna': 5 }, rw: { money: 2e6, xp: 40e3, shards: 300 } },
+    { id: 'v1', npc: 'viejo', t: 'Rojo hipnótico', d: 'Toda mi vida busqué una Painita. Traeme una.', need: { 'Painita': 1 }, rw: { money: 25e6, xp: 100e3, shards: 750 } },
+    { id: 'g1', npc: 'guardiana', t: 'La llave del jardín', d: 'Más allá del oeste hay un jardín perdido. Traeme 1 Estrellita, 1 Diamante y 1 Aguamarina y te doy la llave.', need: { 'Estrellita': 1, 'Diamante': 1, 'Aguamarina': 1 }, rw: { money: 5e6, xp: 100e3, shards: 500, key: 'jardin' } },
+    { id: 's1', npc: 'sacerdote', t: 'Protección del fuego', d: 'El volcán está inquieto. Traeme 50 Circón, 30 Peridoto y 2 Cinabrio.', need: { 'Circón': 50, 'Peridoto': 30, 'Cinabrio': 2 }, rw: { money: 10e6, xp: 200e3, shards: 1000 } },
+    { id: 'e1', npc: 'explorador', t: 'Camino a la cumbre', d: 'Para abrir el paso a la cumbre necesito 300 Hielo Azul, 100 Cuarzo Glacial y 10 Aguamarina.', need: { 'Hielo Azul': 300, 'Cuarzo Glacial': 100, 'Aguamarina': 10 }, rw: { money: 25e6, xp: 500e3, shards: 1500, key: 'cumbre' } },
+    { id: 'j1', npc: 'botanica', t: 'La semilla de luz', d: 'Traeme un Prisma Vivo.', need: { 'Prisma Vivo': 1 }, rw: { money: 50e6, xp: 200e3, shards: 1000 } }
+  ];
+  const POTIONS = [
+    { id: 'luck1', n: 'Poción de Suerte', fx: { luckP: .5 }, min: 5, cost: 2000, cur: '$' }, { id: 'cap1', n: 'Poción de Capacidad', fx: { capP: .3 }, min: 5, cost: 3000, cur: '$' },
+    { id: 'str1', n: 'Poción de Fuerza', fx: { strP: .5 }, min: 5, cost: 2500, cur: '$' }, { id: 'sell1', n: 'Poción del Mercader', fx: { sellP: .25 }, min: 5, cost: 5000, cur: '$' },
+    { id: 'luck2', n: 'Gran Poción de Suerte', fx: { luckP: 1 }, min: 10, cost: 30, cur: 'f' }, { id: 'cap2', n: 'Gran Poción de Capacidad', fx: { capP: .6 }, min: 10, cost: 20, cur: 'f' },
+    { id: 'sell2', n: 'Gran Poción del Mercader', fx: { sellP: .5 }, min: 10, cost: 200, cur: 'f' }
+  ];
+  const TOTEMS = [{ id: 'tluck', n: 'Tótem de Suerte', fx: 'luck', cost: 300 }, { id: 'tstr', n: 'Tótem de Fuerza', fx: 'str', cost: 180 }];
+  const EVENTS = [
+    { k: 'meteor', n: 'Lluvia de meteoritos', d: 'Suerte x2 y más esquirlas' },
+    { k: 'rapids', n: 'Correntada', d: 'El doble de minerales en Río Fortuna y Delta Fortuna' },
+    { k: 'flare', n: 'Llamarada solar', d: 'Modificadores x2 y minerales más grandes' },
+    { k: 'void', n: 'Grieta del Vacío', d: 'Se abrió un portal en Río Fortuna: sale de todo, y modificador del Vacío x10' }
+  ];
+  const MSTAT = { luck: 'Suerte', cap: 'Capacidad', size: 'Tamaño', sell: 'Venta', digSpd: 'Vel. de cavar', shakeSpd: 'Vel. de sacudir', shakeStr: 'Fuerza de sacudir', digStr: 'Fuerza de cavar', mod: 'Modificadores', speed: 'Velocidad', luckcap: 'Suerte y capacidad' };
+  return { RAR, M, byName, MODS, ZONES, lootTable, PANS, SHOVELS, BAGS, SLUICES, ENCH, RECIPES, QUESTS, POTIONS, TOTEMS, EVENTS, MSTAT };
+})();
