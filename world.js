@@ -184,7 +184,7 @@ window.W = (function () {
   // NPCs
   const NPCDEF = [
     { id: 'mercader', n: 'Mercader', x: -22, z: 14, shirt: 0x2f7a4a, hat: 'cowboy', hatC: 0x3a2a1a, role: 'sell', stall: 0x2fa84a },
-    { id: 'tendero', n: 'Tendero', x: -36, z: 16, shirt: 0x2a5ad0, hat: 'cap', role: 'shop', shop: 'pueblo', stall: 0x2a6ad0 },
+    { id: 'tendero', n: 'Tienda del Pueblo', x: -36, z: 16, shirt: 0x2a5ad0, hat: 'cap', role: 'shop', shop: 'pueblo', stall: 0x2a6ad0 },
     { id: 'mecanico', n: 'Mecánico', x: -18, z: -6, shirt: 0xe8a020, hat: 'cap', hatC: 0x333333, role: 'sluice' },
     { id: 'herrero', n: 'Herrera', x: -44, z: 2, shirt: 0x4a4a4a, hat: 'bandana', hatC: 0x8a2a2a, role: 'craft' },
     { id: 'tito', n: 'Don Tito', x: -28, z: -3, shirt: 0xb86a3a, hat: 'cowboy', beard: 0xdddddd, role: 'quest' },
@@ -329,7 +329,7 @@ window.W = (function () {
     panDirt.visible = st.panFill > 0; panDirt.scale.y = .3 + st.panFill * 2;
     // cámara
     const hx = p.x, hy = p.y + 2.4, hz = p.z, cp = Math.cos(pitch); let cx = hx + Math.sin(yaw) * camDist * cp, cy = hy + camDist * Math.sin(pitch), cz = hz + Math.cos(yaw) * camDist * cp;
-    for (let k = 1; k <= 4; k++) { const f = k / 4, sx = lerp(hx, cx, f), sz = lerp(hz, cz, f), sy = lerp(hy, cy, f), gh = H(sx, sz) + 1; if (sy < gh) cy += (gh - sy) / f } cy = Math.max(cy, H(cx, cz) + 1.2, waterAt(cx, cz) + .6); camera.position.lerp(new T.Vector3(cx, cy, cz), Math.min(1, dt * 10)); camera.lookAt(hx, hy, hz);
+    for (let k = 1; k <= 4; k++) { const f = k / 4, sx = lerp(hx, cx, f), sz = lerp(hz, cz, f), sy = lerp(hy, cy, f), gh = H(sx, sz) + 1; if (sy < gh) cy += (gh - sy) / f } cy = Math.max(cy, H(cx, cz) + 1.2, waterAt(cx, cz) + .6); camera.position.lerp(new T.Vector3(cx, cy, cz), Math.min(1, dt * 10)); camera.lookAt(hx, hy, hz); if (camShakeA > 0) { camShakeA = Math.max(0, camShakeA - dt * 2); camera.position.x += (Math.random() - .5) * camShakeA; camera.position.y += (Math.random() - .5) * camShakeA } updBeacon();
     // NPCs miran al jugador
     for (const n of npcs) { if (!n.c.legs) continue; const d = hyp(n.x - p.x, n.z - p.z); if (d < 14) { const tgt = Math.atan2(p.x - n.x, p.z - n.z); n.c.g.rotation.y += (tgt - n.c.g.rotation.y) * Math.min(1, dt * 4) } n.c.head.position.y = 2.45 + Math.sin(clock * 2 + n.c.ph) * .02 }
     if (decor.altarCr) { decor.altarCr.rotation.y += dt; decor.altarCr.position.y = 2.2 + Math.sin(clock * 2) * .2 }
@@ -355,6 +355,12 @@ window.W = (function () {
     renderer.toneMappingExposure = .82 + (1 - day) * .3 * (1 - evMix * evNight) - evMix * evNight * .25 + flash * .8;
     renderer.render(scene, camera);
   }
+  // ---------- marcador de objetivo (columna de luz) y temblor de cámara ----------
+  let beacon = null, camShakeA = 0;
+  function setTarget(x, z, color = 0xffd23f) { if (!beacon) { const g = new T.Group(); const m = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 120, 16, 1, true), new T.MeshBasicMaterial({ color, transparent: true, opacity: .28, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }));
+      m.position.y = 60; g.add(m); const r = new T.Mesh(new T.RingGeometry(2.2, 2.8, 32), new T.MeshBasicMaterial({ color, transparent: true, opacity: .8, side: T.DoubleSide, depthWrite: false })); r.rotation.x = -PI / 2; r.position.y = .3; g.add(r); scene.add(g); beacon = { g, m, r } }
+    if (x == null) { beacon.g.visible = false; return } beacon.g.visible = true; beacon.m.material.color.setHex(color); beacon.r.material.color.setHex(color); beacon.g.position.set(x, Math.max(H(x, z), waterAt(x, z)), z); beacon.x = x; beacon.z = z }
+  function updBeacon() { if (!beacon || !beacon.g.visible) return; const d = hyp(player.x - beacon.x, player.z - beacon.z); beacon.m.material.opacity = d < 10 ? .08 : .28 + Math.sin(clock * 3) * .06; beacon.r.scale.setScalar(1 + Math.sin(clock * 4) * .15) }
   // ---------- clima de eventos ----------
   let evMix = 0, evNight = 0, flash = 0, boltT = 5, wx = null; const evTop = new T.Color(), evBot = new T.Color();
   function makeWeather() {
@@ -404,5 +410,5 @@ window.W = (function () {
       if (h < 0) { r = 40; g = 130; b = 190 } else if (hyp(wx - MOUNT.x, wz - MOUNT.z) < MOUNT.r && h > 9) { r = g = b = 235 } else if (hyp(wx - VOLC.x, wz - VOLC.z) < VOLC.r) { r = 90; g = 64; b = 56 } else if (h < 1) { r = 216; g = 192; b = 138 } else { r = 95; g = 154; b = 72 }
       img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255 }
     x.putImageData(img, 0, 0); return img }
-  return { addChar, walkChar, bubble, chars, gemAt: (x, y, z, color, rar) => { const m = new T.Mesh(OCT, new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .6 })); m.scale.setScalar(.25 + rar * .05); m.position.set(x, y, z); scene.add(m); gems.push({ m, t: 0, ox: (Math.random() - .5) * 2, oz: (Math.random() - .5) * 2 }) }, build, update, H, ZPOS, VOID, npcs, player: () => player, input, bindTouch, burst, gem, placeTotem, totems, zoneAt, nearNPC, setGear, teleport, minimap, hyp, sens: 1, _pitch: v => pitch = v, shakeKick: () => shake = .15, camYaw: () => yaw };
+  return { addChar, walkChar, bubble, chars, gemAt: (x, y, z, color, rar) => { const m = new T.Mesh(OCT, new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .6 })); m.scale.setScalar(.25 + rar * .05); m.position.set(x, y, z); scene.add(m); gems.push({ m, t: 0, ox: (Math.random() - .5) * 2, oz: (Math.random() - .5) * 2 }) }, build, update, H, ZPOS, VOID, npcs, player: () => player, input, bindTouch, burst, gem, placeTotem, totems, zoneAt, nearNPC, setGear, teleport, minimap, hyp, sens: 1, _pitch: v => pitch = v, setTarget, camShake: a => camShakeA = Math.max(camShakeA, a), shakeKick: () => shake = .15, camYaw: () => yaw };
 })();

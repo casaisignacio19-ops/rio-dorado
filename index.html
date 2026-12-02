@@ -113,24 +113,77 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1424;font-family:'L
 @media (orientation:portrait){#chat{left:8px;right:8px;width:auto;top:calc(env(safe-area-inset-top) + 160px)}#cmini{left:10px;top:calc(env(safe-area-inset-top) + 170px);width:60vw}}
 #pancv{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 98px);width:min(176px,40vh);height:auto;aspect-ratio:220/272;display:none;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
 @media (orientation:portrait){#pancv{width:180px;bottom:calc(env(safe-area-inset-bottom) + 130px)}}
+
+/* ===== HUD compacto ===== */
+#tl{gap:6px;width:min(250px,34vw)}
+#mcard{background:rgba(10,16,32,.66);border-radius:14px;padding:4px 10px 6px;border:2px solid rgba(255,215,63,.25)}
+#mcard.pulse{animation:mp .5s}@keyframes mp{30%{transform:scale(1.12);border-color:#5fff8a}}
+#money{color:#ffd23f;font-size:21px;line-height:1.1;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+#mrow{display:flex;align-items:center;gap:7px;font-size:12px}#shards{color:#d8a0ff}#lvl{color:#7ad8ff}
+#xpw{flex:1;height:6px;background:rgba(0,0,0,.5);border-radius:4px;overflow:hidden;min-width:40px}
+#obj{pointer-events:auto;display:flex;gap:7px;align-items:center;background:rgba(20,30,10,.72);border:2px solid #ffd23f;border-radius:12px;padding:5px 8px;font-family:system-ui,sans-serif;cursor:pointer}
+#obj.new{animation:on .7s}@keyframes on{0%{transform:scale(.8);background:#ffd23f}60%{transform:scale(1.06)}}
+#oac{display:flex;flex-direction:column;align-items:center;min-width:34px}#oarr{font-size:20px;color:#ffd23f;transition:transform .15s;text-shadow:0 0 6px #000}#odist{font-size:10px;opacity:.85;white-space:nowrap}
+#otx{display:flex;flex-direction:column;min-width:0}#ot{font-size:13px;color:#ffe680;line-height:1.15}#os{font-size:10.5px;opacity:.85;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#opw{position:relative;height:12px;background:rgba(0,0,0,.5);border-radius:6px;overflow:hidden;margin-top:3px;display:none}#opb{height:100%;background:linear-gradient(90deg,#5fd16a,#bfff6a);width:0;transition:width .4s}#opl{position:absolute;inset:0;font-size:9px;text-align:center;line-height:12px;font-weight:700;text-shadow:0 1px 1px #000}
+#tr{flex-direction:column;align-items:flex-end;gap:6px}
+#mm{width:84px;height:84px}
+#icons{display:flex;gap:5px;pointer-events:auto}
+.ib{position:relative;width:44px;height:46px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(10,16,32,.72);color:#fff;font-size:19px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;line-height:1}
+.ib i{font-style:normal;font-size:9px;font-family:system-ui,sans-serif;margin-top:2px;opacity:.9}.ib:active{transform:scale(.9)}
+#bag.full{color:#ff7a5a}
+#chatBtn.ib #chatDot{top:-3px;right:-3px}
+#tc{max-width:34vw}#zn{font-size:16px}
+#ev{pointer-events:auto;font-size:11px;padding:2px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
+#buffs{font-size:10px}
+#hint{font-size:11px}
+#act{width:96px;height:96px;font-size:19px}
+#feed .fi{font-size:12px;padding:3px 8px}
+#cmini{top:auto !important;left:calc(env(safe-area-inset-left) + 10px) !important;bottom:calc(env(safe-area-inset-bottom) + 10px);width:min(280px,34vw) !important;transition:opacity .6s}
+#cmini.hide{opacity:0}
+#chat{top:auto !important;bottom:calc(env(safe-area-inset-bottom) + 8px)}
+#dq.pop{animation:dqp .45s}@keyframes dqp{0%{transform:scale(1.7)}100%{transform:scale(1)}}
+/* ===== efectos ===== */
+#big{position:fixed;left:50%;top:24%;transform:translate(-50%,0) scale(.3);z-index:9;text-align:center;pointer-events:none;opacity:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+#big b{font-size:clamp(30px,7vw,52px);letter-spacing:1px;white-space:nowrap}#big small{font:600 14px system-ui,sans-serif;background:rgba(10,16,32,.85);padding:5px 12px;border-radius:10px;max-width:80vw}
+#big.on{animation:bin .35s cubic-bezier(.2,1.6,.4,1) forwards}#big.out{animation:bout .25s forwards}
+@keyframes bin{to{opacity:1;transform:translate(-50%,0) scale(1)}}@keyframes bout{from{opacity:1;transform:translate(-50%,0) scale(1)}to{opacity:0;transform:translate(-50%,-30px) scale(.9)}}
+#flash{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0}
+.float{position:fixed;z-index:9;font:900 20px system-ui,sans-serif;text-shadow:0 2px 3px #000;pointer-events:none;animation:fl 1.3s forwards}@keyframes fl{to{transform:translateY(-50px);opacity:0}}
+.coin{position:fixed;z-index:9;font-size:20px;pointer-events:none;transition:left .7s ease-in,top .7s ease-in,opacity .7s}
+/* ===== equipo / viajar / ruta ===== */
+.eqwrap{display:flex;gap:12px;flex-wrap:wrap}.eqslots{flex:1.4;min-width:260px;display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.eqside{flex:1;min-width:200px}
+.slot{display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.28);border:2px solid rgba(255,255,255,.12);border-radius:12px;padding:6px 8px;cursor:pointer}.slot.sel{border-color:#ffd23f}.slot.empty{opacity:.6}
+.si{font-size:24px;width:34px;text-align:center}.sn{display:flex;flex-direction:column;min-width:0}.sn small{font-size:10px;opacity:.65;text-transform:uppercase}.sn b{font-size:13px}.ench{color:#d8a0ff;font-size:11px}
+.ss{display:flex;flex-wrap:wrap;gap:6px;font-size:11px;opacity:.9}
+.stl{display:grid;grid-template-columns:1fr;gap:2px}.stl div{display:flex;justify-content:space-between;font-size:13px;padding:3px 6px;border-radius:6px;background:rgba(255,255,255,.05)}.stl b{color:#ffd23f}
+.eqpick{margin-top:10px;border-top:2px solid rgba(255,255,255,.1);padding-top:4px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:7px}
+.tz{background:rgba(0,0,0,.28);border:2px solid rgba(95,209,106,.5);border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
+.tz.lock{border-color:rgba(255,255,255,.1);background:rgba(0,0,0,.45)}.tz.warn{border-color:#e8a020}.tz b{font-size:14px}.tz small{font-size:11px;opacity:.8}.ti{font-size:28px}.tz.lock .ti{filter:grayscale(1);opacity:.6}
+.route{display:flex;flex-direction:column;gap:5px}.rz{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.25);border-radius:12px;padding:6px 8px}.rz.lock{opacity:.8}
+.rn{width:22px;height:22px;border-radius:50%;background:#ffd23f;color:#3a2a00;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:12px}.ri{font-size:22px}.rt{display:flex;flex-direction:column;align-items:flex-start}.rt span{display:inline-block;padding:0 5px;border-radius:5px}.rt small{font-size:11.5px;opacity:.85}
+@media (orientation:portrait){#tl{width:56vw}#tc{top:calc(env(safe-area-inset-top) + 196px)}#icons{flex-wrap:wrap;justify-content:flex-end;width:100px}}
+@media (max-height:420px){#tut .box{font-size:13px}}
 #rot{display:none}
-@media (orientation:portrait){#mm{width:76px;height:76px}#tc{max-width:56vw;top:calc(env(safe-area-inset-top) + 110px)}#money{font-size:19px}#act{width:96px;height:96px}#jump{right:calc(env(safe-area-inset-right) + 124px)}#feed{bottom:calc(env(safe-area-inset-bottom) + 150px)}}
+@media (orientation:portrait){#mm{width:76px;height:76px}#tc{max-width:60vw;top:calc(env(safe-area-inset-top) + 200px)}#money{font-size:19px}#act{width:96px;height:96px}#jump{right:calc(env(safe-area-inset-right) + 124px)}#feed{bottom:calc(env(safe-area-inset-bottom) + 150px)}}
 </style>
 </head>
 <body>
 <div id="world"></div>
 <div id="touch"></div>
 <div id="joy"><div id="knob"></div></div><div id="joyhint"></div>
-<div class="hud" id="tl"><div class="pill" id="money">$0</div><div class="pill" id="shards">💎 0</div><div class="pill" id="lvw"><span id="lvl">Nv 1</span><div id="xpw"><div id="xpb"></div></div></div><div class="pill" id="bag">🎒 0/30</div></div>
-<div class="hud" id="tc"><div id="zn"></div><div id="ev"></div><div id="buffs"></div></div>
-<div class="hud" id="tr"><button class="btn" onclick="G.menu()">☰ Menú</button><canvas id="mm" width="96" height="96" onclick="G.map()"></canvas></div>
+<div class="hud" id="tl"><div id="mcard"><div id="money">$0</div><div id="mrow"><span id="shards">💎 0</span><span id="lvl">Nv 1</span><div id="xpw"><div id="xpb"></div></div></div></div>
+<div id="obj" onclick="G.route()"><div id="oac"><div id="oarr">▲</div><small id="odist"></small></div><div id="otx"><b id="ot"></b><small id="os"></small><div id="opw"><div id="opb"></div><span id="opl"></span></div></div></div></div>
+<div class="hud" id="tc"><div id="zn"></div><div id="ev" onclick="G.evInfo()"></div><div id="buffs"></div></div>
+<div class="hud" id="tr"><canvas id="mm" width="84" height="84" onclick="G.travel()"></canvas><div id="icons"><button class="ib" onclick="G.travel()">🗺<i>Viajar</i></button><button class="ib" onclick="G.equipo()">⚒<i>Equipo</i></button><button class="ib" onclick="G.inv()">🎒<i id="bag">0/30</i></button><button class="ib" id="ibmenu" onclick="G.menu()">☰<i>Más</i></button></div></div>
 <div id="spw" class="hud"><div id="pfl">Batea</div><div class="bar"><div id="pf"></div></div><div class="bar" style="margin-top:3px;height:8px"><div id="sp"></div></div></div>
 <canvas id="pancv" width="220" height="272"></canvas>
 <div id="dm"><div id="dp"></div><div id="dq"></div></div>
 <div class="hud" id="br"><div id="hint"></div><button id="act"><span id="actl"></span></button></div>
 <button id="jump">⤒</button>
 <div id="feed"></div>
-<div id="toast"></div>
+<div id="toast"></div><div id="big"></div><div id="flash"></div>
 <div id="panel"><div id="pw"><div id="ph"><span id="pt"></span><button id="px" onclick="G.close()">✕</button></div><div id="pb"></div></div></div>
 <div id="tut"><div class="box"><h2>Río Dorado</h2>
 <p>Sos un buscador de minerales. Así se juega:</p>
@@ -143,10 +196,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1424;font-family:'L
 <p>Empezá hablando con <b>Don Tito</b> en el Pueblo Dorado.</p>
 <button class="btn" style="width:100%;margin-top:6px" onclick="G.tutOff()">¡A buscar oro!</button></div></div>
 <script src="three.min.js"></script>
-<script src="data.js?v=4"></script>
-<script src="world.js?v=4"></script>
-<script src="game.js?v=4"></script>
-<script src="social.js?v=4"></script>
+<script src="data.js?v=5"></script>
+<script src="world.js?v=5"></script>
+<script src="game.js?v=5"></script>
+<script src="social.js?v=5"></script>
+<script src="ux.js?v=5"></script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>

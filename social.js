@@ -97,7 +97,7 @@
   const chatLog = [];
   function chatAdd(who, txt, col, sys) { chatLog.push({ who, txt, col, sys }); if (chatLog.length > 60) chatLog.shift(); renderChat(); if (!chatOpen && !sys) { $('chatDot').style.display = 'block' } }
   function renderChat() { const html = chatLog.slice(-40).map(l => `<div class="cl${l.sys ? ' sys' : ''}">${l.who ? `<b style="color:${l.col || '#8fd0ff'}">${esc(l.who)}:</b> ` : ''}${esc(l.txt)}</div>`).join('');
-    $('clog').innerHTML = html; $('clog').scrollTop = 1e6; $('cmini').innerHTML = chatLog.slice(-4).map(l => `<div class="cl">${l.who ? `<b style="color:${l.col || '#8fd0ff'}">${esc(l.who)}:</b> ` : ''}${esc(l.txt)}</div>`).join('') }
+    $('clog').innerHTML = html; $('clog').scrollTop = 1e6; const cm = $('cmini'); cm.classList.remove('hide'); clearTimeout(cm._t); cm._t = setTimeout(() => cm.classList.add('hide'), 7000); cm.innerHTML = chatLog.slice(-2).map(l => `<div class="cl">${l.who ? `<b style="color:${l.col || '#8fd0ff'}">${esc(l.who)}:</b> ` : ''}${esc(l.txt)}</div>`).join('') }
   function botSay(b, t, delay = 0) { setTimeout(() => { chatAdd(b.name, t); W.bubble(b.ch, t); b.hist.push({ role: 'assistant', content: t }); b.hist = b.hist.slice(-8) }, delay) }
   let chatOpen = false, pend = null, chatT = 14, busy = false;
   function nearestBot() { const p = W.player(); return bots.slice().sort((a, b) => Math.hypot(a.ch.x - p.x, a.ch.z - p.z) - Math.hypot(b.ch.x - p.x, b.ch.z - p.z))[0] }
@@ -237,7 +237,7 @@
   G.music = on => { if (!mus) { if (on) startMusic(); return } const A = G.audio(); mus.out.gain.cancelScheduledValues(A.AC.currentTime); mus.out.gain.linearRampToValueAtTime(on ? .55 : 0, A.AC.currentTime + 1.5) };
   // ================= UI del chat =================
   function buildUI() {
-    const tr = $('tr'), btn = document.createElement('button'); btn.className = 'btn'; btn.id = 'chatBtn'; btn.innerHTML = '💬<span id="chatDot"></span>'; tr.insertBefore(btn, tr.firstChild);
+    const tr = $('icons') || $('tr'), btn = document.createElement('button'); btn.className = 'ib'; btn.id = 'chatBtn'; btn.innerHTML = '💬<i>Chat</i><span id="chatDot"></span>'; tr.insertBefore(btn, $('ibmenu') || tr.firstChild);
     const box = document.createElement('div'); box.id = 'chat'; box.innerHTML = `<div id="clog"></div><form id="cform"><input id="cin" maxlength="120" placeholder="Escribí en el chat…" autocomplete="off"><button>➤</button></form>`; document.body.appendChild(box);
     const mini = document.createElement('div'); mini.id = 'cmini'; document.body.appendChild(mini);
     btn.onclick = () => { chatOpen = !chatOpen; box.classList.toggle('on', chatOpen); mini.style.display = chatOpen ? 'none' : ''; $('chatDot').style.display = 'none'; G.unlock(); if (chatOpen) { $('clog').scrollTop = 1e6; $('cin').focus() } };
