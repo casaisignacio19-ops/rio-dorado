@@ -97,7 +97,7 @@
   function newGreen() { greenA = .42 + Math.random() * .44; const g = greenA * 100, w = 12; $('dm').style.background = `linear-gradient(90deg,rgba(120,40,30,.85) 0 ${g - 17}%,rgba(200,160,40,.9) ${g - 17}% ${g}%,#3ad07a ${g}% ${g + w}%,rgba(200,160,40,.9) ${g + w}% ${Math.min(100, g + w + 15)}%,rgba(120,40,30,.85) ${Math.min(100, g + w + 15)}%)` }
   function strike(q) {
     const z = digCheck(), st = stats(); if (!z) return; streak = q === 1.5 ? streak + 1 : 0; if (q === 1.5) S.stats.perfects = (S.stats.perfects || 0) + 1; S.stats.bestStreak = Math.max(S.stats.bestStreak || 0, streak); if (streak >= 2) tone(660 + Math.min(streak, 12) * 70, .12, 'triangle', .14);
-    newGreen(); fill = Math.min(st.cap, fill + st.digStr * q * (1 + Math.min(streak, 10) * .1)); panZone = z; sfx.dig(q); const p = W.player(); W.player().act = 'dig'; W.player().actT = 0;
+    newGreen(); fill = Math.min(st.cap, Math.round((fill + st.digStr * q * (1 + Math.min(streak, 10) * .1)) * 100) / 100); if (fill > st.cap - .02) fill = st.cap; panZone = z; sfx.dig(q); const p = W.player(); W.player().act = 'dig'; W.player().actT = 0;
     const dc = R.ZONES[z].lava ? 0x3a2a24 : [8, 9].includes(z) ? 0xdfe8ef : 0x8a6a4a; W.burst(p.x + Math.sin(p.face) * 1.2, p.y + .3, p.z + Math.cos(p.face) * 1.2, dc, 14, 4, 6); W.burst(p.x + Math.sin(p.face) * 1.2, p.y + .2, p.z + Math.cos(p.face) * 1.2, 0xc8b89a, 6, 1.5, 1.5);
     $('dq').textContent = q === 1.5 ? (streak >= 2 ? `¡PERFECTO x${streak}! +${Math.min(streak, 10) * 10}%` : '¡PERFECTO!') : q === 1 ? 'Bien' : 'Flojo'; $('dq').className = ''; void $('dq').offsetWidth; $('dq').className = 'q' + (q * 10 | 0) + ' pop'; setTimeout(() => $('dq').textContent = '', 500);
     if (fill >= st.cap) toast('¡Batea llena! Metete al agua y sacudí', '#7ad8ff');
@@ -239,8 +239,8 @@
     if (!q.special && !q.goal) take(q.need); S.quests[id] = 1; const rw = q.rw; S.money += rw.money; S.shards += rw.shards; if (rw.sell) S.sellB += rw.sell; if (rw.key) S.keys[rw.key] = 1; addXP(rw.xp);
     sfx.lvl(); toast(`✅ ${q.t}: +$${fmt(rw.money)}${rw.key ? ' · ¡llave nueva!' : ''}`, '#5fd16a'); save(); reopen() };
   // ---------- barquero ----------
-  const FERRY = [['main', 'Isla Principal', '🏝', 'Pueblo Dorado, Fortuna, la playa y la Cueva de Cristal', {}], ['cald', 'Isla del Volcán', '🌋', 'Arenas Volcánicas y el Horno de Magma', { t: 4, lv: 10 }],
-    ['snow', 'Isla Nevada', '🏔', 'Río Helado y Cumbre Helada', { t: 5, lv: 20 }], ['sak', 'Isla Sakura', '🌸', 'El Jardín Sakura y sus cerezos', { t: 6, lv: 35, key: 'jardin' }], ['des', 'Isla del Desierto', '🏜', 'El Oasis del Desierto', { t: 6, lv: 30 }]];
+  const FERRY = [['main', 'Isla Principal', '🏝', 'Pueblo Dorado, Fortuna, la playa y la Cueva de Cristal', {}], ['cald', 'Isla del Volcán', '🌋', 'Arenas Volcánicas y el Horno de Magma', { t: 4 }],
+    ['snow', 'Isla Nevada', '🏔', 'Río Helado y Cumbre Helada', { t: 5 }], ['sak', 'Isla Sakura', '🌸', 'El Jardín Sakura y sus cerezos', { t: 6, lv: 35, key: 'jardin' }], ['des', 'Isla del Desierto', '🏜', 'El Oasis del Desierto', { t: 6, lv: 30 }]];
   function ferryNeeds(r) { const st = stats(), out = []; if (r.t) out.push([st.t >= r.t, `Pala de dureza ${r.t}`]); if (r.lv) out.push([S.lv >= r.lv, `Nivel ${r.lv}`]); if (r.key) out.push([!!S.keys[r.key], 'Llave del jardín (Guardiana de la Cueva)']); return out }
   function ferryPanel() { lastOpen = ferryPanel; const here = W.islandAt(W.player().x, W.player().z);
     panel('Barquero', `<p class="say">"Te llevo a cualquier isla, pero solo si estás preparado. Allá la tierra es más dura y los minerales más caros."</p><div class="tgrid">${FERRY.filter(f => f[0] !== here).map(([k, n, ic, d, r]) => { const nd = ferryNeeds(r), ok = nd.every(x => x[0]);

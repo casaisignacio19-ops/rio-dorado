@@ -7,7 +7,7 @@
   // ================= efectos =================
   const bigQ = []; let bigBusy = false;
   G.big = (title, sub, col) => { bigQ.push([title, sub, col]); if (!bigBusy) nextBig() };
-  function nextBig() { const b = bigQ.shift(); if (!b) { bigBusy = false; return } bigBusy = true; const el = $('big'); el.innerHTML = `<b style="color:${b[2]};text-shadow:0 0 18px ${b[2]},0 4px 0 #000">${b[0]}</b>${b[1] ? `<small>${b[1]}</small>` : ''}`;
+  function nextBig() { if (G.isOpen && G.isOpen() && bigQ.length) { bigBusy = true; setTimeout(nextBig, 400); return } const b = bigQ.shift(); if (!b) { bigBusy = false; return } bigBusy = true; const el = $('big'); el.innerHTML = `<b style="color:${b[2]};text-shadow:0 0 18px ${b[2]},0 4px 0 #000">${b[0]}</b>${b[1] ? `<small>${b[1]}</small>` : ''}`;
     el.className = ''; void el.offsetWidth; el.className = 'on'; setTimeout(() => { el.className = 'out'; setTimeout(nextBig, 260) }, 2100) }
   function flash(col, a = .55) { const f = $('flash'); f.style.background = `radial-gradient(circle, ${col}00 20%, ${col})`; f.style.opacity = a; f.style.transition = 'none'; void f.offsetWidth; f.style.transition = 'opacity 1s'; f.style.opacity = 0 }
   function floatTxt(txt, col, x, y) { const d = document.createElement('div'); d.className = 'float'; d.textContent = txt; d.style.color = col; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 1300) }
@@ -44,7 +44,7 @@
   let shown = null; function moneyTick(dt) { const t = S().money; if (shown === null) shown = t; shown += (t - shown) * Math.min(1, dt * 7); if (Math.abs(t - shown) < 1) shown = t; $('money').textContent = '$' + fmt(shown) }
   // ================= objetivo =================
   const shopNPC = k => G.npcById(G.NPC_SHOP[k]);
-  const shopName = k => ({ pueblo: 'la Tienda del Pueblo Dorado', fortuna: 'la Tienda de Fortuna', gruta: 'la Tienda de la Gruta', volcan: 'la Forja del Volcán', cumbre: 'el Refugio de la Cumbre', jardin: 'la Tienda del Jardín' }[k]);
+  const shopName = k => ({ pueblo: 'la Tienda del Pueblo Dorado', fortuna: 'la Tienda de Fortuna', gruta: 'la Tienda de la Cueva', volcan: 'la Forja del Volcán', cumbre: 'el Refugio de la Cumbre', jardin: 'la Tienda del Jardín' }[k]);
   function nearest(role) { const p = W.player(); let b = null, bd = 1e9; for (const n of W.npcs) if (n.role === role) { const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < bd) { bd = d; b = n } } return b }
   function bestZone() { let b = 1; for (const z of ORDER) if (!G.digZoneOK(z)) b = z; return b }
   function nextLocked() { return ORDER.find(z => G.digZoneOK(z)) }
@@ -63,6 +63,10 @@
     const qr = R.QUESTS.find(q => !s.quests[q.id] && (!q.req || s.quests[q.req]) && !q.special && G.questReady(q)); if (qr) { const n = G.npcById(qr.npc); return { t: `Entregá: ${qr.t}`, s: `${n.n} te espera con la recompensa`, x: n.x, z: n.z, col: 0x5fff8a } }
     const up = [[R.PANS[s.pan + 1], 'pan'], [R.SHOVELS[s.shovel + 1], 'shovel']].filter(([it, k]) => it && it.shop !== 'pase' && !s.owned[k].includes(s[k] + 1) && !G.canBuy(it));
     if (up.length) { const [it] = up[0], n = shopNPC(it.shop); return { t: `¡Te alcanza! Comprá ${it.n}`, s: `En ${shopName(it.shop)} · $${fmt(it.p)}`, x: n.x, z: n.z, col: 0x5fff8a } }
+    // te alcanza la plata pero faltan minerales: decir cuáles y dónde salen
+    const needy = [[R.PANS[s.pan + 1], 'pan'], [R.SHOVELS[s.shovel + 1], 'shovel']].find(([it]) => it && it.need && it.shop !== 'pase' && s.money >= it.p && s.lv >= (it.lv || 0) && !G.hasAll(it.need));
+    if (needy) { const it = needy[0], miss = Object.keys(it.need).filter(n => G.count(n) < it.need[n]), m = R.byName[miss[0]], zz = m.z.filter(z => z !== 99 && !G.digZone(z)), tz = zz.length ? zz[zz.length - 1] : m.z[0], p = W.ZPOS[tz] ? W.ZPOS[tz].dig : [0, 0];
+      return { t: `Conseguí ${miss.join(', ')}`, s: `Para la ${it.n}. ${m.n} sale en ${m.z.map(z => z === 99 ? 'el Vacío' : R.ZONES[z].n).join(', ')}${zz.length ? '' : ' (todavía no podés entrar)'}`, x: p[0], z: p[1], col: 0xb46aff } }
     const bz = bestZone(); if (!s.zones[bz]) { const p = W.ZPOS[bz].dig; return { t: `Nueva zona: ${R.ZONES[bz].n}`, s: '¡Ya la podés trabajar! Ahí salen cosas mejores', x: p[0], z: p[1], col: 0x7ad8ff } }
     const nz = nextLocked(), farm = W.ZPOS[bz].dig;
     if (nz) { const Z = R.ZONES[nz], r = req(nz);

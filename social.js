@@ -30,7 +30,7 @@
   const zoneNames = m => m.z.map(z => z === 99 ? 'la Grieta del Vacío (solo en ese evento)' : R.ZONES[z].n);
   const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1];
   function mineralInfo(m) { return `${m.n} es ${R.RAR[m.r].n.toLowerCase()}, vale $${fmt(m.v)} por kg y sale en ${list(zoneNames(m))}` }
-  function zoneInfo(z) { const Z = R.ZONES[z], p = W.ZPOS[z].dig, req = [`dureza ${Z.t}`]; if (Z.lv) req.push(`nivel ${Z.lv}`); if (Z.key) req.push(Z.key === 'cumbre' ? 'que la Exploradora te abra el paso' : 'la llave que da la Guardiana de la Gruta');
+  function zoneInfo(z) { const Z = R.ZONES[z], p = W.ZPOS[z].dig, req = [`dureza ${Z.t}`]; if (Z.lv) req.push(`nivel ${Z.lv}`); if (Z.key) req.push(Z.key === 'cumbre' ? 'que la Exploradora te abra el paso' : 'la llave que da la Guardiana de la Cueva');
     const why = G.digZoneOK(z); const best = R.M.filter(m => m.z.includes(z)).sort((a, b) => b.r - a.r).slice(0, 3).map(m => m.n);
     return `${Z.n} queda ${dirTo(p[0], p[1])}. Pide ${list(req)}${why ? ` (a vos todavía te falta: ${why.toLowerCase()})` : ' y vos ya podés'}. Lo más raro que sale ahí: ${list(best)}` }
   function placeOf(pl) { if (pl.id) { const n = G.npcById(pl.id); return n ? { n: n.n, x: n.x, z: n.z } : null } return { n: pl.n, x: pl.x * W.K, z: pl.z * W.K } }

@@ -9,7 +9,7 @@ window.RD = (function () {
     { n: 'Mítico', c: '#ff4f7a', base: 4e6 },
     { n: 'Exótico', c: '#ffffff', base: 8e7 }
   ];
-  // zonas: 1 Arroyo Manso, 2 Depósitos, 3 Río Fortuna, 4 Playa del Ocaso, 5 Delta Fortuna, 6 Gruta Cristal,
+  // zonas: 1 Arroyo Manso, 2 Depósitos, 3 Río Fortuna, 4 Playa del Ocaso, 5 Delta Fortuna, 6 Cueva de Cristal,
   // 7 Arenas Volcánicas, 8 Río Helado, 9 Cumbre Helada, 10 Horno de Magma, 11 Jardín Perdido
   // [nombre, rareza, $/kg, color, zonas, stat de museo]
   const M = [
@@ -61,7 +61,7 @@ window.RD = (function () {
     { id: 3, n: 'Río Fortuna', t: 3, lv: 0, water: 0 },
     { id: 4, n: 'Playa del Ocaso', t: 3, lv: 0, water: 0 },
     { id: 5, n: 'Delta Fortuna', t: 4, lv: 0, water: 0 },
-    { id: 6, n: 'Gruta Cristal', t: 4, lv: 10, water: 0 },
+    { id: 6, n: 'Cueva de Cristal', t: 4, lv: 10, water: 0 },
     { id: 7, n: 'Arenas Volcánicas', t: 4, lv: 0, water: 0 },
     { id: 8, n: 'Río Helado', t: 5, lv: 0, water: 0 },
     { id: 9, n: 'Cumbre Helada', t: 6, lv: 25, water: 29.5, key: 'cumbre' },
@@ -87,19 +87,19 @@ window.RD = (function () {
   const PANS = [
     ['Batea Oxidada', 0, 1, 5, .2, .8, {}, 'pueblo'], ['Batea de Plástico', 500, 1.5, 10, .4, .8, {}, 'pueblo'],
     ['Batea de Metal', 12e3, 2, 20, .5, .8, {}, 'pueblo'], ['Batea de Plata', 55e3, 4, 30, .8, .9, {}, 'pueblo'],
-    ['Batea Dorada', 333e3, 10, 35, 1, .8, {}, 'fortuna'], ['Batea Imantada', 1e6, 15, 50, 1, .75, { size: .25 }, 'fortuna'],
-    ['Batea Meteórica', 3.5e6, 22, 75, 2, 1, { mod: .25 }, 'fortuna'], ['Batea de Diamante', 10e6, 35, 100, 3, 1, { size: .1, mod: .1 }, 'fortuna'],
-    ['Batea Boreal', 35e6, 50, 130, 3, 1.25, { mod: .25 }, 'gruta', 10], ['Batea Terremoto', 125e6, 70, 150, 5, 1, { size: .25 }, 'gruta', 15, { 'Esmeralda': 1, 'Diamante': 1, 'Estrellita': 1 }],
-    ['Batea de Fuego', 400e6, 150, 180, 10, 1.1, { size: -.1 }, 'volcan', 20], ['Batea Glacial', 10e9, 300, 250, 15, .8, { size: .25 }, 'cumbre', 25],
+    ['Batea Dorada', 333e3, 10, 35, 1, .8, {}, 'fortuna'], ['Batea Imantada', 700e3, 15, 50, 1, .75, { size: .25 }, 'fortuna'],
+    ['Batea Meteórica', 2.2e6, 22, 75, 2, 1, { mod: .25 }, 'fortuna'], ['Batea de Diamante', 6e6, 35, 100, 3, 1, { size: .1, mod: .1 }, 'fortuna'],
+    ['Batea Boreal', 20e6, 50, 130, 3, 1.25, { mod: .25 }, 'gruta', 10], ['Batea Terremoto', 70e6, 70, 150, 5, 1, { size: .25 }, 'gruta', 15, { 'Esmeralda': 1, 'Diamante': 1, 'Estrellita': 1 }],
+    ['Batea de Fuego', 250e6, 150, 180, 10, 1.1, { size: -.1 }, 'volcan', 20], ['Batea Glacial', 10e9, 300, 250, 15, .8, { size: .25 }, 'cumbre', 25],
     ['Batea Viva', 100e9, 400, 300, 20, 1.1, { mod: .5 }, 'jardin', 35, { 'Prisma Vivo': 1, 'Oro Radiante': 1 }],
     ['Batea de Temporada', 0, 120, 160, 8, 1.2, { mod: .3, size: .15 }, 'pase', 0]
   ].map(([n, p, luck, cap, shk, spd, pas, shop, lv, need]) => ({ n, p, luck, cap, shk, spd, pas, shop, lv: lv || 0, need }));
   const SHOVELS = [
     ['Pala Oxidada', 0, 1, .8, 1, 'pueblo'], ['Pala de Hierro', 3e3, 2, .8, 1, 'pueblo'], ['Pala de Acero', 25e3, 3, .8, 2, 'pueblo'],
-    ['Pala de Plata', 75e3, 4, 1.1, 2, 'pueblo'], ['Pala Reforzada', 135e3, 5, .9, 3, 'pueblo'], ['La Excavadora', 320e3, 7, .7, 3, 'fortuna'],
-    ['Pala Dorada', 1.333e6, 8, 1, 3, 'fortuna'], ['Pala Meteórica', 4e6, 7, 1.5, 4, 'fortuna'], ['Pala de Diamante', 12.5e6, 12, 1, 4, 'fortuna'],
-    ['Pala Celestial', 40e6, 16, 1.1, 5, 'gruta', 10], ['Rompetierra', 125e6, 25, 1, 5, 'gruta', 15, { 'Esmeralda': 1, 'Diamante': 1, 'Estrellita': 1 }],
-    ['Pala de Fuego', 400e6, 50, .6, 5, 'volcan', 20], ['Rompehielo', 10e9, 60, 1.1, 6, 'cumbre', 25], ['Pala Viva', 80e9, 100, 1, 7, 'jardin', 35, { 'Prisma Vivo': 1, 'Oro Radiante': 1 }]
+    ['Pala de Plata', 75e3, 4, 1.1, 2, 'pueblo'], ['Pala Reforzada', 135e3, 5, .9, 3, 'pueblo'], ['La Excavadora', 300e3, 7, .7, 4, 'fortuna'],
+    ['Pala Dorada', 900e3, 9, 1, 4, 'fortuna'], ['Pala Meteórica', 2.5e6, 9, 1.5, 5, 'fortuna'], ['Pala de Diamante', 7e6, 12, 1, 5, 'fortuna'],
+    ['Pala Celestial', 22e6, 16, 1.1, 6, 'gruta', 10], ['Rompetierra', 70e6, 25, 1, 6, 'gruta', 15, { 'Esmeralda': 1, 'Diamante': 1, 'Estrellita': 1 }],
+    ['Pala de Fuego', 250e6, 50, .6, 6, 'volcan', 20], ['Rompehielo', 10e9, 60, 1.1, 7, 'cumbre', 25], ['Pala Viva', 80e9, 100, 1, 7, 'jardin', 35, { 'Prisma Vivo': 1, 'Oro Radiante': 1 }]
   ].map(([n, p, str, spd, t, shop, lv, need]) => ({ n, p, str, spd, t, shop, lv: lv || 0, need }));
   const BAGS = [['Bolsa de Tela', 30, 0], ['Morral', 60, 5e3], ['Mochila', 100, 75e3], ['Mochila Grande', 160, 1e6], ['Baúl', 250, 20e6], ['Carretilla', 400, 500e6], ['Carro Minero', 600, 20e9]]
     .map(([n, c, p]) => ({ n, c, p }));

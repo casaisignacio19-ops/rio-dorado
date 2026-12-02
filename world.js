@@ -284,7 +284,7 @@ window.W = (function () {
   function landNear(x, z) { const h0 = Hd(x, z); for (let r = 4; r < 14; r += 1.5) for (let a = 0; a < 6.28; a += .4) { const X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, h = Hd(X, Z); if (h > .8 && Math.abs(h - Math.max(h0, 1.4)) < 2 && !nearNPCd(X, Z)) return [X, Z] } return [x, z] }
   const nearNPCd = (x, z) => NPCDEF.some(d => hyp(d.x / K - x, d.z / K - z) < 4);
   function makeWaypoints() {
-    const L = [['pueblo', 'Pueblo Dorado', -32, 28], ['fortuna', 'Fortuna', 44, -18]];
+    const L = [['pueblo', 'Pueblo Dorado', -36, 44], ['fortuna', 'Fortuna', 44, -18]];
     for (const k in ZPOS) { const d = ZPOS[k].dig, q = landNear(d[0] / K, d[1] / K); L.push(['z' + k, ZNAMES[k], q[0], q[1], +k]) }
     for (const [id, n, x, z, zone] of L) { const g = new T.Group(), y = Hd(x, z); g.position.set(x * K, y, z * K);
       const base = new T.Mesh(new T.CylinderGeometry(1.1, 1.4, .6, 8), mat(0x6a6a72)); base.position.y = .3; g.add(base);
@@ -325,9 +325,9 @@ window.W = (function () {
     { id: 'mercader3', n: 'Mercader de la Playa', x: 116, z: -36, shirt: 0x2f7a4a, hat: 'cowboy', role: 'sell' },
     { id: 'viejo', n: 'Viejo Buscador', x: 100, z: -58, shirt: 0x7a5a3a, hat: 'cowboy', beard: 0xeeeeee, role: 'quest' },
     { id: 'mercader4', n: 'Mercader del Delta', x: 88, z: -70, shirt: 0x2f7a4a, hat: 'cowboy', role: 'sell' },
-    { id: 'guardiana', n: 'Guardiana de la Gruta', x: -56, z: -38, shirt: 0x5a3ab0, hat: 'hood', hatC: 0x3a2a6a, role: 'quest' },
-    { id: 'tendero3', n: 'Tienda de la Gruta', x: -76, z: -58, shirt: 0x7a4ad0, hat: 'cap', role: 'shop', shop: 'gruta' },
-    { id: 'mercader5', n: 'Mercader de la Gruta', x: -74, z: -80, shirt: 0x2f7a4a, hat: 'cowboy', role: 'sell' },
+    { id: 'guardiana', n: 'Guardiana de la Cueva', x: -56, z: -38, shirt: 0x5a3ab0, hat: 'hood', hatC: 0x3a2a6a, role: 'quest' },
+    { id: 'tendero3', n: 'Tienda de la Cueva', x: -76, z: -58, shirt: 0x7a4ad0, hat: 'cap', role: 'shop', shop: 'gruta' },
+    { id: 'mercader5', n: 'Mercader de la Cueva', x: -74, z: -80, shirt: 0x2f7a4a, hat: 'cowboy', role: 'sell' },
     { id: 'sacerdote', n: 'Sacerdote del Fuego', x: 266, z: 18, shirt: 0xc0301a, hat: 'hood', hatC: 0x8a1a0a, role: 'quest' },
     { id: 'mercader6', n: 'Mercader del Volcán', x: 264, z: 42, shirt: 0x2f7a4a, hat: 'cowboy', role: 'sell' },
     { id: 'tendero4', n: 'Forja del Volcán', x: 334, z: 20, shirt: 0x5a2a1a, hat: 'bandana', role: 'shop', shop: 'volcan' },
