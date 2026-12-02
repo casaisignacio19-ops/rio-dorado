@@ -17,13 +17,13 @@
     document.body.appendChild(d); requestAnimationFrame(() => { d.style.left = r.left + 20 + 'px'; d.style.top = r.top + 10 + 'px'; d.style.opacity = .2 }); setTimeout(() => d.remove(), 800) }
   // ===== revelación de hallazgos (animación grande) =====
   const revQ = []; let revBusy = false;
-  function reveal(it, isNew, small) { revQ.push([it, isNew, small]); if (!revBusy) nextReveal() }
+  function reveal(it, isNew, small) { if (S().set.anim === 'off') return floatTxt(`${it.m}${it.mod ? ' ' + it.mod : ''}`, R.RAR[R.byName[it.m].r].c, innerWidth / 2 - 60, innerHeight * .4); revQ.length = 0; revQ.push([it, isNew, small]); if (!revBusy) nextReveal() }
   function nextReveal() { const r = revQ.shift(); if (!r) { revBusy = false; return } revBusy = true; const [it, isNew, small] = r, m = R.byName[it.m], rar = R.RAR[m.r], md = it.mod ? R.MODS.find(q => q.n === it.mod) : null, el = $('reveal');
     el.style.setProperty('--rc', rar.c); el.innerHTML = `<div class="rays"></div><div class="rcard"><div class="rtag" style="background:${rar.c}">${rar.n.toUpperCase()}</div>${isNew ? '<div class="rnew">¡NUEVO!</div>' : ''}<canvas id="rgem" width="200" height="200"></canvas>
-      <b class="rname">${esc(it.m)}</b>${md ? `<div class="rmod" style="color:${md.c};border-color:${md.c}">✨ ${md.n} x${md.x}</div>` : ''}<div class="rinfo">${G.kgf(it.kg)} · <span>$${fmt(G.value(it))}</span></div><small>Tocá para seguir</small></div>`;
+      <b class="rname">${esc(it.m)}</b>${md ? `<div class="rmod" style="color:${md.c};border-color:${md.c}">✨ ${md.n} x${md.x}</div>` : ''}<div class="rinfo">${G.kgf(it.kg)} · <span>$${fmt(G.value(it))}</span></div></div>`;
     el.className = 'on r' + m.r + (small ? ' small' : ''); drawGem($('rgem'), m, md); if (!small) for (let i = 0; i < 18 + m.r * 10; i++) confetti(rar.c, md ? md.c : '#fff');
     const base = 523 + m.r * 60; [0, 4, 7, 12, 16].slice(0, 2 + Math.min(3, m.r)).forEach((s2, i) => G.tone(base * Math.pow(2, s2 / 12), .25, 'triangle', .18, 0, i * .09)); if (m.r >= 4) { W.camShake(1); G.tone(base / 2, 1.2, 'sine', .25, 0, .1) }
-    const close = () => { if (!el.classList.contains('on')) return; el.className = 'out'; setTimeout(() => { el.className = ''; nextReveal() }, 250) }; el.onclick = close; setTimeout(close, small ? 1100 : 1800 + m.r * 500) }
+    const close = () => { if (!el.classList.contains('on')) return; el.className = 'out'; setTimeout(() => { el.className = ''; nextReveal() }, 250) }; setTimeout(close, small ? 900 : Math.min(2200, 1100 + m.r * 180)) }
   function drawGem(cv, m, md) { const x = cv.getContext('2d'), c = 100; let t0 = performance.now(); const sides = m.r >= 4 ? 8 : m.r >= 2 ? 6 : 5;
     (function fr() { if (!cv.isConnected) return; const t = (performance.now() - t0) / 1000, s = Math.min(1, t * 3) * (1 + Math.sin(t * 3) * .04); x.clearRect(0, 0, 200, 200); x.save(); x.translate(c, c); x.scale(s, s);
       x.shadowColor = md ? md.c : m.c; x.shadowBlur = 40; x.rotate(t * .6); x.fillStyle = m.c; x.beginPath(); for (let i = 0; i < sides; i++) { const a = i / sides * 6.283, rr = i % 2 ? 54 : 70; x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) } x.closePath(); x.fill(); x.shadowBlur = 0;
@@ -35,7 +35,7 @@
   G.onPan = (items, best) => { if (!best) return; const s = S(); s.foundN = s.foundN || {}; const isNew = it => s.foundN[it.m] === undefined;
     const big = items.map(q => q.it).filter(it => R.byName[it.m].r >= 3).sort((a, b) => G.value(b) - G.value(a)).slice(0, 3);
     const mid = items.map(q => q.it).filter(it => R.byName[it.m].r === 2).sort((a, b) => G.value(b) - G.value(a)).slice(0, big.length ? 0 : 1);
-    big.forEach(it => reveal(it, isNew(it))); mid.forEach(it => reveal(it, isNew(it), true));
+    if (big.length) reveal(big[0], isNew(big[0])); else if (mid.length) reveal(mid[0], isNew(mid[0]), true); big.slice(1).forEach((it, i) => floatTxt(`${it.m}${it.mod ? ' ' + it.mod : ''}`, R.RAR[R.byName[it.m].r].c, innerWidth / 2 - 60, innerHeight * (.62 + i * .06)));
     let k = 0; for (const q of items) if (q.m.r <= 1 && (q.it.mod || isNew(q.it)) && k < 3) { floatTxt(`${isNew(q.it) ? '📖 ' : ''}${q.it.m}${q.it.mod ? ' ' + q.it.mod : ''}`, R.RAR[q.m.r].c, innerWidth / 2 - 60, innerHeight * (.34 + k * .06)); k++ }
     for (const q of items) s.foundN[q.it.m] = 1;
     if (!big.length && !mid.length && !k) { const m = R.byName[best.m]; floatTxt(`${best.m}`, R.RAR[m.r].c, innerWidth / 2 - 40, innerHeight * .38) } };
@@ -58,7 +58,8 @@
       return { t: 'Sacudí en el agua', s: 'Metete al agua y girá la rueda de la derecha con el dedo', x: Z1.pan[0], z: Z1.pan[1] } }
     if (!s.stats.sold) { const n = nearest('sell'); return { t: 'Vendé lo que sacaste', s: 'Hablá con el Mercader ($)', x: n.x, z: n.z } }
     if (!s.quests.q1) { const n = G.npcById('tito'); return { t: 'Hablá con Don Tito', s: 'Tiene tu primera recompensa', x: n.x, z: n.z } }
-    if (s.inv.length >= st.bag * .9) { const n = nearest('sell'); return { t: '¡Bolsa llena!', s: `Vendé al Mercader más cercano (${s.inv.length}/${st.bag})`, x: n.x, z: n.z, col: 0xff9a3a } }
+    if (s.inv.length >= st.bag) { const free = s.inv.filter(i => !i.lock).length; if (!free) { const n = G.npcById('curadora'); return { t: 'Bolsa llena de cosas bloqueadas 🔒', s: 'Desbloqueá algunas en la Bolsa, donalas al museo o usalas para forjar', x: n.x, z: n.z, col: 0xff9a3a } }
+      const n = nearest('sell'); return { t: '¡Bolsa llena!', s: `Vendé al Mercader más cercano o usá el 🪄 (${s.inv.length}/${st.bag})`, x: n.x, z: n.z, col: 0xff9a3a } }
     const qr = R.QUESTS.find(q => !s.quests[q.id] && (!q.req || s.quests[q.req]) && !q.special && G.questReady(q)); if (qr) { const n = G.npcById(qr.npc); return { t: `Entregá: ${qr.t}`, s: `${n.n} te espera con la recompensa`, x: n.x, z: n.z, col: 0x5fff8a } }
     const up = [[R.PANS[s.pan + 1], 'pan'], [R.SHOVELS[s.shovel + 1], 'shovel']].filter(([it, k]) => it && it.shop !== 'pase' && !s.owned[k].includes(s[k] + 1) && !G.canBuy(it));
     if (up.length) { const [it] = up[0], n = shopNPC(it.shop); return { t: `¡Te alcanza! Comprá ${it.n}`, s: `En ${shopName(it.shop)} · $${fmt(it.p)}`, x: n.x, z: n.z, col: 0x5fff8a } }

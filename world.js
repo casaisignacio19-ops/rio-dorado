@@ -232,6 +232,7 @@ window.W = (function () {
     const ea = Math.atan2(CAVE.ent[1] - CAVE.z, CAVE.ent[0] - CAVE.x);
     const dome = new T.Mesh(new T.SphereGeometry((CAVE.r + 7) * K, 28, 14, 0, 2 * PI - .9, 0, PI / 2), SM({ color: 0x3a3448, roughness: 1, side: T.DoubleSide, flatShading: true }));
     dome.scale.y = .62; dome.rotation.y = .45 - PI - ea; dome.castShadow = true; dome.position.set(CAVE.x * K, -1, CAVE.z * K); scene.add(dome);
+    const dome2 = new T.Mesh(new T.SphereGeometry(15 * K, 22, 10, PI + .45, 2 * PI - .9, 0, PI / 2), SM({ color: 0x1a2a40, side: T.DoubleSide })); dome2.scale.y = .55; dome2.position.set(SECRET.x * K, -1, SECRET.z * K); dome2.castShadow = true; scene.add(dome2);
     // cascada
     const fc = document.createElement('canvas'); fc.width = 32; fc.height = 128; const fx = fc.getContext('2d'); for (let y = 0; y < 128; y += 2) { fx.fillStyle = `rgba(${200 + Math.random() * 55},${230 + Math.random() * 25},255,${.5 + Math.random() * .5})`; fx.fillRect(0, y, 32, 2) }
     fallTex = new T.CanvasTexture(fc); fallTex.wrapS = fallTex.wrapT = T.RepeatWrapping; fallTex.repeat.set(3, 2);
@@ -259,11 +260,12 @@ window.W = (function () {
   // ---------- waypoints (piedras de viaje) ----------
   const ZNAMES = { 12: 'Oasis del Desierto', 13: 'Caverna Secreta', 1: 'Arroyo Manso', 2: 'Depósitos del Arroyo', 3: 'Río Fortuna', 4: 'Playa del Ocaso', 5: 'Delta Fortuna', 6: 'Cueva de Cristal', 7: 'Arenas Volcánicas', 8: 'Río Helado', 9: 'Cumbre Helada', 10: 'Horno de Magma', 11: 'Jardín Sakura' };
   const waypoints = [];
-  function landNear(x, z) { for (let r = 5; r < 20; r += 2) for (let a = 0; a < 6.28; a += .5) { const X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (Hd(X, Z) > 1 && Hd(X, Z) < 40 && !nearNPCd(X, Z)) return [X, Z] } return [x, z] }
+  // busca suelo a la MISMA altura que la zona (así la piedra no queda arriba de la montaña o de la cueva)
+  function landNear(x, z) { const h0 = Hd(x, z); for (let r = 4; r < 14; r += 1.5) for (let a = 0; a < 6.28; a += .4) { const X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, h = Hd(X, Z); if (h > .8 && Math.abs(h - Math.max(h0, 1.4)) < 2 && !nearNPCd(X, Z)) return [X, Z] } return [x, z] }
   const nearNPCd = (x, z) => NPCDEF.some(d => hyp(d.x / K - x, d.z / K - z) < 4);
   function makeWaypoints() {
     const L = [['pueblo', 'Pueblo Dorado', -32, 28], ['fortuna', 'Fortuna', 44, -18]];
-    for (const k in ZPOS) { const d = ZPOS[k].dig, q = landNear(d[0] / K + 4, d[1] / K + 4); L.push(['z' + k, ZNAMES[k], q[0], q[1], +k]) }
+    for (const k in ZPOS) { const d = ZPOS[k].dig, q = landNear(d[0] / K, d[1] / K); L.push(['z' + k, ZNAMES[k], q[0], q[1], +k]) }
     for (const [id, n, x, z, zone] of L) { const g = new T.Group(), y = Hd(x, z); g.position.set(x * K, y, z * K);
       const base = new T.Mesh(new T.CylinderGeometry(1.1, 1.4, .6, 8), mat(0x6a6a72)); base.position.y = .3; g.add(base);
       const pil = new T.Mesh(new T.CylinderGeometry(.45, .6, 2.6, 6), mat(0x8a8a94)); pil.position.y = 1.8; g.add(pil);
@@ -355,12 +357,13 @@ window.W = (function () {
     // canaleta (sluice) en el arroyo
     const sl = new T.Group(); const tr = new T.Mesh(BOX, mat(0x8a5a30)); tr.scale.set(1.4, .6, 6); sl.add(tr); sl.position.set(-48 * K, .6, 10 * K); sl.rotation.y = .5; scene.add(sl); decor.sluice = sl; sl.visible = false;
   }
+  const zsigns = [];
   function zoneMarks() {
     for (const k in ZPOS) {
       const z = RD.ZONES[k], p = ZPOS[k]; const hy = H(p.dig[0], p.dig[1]);
       const patch = new T.Mesh(new T.CircleGeometry(4.2, 20), SM({ color: z.lava ? 0x3a2a24 : k == 9 || k == 8 ? 0xc8d8e0 : 0x7a5a3a, roughness: 1, transparent: true, opacity: .85, depthWrite: false }));
       patch.rotation.x = -PI / 2; patch.position.set(p.dig[0], hy + .06, p.dig[1]); scene.add(patch);
-      const sign = textSprite(z.n + ' · Dureza ' + z.t + (z.lv ? ' · Nv ' + z.lv : ''), { size: .75, bg: 'rgba(90,50,10,.85)' }); sign.position.set(p.dig[0], hy + 4.2, p.dig[1]); scene.add(sign);
+      const sign = textSprite(z.n + ' · Dureza ' + z.t + (z.lv ? ' · Nv ' + z.lv : ''), { size: .75, bg: 'rgba(90,50,10,.85)' }); sign.position.set(p.dig[0], hy + 4.2, p.dig[1]); scene.add(sign); zsigns.push(sign);
       const post = new T.Mesh(BOX, mat(0x6a4224)); post.scale.set(.2, 3.4, .2); post.position.set(p.dig[0], hy + 1.7, p.dig[1]); scene.add(post);
     }
   }
@@ -407,7 +410,7 @@ window.W = (function () {
     const ring = new T.Mesh(new T.RingGeometry(17.5, 18, 48), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .45, side: T.DoubleSide })); ring.rotation.x = -PI / 2; ring.position.y = .2; g.add(ring);
     g.position.set(x, H(x, z), z); scene.add(g); totems.push({ g, kind, x, z, until, top }) }
   // ---------- controles ----------
-  const input = { jx: 0, jy: 0, jump: false }; let yaw = PI * .75, pitch = .3, camDist = 11;
+  const input = { jx: 0, jy: 0, jump: false }; let yaw = PI * .75, pitch = .3, camDist = 11, effD = 11;
   const Kb = {};
   addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; Kb[e.key.toLowerCase()] = true });
   addEventListener('keyup', e => { Kb[e.key.toLowerCase()] = false });
@@ -444,7 +447,8 @@ window.W = (function () {
     if (panM.visible && p.act !== 'shake') { panM.position.set(.64, 1.25, .75); c.arms[0].rotation.x = c.arms[1].rotation.x = -1.2 }
     panDirt.visible = st.panFill > 0; panDirt.scale.y = .3 + st.panFill * 2;
     // cámara
-    const hx = p.x, hy = p.y + 2.4, hz = p.z, cp = Math.cos(pitch); let cx = hx + Math.sin(yaw) * camDist * cp, cy = hy + camDist * Math.sin(pitch), cz = hz + Math.cos(yaw) * camDist * cp;
+    const inCave = curBio === 'cave' || curBio === 'secret'; effD = lerp(effD, inCave ? Math.min(camDist, 6.5) : camDist, Math.min(1, dt * 4)); const ep = inCave ? Math.min(pitch, .35) : pitch;
+    const hx = p.x, hy = p.y + 2.4, hz = p.z, cp = Math.cos(ep); let cx = hx + Math.sin(yaw) * effD * cp, cy = hy + effD * Math.sin(ep), cz = hz + Math.cos(yaw) * effD * cp;
     for (let k = 1; k <= 4; k++) { const f = k / 4, sx = lerp(hx, cx, f), sz = lerp(hz, cz, f), sy = lerp(hy, cy, f), gh = H(sx, sz) + 1; if (sy < gh) cy += (gh - sy) / f } cy = Math.max(cy, H(cx, cz) + 1.2, waterAt(cx, cz) + .6); camera.position.lerp(new T.Vector3(cx, cy, cz), Math.min(1, dt * 10)); camera.lookAt(hx, hy, hz); if (camShakeA > 0) { camShakeA = Math.max(0, camShakeA - dt * 2); camera.position.x += (Math.random() - .5) * camShakeA; camera.position.y += (Math.random() - .5) * camShakeA } updBeacon();
     // NPCs miran al jugador
     for (const n of npcs) { if (!n.c.legs) continue; const d = hyp(n.x - p.x, n.z - p.z); if (d < 14) { const tgt = Math.atan2(p.x - n.x, p.z - n.z); n.c.g.rotation.y += (tgt - n.c.g.rotation.y) * Math.min(1, dt * 4) } n.c.head.position.y = 2.45 + Math.sin(clock * 2 + n.c.ph) * .02 }
@@ -457,6 +461,7 @@ window.W = (function () {
     for (let i = gems.length - 1; i >= 0; i--) { const q = gems[i]; q.t += dt; q.m.rotation.y += dt * 4; q.m.position.y += dt * (2.5 - q.t * 1.6); q.m.position.x += q.ox * dt; q.m.position.z += q.oz * dt; if (q.t > 1.6) { scene.remove(q.m); q.m.material.dispose(); gems.splice(i, 1) } }
     for (let i = totems.length - 1; i >= 0; i--) { const t = totems[i]; t.top.rotation.y += dt * 2; if (Date.now() > t.until) { scene.remove(t.g); totems.splice(i, 1) } }
     updChars(dt); updRipples(dt);
+    for (const sg of zsigns) { const d = hyp(sg.position.x - p.x, sg.position.z - p.z); sg.material.opacity = d < 9 ? .12 : d < 14 ? (d - 9) / 5 : 1 }
     // vacío
     if (decor.void) { decor.void.visible = !!st.voidOpen; decor.void.rotation.y += dt * 1.5 }
     
