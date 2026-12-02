@@ -36,7 +36,7 @@ window.W = (function () {
     } else if (isl === CALD) {
       const dv = hyp(x - 338, z - 30); if (dv < 72) h += 50 * Math.pow(1 - dv / 72, 1.3);
       if (dv < 17) h = lerp(13, h, sstep(14, 17, dv));
-      const av = Math.atan2(z - 30, x - 338); if (Math.abs(Math.abs(av) - PI) < .2 && dv < 52) h = Math.min(h, lerp(13, 2.4, sstep(17, 52, dv)) + 1.2 * Math.abs(Math.abs(av) - PI) * 5);
+      const av = Math.atan2(z - 30, x - 338); if (Math.abs(Math.abs(av) - PI) < .2 && dv < 75) h = Math.min(h, lerp(13, 2.4, sstep(17, 52, dv)) + 1.2 * Math.abs(Math.abs(av) - PI) * 5);
     } else if (isl === DES) {
       h += 4 * Math.sin(x * .09 + z * .03) * Math.sin(z * .05) + 3 * fbm(x * 2, z * 2); const dd = hyp(x - DES.x, z - DES.z); if (dd < 22) h = lerp(2.2, h, sstep(14, 22, dd));
     } else if (isl === SAK) {
@@ -47,10 +47,13 @@ window.W = (function () {
     }
     for (const f of FLATS) { const dd = hyp(x - f.x, z - f.z); if (dd < f.r + 10) h = lerp(f.h, h, sstep(f.r, f.r + 10, dd)) }
     if (isl === MAIN) {
+      // paredes de roca alrededor de la cueva y de la caverna secreta (sin huecos salvo el túnel y el pasadizo)
+      const dc = hyp(x - CAVE.x, z - CAVE.z), dsr0 = hyp(x - SECRET.x, z - SECRET.z), inTun = segDist(x, z, [CAVE.x, CAVE.z], CAVE.ent) < 8, inPas = segDist(x, z, [-104, -64], [SECRET.x, SECRET.z]) < 5;
+      if (!inTun && !inPas) { h = Math.max(h, 2.2 + 24 * Math.exp(-Math.pow((dc - (CAVE.r + 5)) / 5, 2))); h = Math.max(h, 2.2 + 24 * Math.exp(-Math.pow((dsr0 - 15) / 4.5, 2))) }
       // cámara de la cueva y túnel de entrada
-      const dc = hyp(x - CAVE.x, z - CAVE.z); if (dc < CAVE.r + 6) h = lerp(1.4, h, sstep(CAVE.r - 4, CAVE.r + 6, dc));
+      if (dc < CAVE.r + 4) h = lerp(1.4, h, sstep(CAVE.r - 1, CAVE.r + 3, dc));
       const dt = segDist(x, z, [CAVE.x, CAVE.z], CAVE.ent); if (dt < 9) h = lerp(1.6, h, sstep(4.5, 9, dt));
-      const dsr = hyp(x - SECRET.x, z - SECRET.z); if (dsr < 13) h = lerp(1.4, h, sstep(8, 13, dsr)); const dps = segDist(x, z, [-104, -64], [SECRET.x, SECRET.z]); if (dps < 5) h = lerp(1.5, h, sstep(2.5, 5, dps));
+      const dsr = hyp(x - SECRET.x, z - SECRET.z); if (dsr < 13) h = lerp(1.4, h, sstep(10, 12.5, dsr)); const dps = segDist(x, z, [-104, -64], [SECRET.x, SECRET.z]); if (dps < 5) h = lerp(1.5, h, sstep(2.5, 5, dps));
       const ri = riverInfo(x, z), w = 4.5 + ri.i * .5; if (ri.d < 16 + ri.i) h = lerp(-1.9, h, sstep(w, 15 + ri.i, ri.d));
     }
     for (const l of LAKES) { const dd = hyp(x - l.x, z - l.z); if (dd < l.r + 7) h = lerp(l.lvl - l.d * (1 - Math.pow(Math.min(1, dd / l.r), 2)) - .2, h, sstep(l.r * .7, l.r + 7, dd)) }
@@ -230,6 +233,18 @@ window.W = (function () {
   function landmarks() {
     // techo de la cueva con abertura hacia la entrada
     const ea = Math.atan2(CAVE.ent[1] - CAVE.z, CAVE.ent[0] - CAVE.x);
+    // túnel con techo desde la entrada hasta la cámara
+    { const a = [CAVE.x, CAVE.z], b = CAVE.ent, dx = b[0] - a[0], dz = b[1] - a[1], L = hyp(dx, dz), rr = CAVE.r - 2, ang = Math.atan2(dz, dx);
+      const len = (L - rr + 4) * K, mx = (a[0] + dx / L * (rr + (L - rr) / 2)) * K, mz = (a[1] + dz / L * (rr + (L - rr) / 2)) * K;
+      const roof = new T.Mesh(BOX, mat(0x3a3448)); roof.scale.set(len, 1.5, 11 * K); roof.position.set(mx, 9, mz); roof.rotation.y = -ang; roof.castShadow = true; scene.add(roof);
+      for (const sd of [-1, 1]) { const w = new T.Mesh(BOX, mat(0x4a4458)); w.scale.set(len, 10, 1.5); w.position.set(mx + Math.sin(ang) * sd * 5.6 * K * -1, 4.5, mz + Math.cos(ang) * sd * 5.6 * K); w.rotation.y = -ang; scene.add(w) }
+      const arch = new T.Mesh(new T.TorusGeometry(5.5 * K, 1.1, 8, 20, PI), mat(0x5a5468)); arch.position.set(b[0] * K, 1.5, b[1] * K); arch.rotation.y = -ang + PI / 2; scene.add(arch) }
+    // estalactitas y estalagmitas
+    { const st = [], sg = []; let sd = 3; const Rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 70; i++) { const a = Rn() * 2 * PI, r = Math.sqrt(Rn()) * (CAVE.r + 3), x = CAVE.x + Math.cos(a) * r, z = CAVE.z + Math.sin(a) * r, s2 = .6 + Rn() * 1.2, Rw = (CAVE.r + 7) * K, top = -1 + .62 * Math.sqrt(Math.max(0, Rw * Rw - Math.pow(r * K, 2)));
+        st.push([x * K, top - 1.6 * s2, z * K, .6 * s2, 3.2 * s2, .6 * s2, 0, PI]); if (Rn() < .4 && hyp(x - LAKES[1].x, z - LAKES[1].z) > 11) sg.push([x * K, Hd(x, z) + 1 * s2, z * K, .5 * s2, 2 * s2, .5 * s2]) }
+      inst(CONE, mat(0x5a5068), st, false); inst(CONE, mat(0x5a5068), sg) }
+    torch = LITE ? null : new T.PointLight(0xffc88a, 0, 22, 2); if (torch) scene.add(torch);
     const dome = new T.Mesh(new T.SphereGeometry((CAVE.r + 7) * K, 28, 14, 0, 2 * PI - .9, 0, PI / 2), SM({ color: 0x3a3448, roughness: 1, side: T.DoubleSide, flatShading: true }));
     dome.scale.y = .62; dome.rotation.y = .45 - PI - ea; dome.castShadow = true; dome.position.set(CAVE.x * K, -1, CAVE.z * K); scene.add(dome);
     const dome2 = new T.Mesh(new T.SphereGeometry(15 * K, 22, 10, PI + .45, 2 * PI - .9, 0, PI / 2), SM({ color: 0x1a2a40, side: T.DoubleSide })); dome2.scale.y = .55; dome2.position.set(SECRET.x * K, -1, SECRET.z * K); dome2.castShadow = true; scene.add(dome2);
@@ -256,7 +271,12 @@ window.W = (function () {
     for (const sd of [-1.7, 1.7]) { const rail = new T.Mesh(BOX, mat(0x6a4224)); rail.scale.set(.15, .8, 30 * K); rail.position.set(0, 0, 0); const g = new T.Group(); g.add(rail); rail.position.x = sd; rail.position.y = .6; g.position.copy(br.position); g.rotation.y = br.rotation.y; scene.add(g) }
     bridgeSeg = { x: bp[0] * K, z: bp[1] * K, ra, len: 15 * K }
   }
-  let bridgeSeg = null;
+  let bridgeSeg = null, torch = null;
+  // gotas que caen en la cueva
+  const drips = []; let dripT = 0;
+  function caveFx(dt, k, p) { dripT -= dt; if (k > .5 && dripT <= 0) { dripT = .5 + Math.random() * 1.2; const m = new T.Mesh(pGeo, new T.MeshBasicMaterial({ color: 0x9ad8ff })); m.scale.set(.5, 1.6, .5); m.position.set(p.x + (Math.random() - .5) * 18, p.y + 12, p.z + (Math.random() - .5) * 18); scene.add(m); drips.push({ m, vy: 0 }) }
+    for (let i = drips.length - 1; i >= 0; i--) { const d = drips[i]; d.vy -= 25 * dt; d.m.position.y += d.vy * dt; const g = H(d.m.position.x, d.m.position.z); if (d.m.position.y < g + .1) { ripple(d.m.position.x, Math.max(g, 0) + .05, d.m.position.z, 0x9ad8ff); scene.remove(d.m); d.m.material.dispose(); drips.splice(i, 1); W.onDrip && W.onDrip(hyp(d.m.position.x - p.x, d.m.position.z - p.z)) } } }
+  const onBridge = (x, z) => { if (!bridgeSeg) return false; const dx = x - bridgeSeg.x, dz = z - bridgeSeg.z, al = -dx * Math.sin(bridgeSeg.ra) + dz * Math.cos(bridgeSeg.ra), ac = dx * Math.cos(bridgeSeg.ra) + dz * Math.sin(bridgeSeg.ra); return Math.abs(al) < bridgeSeg.len && Math.abs(ac) < 1.9 };
   // ---------- waypoints (piedras de viaje) ----------
   const ZNAMES = { 12: 'Oasis del Desierto', 13: 'Caverna Secreta', 1: 'Arroyo Manso', 2: 'Depósitos del Arroyo', 3: 'Río Fortuna', 4: 'Playa del Ocaso', 5: 'Delta Fortuna', 6: 'Cueva de Cristal', 7: 'Arenas Volcánicas', 8: 'Río Helado', 9: 'Cumbre Helada', 10: 'Horno de Magma', 11: 'Jardín Sakura' };
   const waypoints = [];
@@ -303,7 +323,7 @@ window.W = (function () {
     { id: 'ingeniero', n: 'Ingeniero', x: 30, z: 0, shirt: 0xe86a20, hat: 'cap', hatC: 0xffd23f, role: 'quest' },
     { id: 'pirata', n: 'Pirata', x: 118, z: -58, shirt: 0x2a2a2a, hat: 'bandana', role: 'quest' },
     { id: 'mercader3', n: 'Mercader de la Playa', x: 116, z: -36, shirt: 0x2f7a4a, hat: 'cowboy', role: 'sell' },
-    { id: 'viejo', n: 'Viejo Buscador', x: 104, z: -72, shirt: 0x7a5a3a, hat: 'cowboy', beard: 0xeeeeee, role: 'quest' },
+    { id: 'viejo', n: 'Viejo Buscador', x: 100, z: -58, shirt: 0x7a5a3a, hat: 'cowboy', beard: 0xeeeeee, role: 'quest' },
     { id: 'mercader4', n: 'Mercader del Delta', x: 88, z: -70, shirt: 0x2f7a4a, hat: 'cowboy', role: 'sell' },
     { id: 'guardiana', n: 'Guardiana de la Gruta', x: -56, z: -38, shirt: 0x5a3ab0, hat: 'hood', hatC: 0x3a2a6a, role: 'quest' },
     { id: 'tendero3', n: 'Tienda de la Gruta', x: -76, z: -58, shirt: 0x7a4ad0, hat: 'cap', role: 'shop', shop: 'gruta' },
@@ -433,7 +453,8 @@ window.W = (function () {
     const mag = Math.min(1, hyp(mx, mz)); let v = 0;
     if (mag > .08) { const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, vx = fx * -mz + rx * mx, vz = fz * -mz + rz * mx, l = hyp(vx, vz) || 1;
       v = (mag > .92 || Kb.shift ? 15 : 9) * mag * (st.speedMult || 1); const nx = p.x + vx / l * v * dt, nz = p.z + vz / l * v * dt;
-      if (H(nx, nz) > -2.7) { p.x = nx; p.z = nz } let df = Math.atan2(vx, vz) - p.face; while (df > PI) df -= 2 * PI; while (df < -PI) df += 2 * PI; p.face += df * Math.min(1, dt * 10) }
+      const canGo = (x, z) => { const h0 = Math.max(H(p.x, p.z), onBridge(p.x, p.z) ? 1.2 : -9), h1 = Math.max(H(x, z), onBridge(x, z) ? 1.2 : -9), L = hyp(x - p.x, z - p.z) || .01; return h1 > -2.7 && h1 - h0 < Math.max(.3, 1.35 * L) && h0 - h1 < Math.max(.8, 2.2 * L) };
+      if (canGo(nx, nz)) { p.x = nx; p.z = nz } else if (canGo(nx, p.z)) p.x = nx; else if (canGo(p.x, nz)) p.z = nz; let df = Math.atan2(vx, vz) - p.face; while (df > PI) df -= 2 * PI; while (df < -PI) df += 2 * PI; p.face += df * Math.min(1, dt * 10) }
     for (const s of solids) { const r = .6; if (p.x > s.x0 - r && p.x < s.x1 + r && p.z > s.z0 - r && p.z < s.z1 + r) { const a = p.x - (s.x0 - r), b = (s.x1 + r) - p.x, cc = p.z - (s.z0 - r), d = (s.z1 + r) - p.z, m = Math.min(a, b, cc, d); if (m === a) p.x -= a; else if (m === b) p.x += b; else if (m === cc) p.z -= cc; else p.z += d } }
     let g = Math.max(H(p.x, p.z), waterAt(p.x, p.z) - 1.1); if (bridgeSeg) { const dx = p.x - bridgeSeg.x, dz = p.z - bridgeSeg.z, al = -dx * Math.sin(bridgeSeg.ra) + dz * Math.cos(bridgeSeg.ra), ac = dx * Math.cos(bridgeSeg.ra) + dz * Math.sin(bridgeSeg.ra); if (Math.abs(al) < bridgeSeg.len && Math.abs(ac) < 1.9) g = Math.max(g, 1.2) }
     if ((input.jump || Kb[' ']) && p.y <= g + .05) { p.vy = 9; input.jump = false }
@@ -474,11 +495,13 @@ window.W = (function () {
     // ambiente de cada isla (y de la cueva)
     const bio = biomeAt(p.x, p.z), B = BIOME[bio]; bioTop.lerp(new T.Color(B ? B.top : 0), Math.min(1, dt * 1.5)); bioBot.lerp(new T.Color(B ? B.bot : 0), Math.min(1, dt * 1.5)); bioAmt = lerp(bioAmt, B ? B.a : 0, Math.min(1, dt * 1.5));
     if (bioAmt > .01) { top.lerp(bioTop, bioAmt * (1 - evMix * .6)); bot.lerp(bioBot, bioAmt * (1 - evMix * .6)) }
-    scene.fog.far = lerp(fogFar, bio === 'cave' ? 110 : fogFar, bioAmt); curBio = bio;
+    scene.fog.far = lerp(fogFar, bio === 'cave' || bio === 'secret' ? 70 : fogFar, bioAmt); curBio = bio;
     weather(dt, ev, nd, p);
     skyU.top.value.copy(top); skyU.bot.value.copy(bot); scene.fog.color.copy(bot); decor.sky.position.copy(camera.position);
     sun.intensity = .25 + 1.35 * (evMix ? lerp(day, Math.min(day, .2), evMix * evNight) : day) + flash * 2; hemi.intensity = .35 + .4 * nd - evMix * evNight * .15 + flash * 1.5; if (ev && ev.k === 'blood') hemi.color.setHex(0xff8a8a); else if (ev && ev.k === 'aurora') hemi.color.setHex(0xa0ffd8); else hemi.color.setHex(0xdfefff); sun.position.set(p.x + Math.cos(t * 2 * PI) * 60, p.y + Math.max(20, el * 90), p.z + 40); sun.target.position.set(p.x, p.y, p.z);
     renderer.toneMappingExposure = .82 + (1 - day) * .3 * (1 - evMix * evNight) - evMix * evNight * .25 + flash * .8;
+    const caveK = (curBio === 'cave' || curBio === 'secret') ? bioAmt : 0; if (caveK > .01) { sun.intensity *= 1 - .9 * caveK; hemi.intensity = lerp(hemi.intensity, LITE ? .32 : .12, caveK); hemi.color.setHex(0xa090ff); scene.fog.near = lerp(70, 6, caveK) } else scene.fog.near = 70;
+    if (torch) { torch.intensity = 1.6 * caveK; torch.position.set(p.x, p.y + 3, p.z) } caveFx(dt, caveK, p);
     renderer.render(scene, camera);
   }
   // ---------- marcador de objetivo (columna de luz) y temblor de cámara ----------
@@ -543,5 +566,5 @@ window.W = (function () {
       const isl = island(wx, wz); if (h < 0) { r = 40; g = 130; b = 190 } else if (isl === SNOW) { r = g = 225; b = 240 } else if (isl === CALD) { r = 90; g = 64; b = 56; if (hyp(wx - 338, wz - 30) < 9) { r = 255; g = 90; b = 20 } } else if (hyp(wx - CAVE.x, wz - CAVE.z) < CAVE.r) { r = 110; g = 80; b = 160 } else if (h < 1) { r = 216; g = 192; b = 138 } else if (h > 10) { r = 130; g = 130; b = 125 } else { r = 95; g = 154; b = 72 }
       img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255 }
     x.putImageData(img, 0, 0); return img }
-  return { waypoints, setWay, nearWay, islandAt: (x, z) => { const i = island(x / K, z / K); return i ? i.k : null }, biome: () => curBio, ripple, waterAt, moving: () => hyp(input.jx, input.jy) > .08 || Kb.w || Kb.a || Kb.s || Kb.d, addChar, walkChar, bubble, chars, gemAt: (x, y, z, color, rar) => { const m = new T.Mesh(OCT, SM({ color, emissive: color, emissiveIntensity: .6 })); m.scale.setScalar(.25 + rar * .05); m.position.set(x, y, z); scene.add(m); gems.push({ m, t: 0, ox: (Math.random() - .5) * 2, oz: (Math.random() - .5) * 2 }) }, build, update, H, ZPOS, VOID, npcs, player: () => player, input, bindTouch, burst, gem, placeTotem, totems, zoneAt, nearNPC, setGear, teleport, minimap, hyp, K, mapUV: (x, z) => [(x / K - MAPC.x) / MAPW + .5, (z / K - MAPC.z) / MAPW + .5], DOCKS: Object.fromEntries(Object.entries(DOCKS).map(([k, v]) => [k, [v[0] * K, v[1] * K]])), sens: 1, _pitch: v => pitch = v, setTarget, camShake: a => camShakeA = Math.max(camShakeA, a), shakeKick: () => shake = .15, camYaw: () => yaw };
+  return { scene: () => scene, solids, Hd, SECRET, CAVE, coastPt: (k, a, off) => { const isl = ISLES.find(i => i.k === k); const q = coastPt(isl, a, off); return [q[0] * K, q[1] * K] }, mat: (c, o) => mat(c, o), textSprite: (t, o) => textSprite(t, o), waypoints, setWay, nearWay, islandAt: (x, z) => { const i = island(x / K, z / K); return i ? i.k : null }, biome: () => curBio, ripple, waterAt, moving: () => hyp(input.jx, input.jy) > .08 || Kb.w || Kb.a || Kb.s || Kb.d, addChar, walkChar, bubble, chars, gemAt: (x, y, z, color, rar) => { const m = new T.Mesh(OCT, SM({ color, emissive: color, emissiveIntensity: .6 })); m.scale.setScalar(.25 + rar * .05); m.position.set(x, y, z); scene.add(m); gems.push({ m, t: 0, ox: (Math.random() - .5) * 2, oz: (Math.random() - .5) * 2 }) }, build, update, H, ZPOS, VOID, npcs, player: () => player, input, bindTouch, burst, gem, placeTotem, totems, zoneAt, nearNPC, setGear, teleport, minimap, hyp, K, mapUV: (x, z) => [(x / K - MAPC.x) / MAPW + .5, (z / K - MAPC.z) / MAPW + .5], DOCKS: Object.fromEntries(Object.entries(DOCKS).map(([k, v]) => [k, [v[0] * K, v[1] * K]])), sens: 1, _pitch: v => pitch = v, _yaw: v => yaw = v, setTarget, camShake: a => camShakeA = Math.max(camShakeA, a), shakeKick: () => shake = .15, camYaw: () => yaw };
 })();
