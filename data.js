@@ -61,7 +61,7 @@ window.RD = (function () {
     { id: 8, n: 'Río Helado', t: 5, lv: 0, water: 0 },
     { id: 9, n: 'Cumbre Helada', t: 6, lv: 25, water: 29.5, key: 'cumbre' },
     { id: 10, n: 'Horno de Magma', t: 5, lv: 20, water: 12.3, lava: true },
-    { id: 11, n: 'Jardín Perdido', t: 6, lv: 35, water: 0, key: 'jardin' }
+    { id: 11, n: 'Jardín Sakura', t: 6, lv: 35, water: 0, key: 'jardin' }
   ];
   // probabilidades por zona: chance de un mineral = 1/(base de su rareza * minerales de esa rareza en la zona) * bonus de zona
   function lootTable(z) {
@@ -84,7 +84,7 @@ window.RD = (function () {
     ['Batea Meteórica', 3.5e6, 22, 75, 2, 1, { mod: .25 }, 'fortuna'], ['Batea de Diamante', 10e6, 35, 100, 3, 1, { size: .1, mod: .1 }, 'fortuna'],
     ['Batea Boreal', 35e6, 50, 130, 3, 1.25, { mod: .25 }, 'gruta', 10], ['Batea Terremoto', 125e6, 70, 150, 5, 1, { size: .25 }, 'gruta', 15, { 'Esmeralda': 1, 'Diamante': 1, 'Estrellita': 1 }],
     ['Batea de Fuego', 400e6, 150, 180, 10, 1.1, { size: -.1 }, 'volcan', 20], ['Batea Glacial', 10e9, 300, 250, 15, .8, { size: .25 }, 'cumbre', 25],
-    ['Batea Viva', 100e9, 400, 300, 8, 1.1, { mod: .5 }, 'jardin', 35, { 'Prisma Vivo': 1, 'Oro Radiante': 1 }]
+    ['Batea Viva', 100e9, 400, 300, 20, 1.1, { mod: .5 }, 'jardin', 35, { 'Prisma Vivo': 1, 'Oro Radiante': 1 }]
   ].map(([n, p, luck, cap, shk, spd, pas, shop, lv, need]) => ({ n, p, luck, cap, shk, spd, pas, shop, lv: lv || 0, need }));
   const SHOVELS = [
     ['Pala Oxidada', 0, 1, .8, 1, 'pueblo'], ['Pala de Hierro', 3e3, 2, .8, 1, 'pueblo'], ['Pala de Acero', 25e3, 3, .8, 2, 'pueblo'],
@@ -135,7 +135,7 @@ window.RD = (function () {
     { id: 'i1', npc: 'ingeniero', t: 'Arreglar el generador', d: 'Necesito 1 Iridio y 1 Osmio.', need: { 'Iridio': 1, 'Osmio': 1 }, rw: { money: 1e6, xp: 30e3, shards: 200 } },
     { id: 'pi1', npc: 'pirata', t: 'Tesoro del mar', d: 'Traeme 1 Perla Dorada, 20 Coral y 5 Piedra Luna.', need: { 'Perla Dorada': 1, 'Coral': 20, 'Piedra Luna': 5 }, rw: { money: 2e6, xp: 40e3, shards: 300 } },
     { id: 'v1', npc: 'viejo', t: 'Rojo hipnótico', d: 'Toda mi vida busqué una Painita. Traeme una.', need: { 'Painita': 1 }, rw: { money: 25e6, xp: 100e3, shards: 750 } },
-    { id: 'g1', npc: 'guardiana', t: 'La llave del jardín', d: 'Más allá del oeste hay un jardín perdido. Traeme 1 Estrellita, 1 Diamante y 1 Aguamarina y te doy la llave.', need: { 'Estrellita': 1, 'Diamante': 1, 'Aguamarina': 1 }, rw: { money: 5e6, xp: 100e3, shards: 500, key: 'jardin' } },
+    { id: 'g1', npc: 'guardiana', t: 'La llave del jardín', d: 'Del otro lado del mar hay una isla de cerezos con un jardín escondido. Traeme 1 Estrellita, 1 Diamante y 1 Aguamarina y te doy la llave.', need: { 'Estrellita': 1, 'Diamante': 1, 'Aguamarina': 1 }, rw: { money: 5e6, xp: 100e3, shards: 500, key: 'jardin' } },
     { id: 's1', npc: 'sacerdote', t: 'Protección del fuego', d: 'El volcán está inquieto. Traeme 50 Circón, 30 Peridoto y 2 Cinabrio.', need: { 'Circón': 50, 'Peridoto': 30, 'Cinabrio': 2 }, rw: { money: 10e6, xp: 200e3, shards: 1000 } },
     { id: 'e1', npc: 'explorador', t: 'Camino a la cumbre', d: 'Para abrir el paso a la cumbre necesito 300 Hielo Azul, 100 Cuarzo Glacial y 10 Aguamarina.', need: { 'Hielo Azul': 300, 'Cuarzo Glacial': 100, 'Aguamarina': 10 }, rw: { money: 25e6, xp: 500e3, shards: 1500, key: 'cumbre' } },
     // Abuela Rosa (Pueblo Dorado)

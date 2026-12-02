@@ -15,9 +15,25 @@
     for (let i = 0; i < steps; i++) G.tone(880 * Math.pow(1.12, i), .09, 'square', .07); for (let i = 0; i < Math.min(12, n); i++) setTimeout(() => coin(), i * 50); $('mcard').classList.remove('pulse'); void $('mcard').offsetWidth; $('mcard').classList.add('pulse') };
   function coin() { const d = document.createElement('div'); d.className = 'coin'; d.textContent = '🪙'; const r = $('money').getBoundingClientRect(); d.style.left = (innerWidth / 2 + (Math.random() - .5) * 120) + 'px'; d.style.top = (innerHeight / 2) + 'px';
     document.body.appendChild(d); requestAnimationFrame(() => { d.style.left = r.left + 20 + 'px'; d.style.top = r.top + 10 + 'px'; d.style.opacity = .2 }); setTimeout(() => d.remove(), 800) }
-  G.onPan = (items, best) => { if (!best) return; const m = R.byName[best.m], rar = R.RAR[m.r];
-    if (m.r >= 3 || (best.mod && m.r >= 1)) { setTimeout(() => { G.big(`¡${rar.n.toUpperCase()}!`, `${esc(best.m)}${best.mod ? ' ' + best.mod : ''} · ${G.kgf(best.kg)} · $${fmt(G.value(best))}`, rar.c); if (m.r >= 4) { flash(rar.c, .7); W.camShake(.8) } else W.camShake(.35) }, 350) }
-    else if (m.r === 2) floatTxt(`${best.m}!`, rar.c, innerWidth / 2 - 40, innerHeight * .38) };
+  // ===== revelación de hallazgos (animación grande) =====
+  const revQ = []; let revBusy = false;
+  function reveal(it, isNew) { revQ.push([it, isNew]); if (!revBusy) nextReveal() }
+  function nextReveal() { const r = revQ.shift(); if (!r) { revBusy = false; return } revBusy = true; const [it, isNew] = r, m = R.byName[it.m], rar = R.RAR[m.r], md = it.mod ? R.MODS.find(q => q.n === it.mod) : null, el = $('reveal');
+    el.style.setProperty('--rc', rar.c); el.innerHTML = `<div class="rays"></div><div class="rcard"><div class="rtag" style="background:${rar.c}">${rar.n.toUpperCase()}</div>${isNew ? '<div class="rnew">¡NUEVO!</div>' : ''}<canvas id="rgem" width="200" height="200"></canvas>
+      <b class="rname">${esc(it.m)}</b>${md ? `<div class="rmod" style="color:${md.c};border-color:${md.c}">✨ ${md.n} x${md.x}</div>` : ''}<div class="rinfo">${G.kgf(it.kg)} · <span>$${fmt(G.value(it))}</span></div><small>Tocá para seguir</small></div>`;
+    el.className = 'on r' + m.r; drawGem($('rgem'), m, md); for (let i = 0; i < 18 + m.r * 10; i++) confetti(rar.c, md ? md.c : '#fff');
+    const base = 523 + m.r * 60; [0, 4, 7, 12, 16].slice(0, 2 + Math.min(3, m.r)).forEach((s2, i) => G.tone(base * Math.pow(2, s2 / 12), .25, 'triangle', .18, 0, i * .09)); if (m.r >= 4) { W.camShake(1); G.tone(base / 2, 1.2, 'sine', .25, 0, .1) }
+    const close = () => { if (!el.classList.contains('on')) return; el.className = 'out'; setTimeout(() => { el.className = ''; nextReveal() }, 250) }; el.onclick = close; setTimeout(close, 1800 + m.r * 500) }
+  function drawGem(cv, m, md) { const x = cv.getContext('2d'), c = 100; let t0 = performance.now(); const sides = m.r >= 4 ? 8 : m.r >= 2 ? 6 : 5;
+    (function fr() { if (!cv.isConnected) return; const t = (performance.now() - t0) / 1000, s = Math.min(1, t * 3) * (1 + Math.sin(t * 3) * .04); x.clearRect(0, 0, 200, 200); x.save(); x.translate(c, c); x.scale(s, s);
+      x.shadowColor = md ? md.c : m.c; x.shadowBlur = 40; x.rotate(t * .6); x.fillStyle = m.c; x.beginPath(); for (let i = 0; i < sides; i++) { const a = i / sides * 6.283, rr = i % 2 ? 54 : 70; x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) } x.closePath(); x.fill(); x.shadowBlur = 0;
+      x.fillStyle = 'rgba(255,255,255,.5)'; x.beginPath(); x.moveTo(-30, -40); x.lineTo(10, -50); x.lineTo(-10, -10); x.closePath(); x.fill(); x.strokeStyle = 'rgba(0,0,0,.3)'; x.lineWidth = 3; x.stroke();
+      for (let i = 0; i < 4; i++) { const a = t * 2 + i * 1.57, r = 85; x.fillStyle = '#fff'; x.globalAlpha = .5 + .5 * Math.sin(t * 5 + i); x.beginPath(); x.arc(Math.cos(a) * r, Math.sin(a) * r, 3, 0, 7); x.fill() } x.restore(); requestAnimationFrame(fr) })() }
+  function confetti(c1, c2) { const d = document.createElement('i'); d.className = 'conf'; d.style.background = Math.random() < .5 ? c1 : c2; d.style.left = '50%'; d.style.top = '45%'; document.body.appendChild(d);
+    const a = Math.random() * 6.28, v = 120 + Math.random() * 260; requestAnimationFrame(() => { d.style.transform = `translate(${Math.cos(a) * v}px,${Math.sin(a) * v + 120}px) rotate(${Math.random() * 720}deg)`; d.style.opacity = 0 }); setTimeout(() => d.remove(), 1500) }
+  G.onPan = (items, best) => { if (!best) return; const s = S(); const good = items.map(q => q.it).filter(it => R.byName[it.m].r >= 2 || it.mod).sort((a, b) => G.value(b) - G.value(a)).slice(0, 3);
+    good.forEach(it => reveal(it, (s.foundN || {})[it.m] === undefined)); for (const q of items) { s.foundN = s.foundN || {}; s.foundN[q.it.m] = 1 }
+    if (!good.length) { const m = R.byName[best.m]; floatTxt(`${best.m}!`, R.RAR[m.r].c, innerWidth / 2 - 40, innerHeight * .38) } };
   G.unlocksAt = lv => { const z = ORDER.filter(z => R.ZONES[z].lv === lv).map(z => R.ZONES[z].n), g = [...R.PANS, ...R.SHOVELS].filter(x => x.lv === lv).map(x => x.n); const all = [...z, ...g]; return all.length ? '<br>🔓 ' + all.join(', ') : '' };
   // dinero que sube contando
   let shown = null; function moneyTick(dt) { const t = S().money; if (shown === null) shown = t; shown += (t - shown) * Math.min(1, dt * 7); if (Math.abs(t - shown) < 1) shown = t; $('money').textContent = '$' + fmt(shown) }
@@ -50,8 +66,12 @@
     // final del juego
     const nm = Object.keys(s.museum).length; if (nm < R.M.length) { const n = G.npcById('curadora'); return { t: `Completá el museo`, s: `Cada mineral donado te da bonus para siempre`, x: n.x, z: n.z, prog: nm / R.M.length, pl: `${nm} / ${R.M.length}` } }
     return { t: 'Sos una leyenda del río', s: 'Buscá mutaciones en los eventos y encantá con Eterita', x: farm[0], z: farm[1] } }
+  const ISLE_N = { main: 'la Isla Principal', cald: 'la Isla del Volcán', snow: 'la Isla Nevada', sak: 'la Isla Sakura' };
+  function viaBoat(o) { if (!o) return o; const p = W.player(), here = W.islandAt(p.x, p.z), there = W.islandAt(o.x, o.z); if (!here || !there || here === there) return o;
+    let b = null, bd = 1e9; for (const n of W.npcs) if (n.role === 'ferry') { const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < bd && W.islandAt(n.x, n.z) === here) { bd = d; b = n } }
+    return b ? { t: `⛵ Tomá el barco a ${ISLE_N[there]}`, s: o.t + ' · ' + o.s, x: b.x, z: b.z, prog: o.prog, pl: o.pl, col: 0x7ad8ff } : o }
   let obj = null, objT = 0, lastObjT = '';
-  function objTick(dt) { objT -= dt; if (objT <= 0) { objT = .5; obj = objective(); if (obj.t !== lastObjT) { if (lastObjT) { G.tone(784, .1, 'triangle', .12); G.tone(1175, .18, 'triangle', .12, 0, .1); $('obj').classList.remove('new'); void $('obj').offsetWidth; $('obj').classList.add('new') } lastObjT = obj.t }
+  function objTick(dt) { objT -= dt; if (objT <= 0) { objT = .5; obj = viaBoat(objective()); if (obj.t !== lastObjT) { if (lastObjT) { G.tone(784, .1, 'triangle', .12); G.tone(1175, .18, 'triangle', .12, 0, .1); $('obj').classList.remove('new'); void $('obj').offsetWidth; $('obj').classList.add('new') } lastObjT = obj.t }
       $('ot').textContent = obj.t; $('os').textContent = obj.s; $('opw').style.display = obj.prog != null ? 'block' : 'none'; if (obj.prog != null) { $('opb').style.width = Math.max(2, obj.prog * 100) + '%'; $('opl').textContent = obj.pl || Math.round(obj.prog * 100) + '%' } W.setTarget(obj.x, obj.z, obj.col || 0xffd23f) }
     if (!obj) return; const p = W.player(), dx = obj.x - p.x, dz = obj.z - p.z, d = Math.hypot(dx, dz), yaw = W.camYaw(), fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx;
     const ang = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz); $('oarr').style.transform = `rotate(${ang}rad)`; $('odist').textContent = d < 8 ? '¡acá!' : Math.round(d) + ' m'; $('oarr').style.opacity = d < 8 ? .3 : 1 }
@@ -83,12 +103,13 @@
       h += '</div>' }
     G.panel('Equipo', h, 'wide') };
   G.eqPick = k => { eqOpen = eqOpen === k ? '' : k; G.sfx.click(); G.equipo() };
-  G.travel = () => { G.setLast(G.travel); const s = S(); let h = `<p class="mut">Las zonas que ya pisaste te llevan al toque. Las ??? todavía no las descubriste: tocá "Marcar" y te guío.</p><div class="tgrid">`;
+  G.travelOld = () => { const s = S(); let h = `<p class="mut">Las zonas que ya pisaste te llevan al toque. Las ??? todavía no las descubriste: tocá "Marcar" y te guío.</p><div class="tgrid">`;
     h += `<div class="tz open"><div class="ti">🏘</div><b>Pueblo Dorado</b><small>Tiendas, Herrera, Mecánico</small><button onclick="G.tp(0)">Viajar</button></div><div class="tz open"><div class="ti">🏛</div><b>Fortuna</b><small>Museo, Altar, Alquimista</small><button onclick="G.tp(-1)">Viajar</button></div>`;
     for (const z of ORDER) { const Z = R.ZONES[z], v = s.zones[z], why = G.digZoneOK(z), reqs = [`Dureza ${Z.t}`]; if (Z.lv) reqs.push('Nv ' + Z.lv); if (Z.key) reqs.push('🗝');
       h += v ? `<div class="tz open ${why ? 'warn' : ''}"><div class="ti">${ZICON[z]}</div><b>${Z.n}</b><small>${reqs.join(' · ')}${why ? '<br><span class="no">' + why + '</span>' : ''}</small><button onclick="G.tp(${z})">Viajar</button></div>`
         : `<div class="tz lock"><div class="ti">❔</div><b>???</b><small>${reqs.join(' · ')}</small><button class="${manual === z ? '' : 'dis'}" onclick="G.mark(${z})">${manual === z ? 'Marcada' : 'Marcar'}</button></div>` }
     h += '</div>'; G.panel('Viajar', h, 'wide') };
+  G.travel = () => G.map();
   G.mark = z => { manual = manual === z ? null : z; objT = 0; G.sfx.click(); G.travel() };
   G.route = () => { G.setLast(G.route); const s = S(), st = G.stats(); let h = `<div class="say">Así se avanza: cada zona pide una pala más dura, más nivel o una llave. Las zonas de más abajo dan minerales más caros.</div><div class="route">`;
     ORDER.forEach((z, i) => { const Z = R.ZONES[z], r = req(z), v = s.zones[z]; let status, how = '';

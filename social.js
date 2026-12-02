@@ -7,7 +7,7 @@
   // ================= conocimiento del juego =================
   const MIN_N = R.M.map(m => ({ m, k: norm(m.n) })).sort((a, b) => b.k.length - a.k.length);
   const ZONE_AL = { 1: ['arroyo manso', 'arroyo'], 2: ['depositos del arroyo', 'depositos', 'deposito'], 3: ['rio fortuna'], 4: ['playa del ocaso', 'playa', 'ocaso'], 5: ['delta fortuna', 'delta'],
-    6: ['gruta cristal', 'gruta', 'cristal'], 7: ['arenas volcanicas', 'arenas', 'volcanicas', 'volcan'], 8: ['rio helado', 'helado'], 9: ['cumbre helada', 'cumbre', 'montana', 'nieve'], 10: ['horno de magma', 'horno', 'magma', 'lava'], 11: ['jardin perdido', 'jardin'] };
+    6: ['gruta cristal', 'gruta', 'cristal'], 7: ['arenas volcanicas', 'arenas', 'volcanicas', 'volcan'], 8: ['rio helado', 'helado'], 9: ['cumbre helada', 'cumbre', 'montana', 'nieve'], 10: ['horno de magma', 'horno', 'magma', 'lava'], 11: ['jardin sakura', 'jardin perdido', 'jardin', 'sakura', 'cerezos'] };
   const PLACES = [
     { k: ['pueblo dorado', 'pueblo'], n: 'Pueblo Dorado', x: -38, z: 36, d: 'el pueblo donde empezás: Mercader, Tendero, Mecánico, Herrera y Don Tito' },
     { k: ['fortuna'], n: 'Fortuna', x: 42, z: -6, d: 'el pueblo grande: Museo, Altar de Encantar, Alquimista, Vendedor de Esquirlas y otra tienda' },

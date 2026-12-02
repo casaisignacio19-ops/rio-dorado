@@ -90,10 +90,11 @@
   function digZoneOK(z) { const Z = R.ZONES[z], st = stats(); if (Z.t > st.t) return `Tu pala no es tan dura: necesitás Dureza ${Z.t}`; if (S.lv < Z.lv) return `Necesitás nivel ${Z.lv}`; if (Z.key && !S.keys[Z.key]) return Z.key === 'cumbre' ? 'El paso está cerrado: hablá con la Exploradora' : 'Necesitás la llave del jardín'; return '' }
   function digCheck() { const z = W.zoneAt(W.player().x, W.player().z).dig, st = stats(); if (!z) return 0; const err = digZoneOK(z); if (err) { sfx.err(); toast(err, '#ff5a5a'); return 0 }
     if (fill >= st.cap) { toast('La batea está llena: andá al agua a sacudirla', '#7ad8ff'); return 0 } if (panItems) { toast('Terminá de sacudir la batea primero', '#7ad8ff'); return 0 } return z }
-  const qualOf = v => v >= .8 && v <= .92 ? 1.5 : (v >= .6 && v <= 1.0) ? 1 : .3;
+  let greenA = .8; const qualOf = v => v >= greenA && v <= greenA + .12 ? 1.5 : (v >= greenA - .17 && v <= greenA + .27) ? 1 : .3;
+  function newGreen() { greenA = .42 + Math.random() * .44; const g = greenA * 100, w = 12; $('dm').style.background = `linear-gradient(90deg,rgba(120,40,30,.85) 0 ${g - 17}%,rgba(200,160,40,.9) ${g - 17}% ${g}%,#3ad07a ${g}% ${g + w}%,rgba(200,160,40,.9) ${g + w}% ${Math.min(100, g + w + 15)}%,rgba(120,40,30,.85) ${Math.min(100, g + w + 15)}%)` }
   function strike(q) {
     const z = digCheck(), st = stats(); if (!z) return; streak = q === 1.5 ? streak + 1 : 0; S.stats.bestStreak = Math.max(S.stats.bestStreak || 0, streak); if (streak >= 2) tone(660 + Math.min(streak, 12) * 70, .12, 'triangle', .14);
-    fill = Math.min(st.cap, fill + st.digStr * q * (1 + Math.min(streak, 10) * .1)); panZone = z; sfx.dig(q); const p = W.player(); W.player().act = 'dig'; W.player().actT = 0;
+    newGreen(); fill = Math.min(st.cap, fill + st.digStr * q * (1 + Math.min(streak, 10) * .1)); panZone = z; sfx.dig(q); const p = W.player(); W.player().act = 'dig'; W.player().actT = 0;
     const dc = R.ZONES[z].lava ? 0x3a2a24 : [8, 9].includes(z) ? 0xdfe8ef : 0x8a6a4a; W.burst(p.x + Math.sin(p.face) * 1.2, p.y + .3, p.z + Math.cos(p.face) * 1.2, dc, 14, 4, 6); W.burst(p.x + Math.sin(p.face) * 1.2, p.y + .2, p.z + Math.cos(p.face) * 1.2, 0xc8b89a, 6, 1.5, 1.5);
     $('dq').textContent = q === 1.5 ? (streak >= 2 ? `¡PERFECTO x${streak}! +${Math.min(streak, 10) * 10}%` : '¡PERFECTO!') : q === 1 ? 'Bien' : 'Flojo'; $('dq').className = ''; void $('dq').offsetWidth; $('dq').className = 'q' + (q * 10 | 0) + ' pop'; setTimeout(() => $('dq').textContent = '', 500);
     if (fill >= st.cap) toast('¡Batea llena! Metete al agua y sacudí', '#7ad8ff');
@@ -104,7 +105,7 @@
   function shakeTurns(turns) {
     const pp = W.player(), z = shakeZone(); if (!z || fill <= 0 || turns <= 0) return; if (z !== 99) { const err = digZoneOK(z); if (err) { if (shakeErrT <= 0) { sfx.err(); toast(err, '#ff5a5a'); shakeErrT = 2 } return } }
     const st = stats(); pp.act = 'shake'; panKick = Math.min(1, panKick + turns * 3); if (!panItems) { panItems = rollPan(z); panZoneR = z }
-    shakeP += turns * 1.6 * Math.max(S.lv < 15 ? .2 : S.lv < 30 ? .13 : .09, st.shk * 3 / Math.max(1, fill));
+    shakeP += turns * (.12 + st.shk * .6) / (1 + fill / 60);
     spinSnd += turns; if (spinSnd > .25) { spinSnd = 0; noiseHit(.12, .14 + Math.min(.2, turns * 3), 1800 + Math.random() * 1200); W.shakeKick() }
     splashT += turns; if (splashT > .5) { splashT = 0; const wx = pp.x + Math.sin(pp.face) * .9, wz = pp.z + Math.cos(pp.face) * .9; W.ripple(wx, W.waterAt(wx, wz), wz, 0xcff4ff); W.burst(wx, pp.y + 1.2, wz, 0x9ad8ff, 6, 2.5, 3) }
     if (shakeP >= .999) finishPan(panZoneR);
@@ -204,12 +205,13 @@
     const a = npcById('altar'); W.burst(a.x, a.y + 2.4, a.z, 0xc070ff, 40, 6, 7); save(); reopen() };
   // ---------- pociones, esquirlas, tótems ----------
   function potionPanel() { lastOpen = potionPanel; const po = S.pot;
-    panel('Alquimista', `<p class="say">"Burbujeantes y recién hechas. Duran unos minutos."</p><div class="grid">${R.POTIONS.map(p => { const on = po[p.id] && po[p.id] > now();
+    panel('Alquimista', `<p class="say">"Burbujeantes y recién hechas. Duran unos minutos."</p><div class="grid"><div class="card ${S.sellSpell ? 'eq' : ''}"><b>🪄 Hechizo de Venta</b><small>Para siempre: vendé desde cualquier lugar, cada 3 minutos</small>${S.sellSpell ? '<button disabled>Ya lo sabés</button>' : '<button onclick="G.learnSell()">$1.50M</button>'}</div>${R.POTIONS.map(p => { const on = po[p.id] && po[p.id] > now();
       return `<div class="card ${on ? 'eq' : ''}"><b>${p.n}</b><small>${Object.keys(p.fx).map(k => ({ luckP: 'Suerte', capP: 'Capacidad', strP: 'Fuerza de cavar', sellP: 'Venta' }[k]) + ' +' + p.fx[k] * 100 + '%').join(', ')} · ${p.min} min</small>${on ? `<small>Activa: ${Math.ceil((po[p.id] - now()) / 1000)} s</small>` : ''}<button onclick="G.potion('${p.id}')">${p.cur === 'f' ? '💎 ' + p.cost : '$' + fmt(p.cost)}</button></div>` }).join('')}</div>`, 'wide') }
   G.potion = id => { const p = R.POTIONS.find(x => x.id === id); if (p.cur === 'f' ? S.shards < p.cost : S.money < p.cost) { sfx.err(); return toast('No te alcanza', '#ff5a5a') }
     if (p.cur === 'f') S.shards -= p.cost; else S.money -= p.cost; S.pot[id] = Math.max(now(), S.pot[id] || 0) + p.min * MIN; sfx.find(2); toast(`Tomaste ${p.n}`, '#c070ff'); save(); reopen() };
   function shardPanel() { lastOpen = shardPanel;
     panel('Vendedor de Esquirlas', `<p class="say">"Esquirlas de meteorito 💎. Las conseguís con misiones, minerales épicos o más, y en la lluvia de meteoritos."</p><div class="grid">${R.TOTEMS.map(t => `<div class="card"><b>${t.n}</b><small>${t.fx === 'luck' ? 'Suerte' : 'Fuerza de cavar'} x2 en un área, 10 minutos. Tenés ${S.totems[t.id]}</small><button onclick="G.buyTotem('${t.id}')">💎 ${t.cost}</button>${S.totems[t.id] ? `<button onclick="G.useTotem('${t.id}')">Plantar acá</button>` : ''}</div>`).join('')}
+      <div class="card"><b>🪄 Pergamino de Venta</b><small>Vendé todo desde donde estés, una vez. Tenés ${S.sellScrolls || 0}</small><button onclick="G.buyScroll()">💎 30</button></div>
       <div class="card"><b>Bolsa de plata</b><small>Cambiá 100 💎 por plata según tu nivel</small><button onclick="G.shardCash()">💎 100</button></div></div>`, 'wide') }
   G.buyTotem = id => { const t = R.TOTEMS.find(x => x.id === id); if (S.shards < t.cost) { sfx.err(); return toast('Te faltan esquirlas', '#ff5a5a') } S.shards -= t.cost; S.totems[id]++; sfx.coin(); save(); reopen() };
   G.useTotem = id => { if (!S.totems[id]) return; S.totems[id]--; const p = W.player(); W.placeTotem(R.TOTEMS.find(x => x.id === id).fx, p.x + Math.sin(p.face) * 2, p.z + Math.cos(p.face) * 2, now() + 10 * MIN); sfx.lvl(); toast('Tótem plantado: x2 en el círculo durante 10 min', '#3aff7a'); save(); G.close() };
@@ -233,11 +235,35 @@
     if (!q.special && !q.goal) take(q.need); S.quests[id] = 1; const rw = q.rw; S.money += rw.money; S.shards += rw.shards; if (rw.sell) S.sellB += rw.sell; if (rw.key) S.keys[rw.key] = 1; addXP(rw.xp);
     sfx.lvl(); toast(`✅ ${q.t}: +$${fmt(rw.money)}${rw.key ? ' · ¡llave nueva!' : ''}`, '#5fd16a'); save(); reopen() };
   // ---------- barquero ----------
-  const FERRY = [['main', 'Isla Principal', '🏝', 0, 'Pueblo Dorado, Fortuna, la playa y la Cueva de Cristal'], ['cald', 'Isla del Volcán', '🌋', 4, 'Arenas Volcánicas y el Horno de Magma'], ['snow', 'Isla Nevada', '🏔', 5, 'Río Helado y Cumbre Helada']];
-  function ferryPanel() { lastOpen = ferryPanel; const t = stats().t;
-    panel('Barquero', `<p class="say">"¡Subí que zarpamos! Te llevo a cualquier isla. Pero ojo: allá la tierra es dura, sin buena pala no vas a sacar nada."</p><div class="tgrid">${FERRY.map(([k, n, ic, need, d]) => `<div class="tz ${t >= need ? 'open' : 'lock'}"><div class="ti">${ic}</div><b>${n}</b><small>${d}${need ? `<br>Pala de dureza ${need}` : ''}</small><button ${t >= need ? '' : 'class="dis"'} onclick="G.sail('${k}',${need})">Zarpar</button></div>`).join('')}</div>`, 'wide') }
-  G.sail = (k, need) => { if (stats().t < need) { sfx.err(); return toast(`Necesitás una pala de dureza ${need} para trabajar allá`, '#ff5a5a') } const d = W.DOCKS[k], p = W.player(); G.close();
-    const f = $('flash'); f.style.transition = 'none'; f.style.background = '#000'; f.style.opacity = 1; tone(220, .6, 'sine', .15); setTimeout(() => { W.teleport(d[0] - Math.sign(d[0] - (k === 'main' ? 0 : k === 'cald' ? 330 * W.K : -20 * W.K)) * 6, d[1] - Math.sign(d[1] - (k === 'main' ? 0 : k === 'cald' ? 30 * W.K : -330 * W.K)) * 6); f.style.transition = 'opacity 1.2s'; f.style.opacity = 0; toast('⛵ ¡Llegaste!', '#7ad8ff') }, 700) };
+  const FERRY = [['main', 'Isla Principal', '🏝', 'Pueblo Dorado, Fortuna, la playa y la Cueva de Cristal', {}], ['cald', 'Isla del Volcán', '🌋', 'Arenas Volcánicas y el Horno de Magma', { t: 4, lv: 10 }],
+    ['snow', 'Isla Nevada', '🏔', 'Río Helado y Cumbre Helada', { t: 5, lv: 20 }], ['sak', 'Isla Sakura', '🌸', 'El Jardín Sakura y sus cerezos', { t: 6, lv: 35, key: 'jardin' }]];
+  function ferryNeeds(r) { const st = stats(), out = []; if (r.t) out.push([st.t >= r.t, `Pala de dureza ${r.t}`]); if (r.lv) out.push([S.lv >= r.lv, `Nivel ${r.lv}`]); if (r.key) out.push([!!S.keys[r.key], 'Llave del jardín (Guardiana de la Cueva)']); return out }
+  function ferryPanel() { lastOpen = ferryPanel; const here = W.islandAt(W.player().x, W.player().z);
+    panel('Barquero', `<p class="say">"Te llevo a cualquier isla, pero solo si estás preparado. Allá la tierra es más dura y los minerales más caros."</p><div class="tgrid">${FERRY.filter(f => f[0] !== here).map(([k, n, ic, d, r]) => { const nd = ferryNeeds(r), ok = nd.every(x => x[0]);
+      return `<div class="tz ${ok ? 'open' : 'lock'}"><div class="ti">${ic}</div><b>${n}</b><small>${d}</small><small class="need">${nd.map(([o, t]) => `<span class="${o ? 'ok' : 'no'}">${o ? '✔' : '✖'} ${t}</span>`).join('')}</small><button ${ok ? '' : 'class="dis"'} onclick="G.sail('${k}')">Zarpar</button></div>` }).join('')}</div>`, 'wide') }
+  G.sail = k => { const f0 = FERRY.find(f => f[0] === k), nd = ferryNeeds(f0[4]); if (!nd.every(x => x[0])) { sfx.err(); return toast('Te falta: ' + nd.filter(x => !x[0]).map(x => x[1]).join(', '), '#ff5a5a') }
+    S.isles = S.isles || {}; const first = !S.isles[k]; S.isles[k] = 1; const d = W.DOCKS[k]; G.close(); fadeTo(() => { const c = { main: [0, 0], cald: [330, 30], snow: [-20, -330], sak: [-250, 225] }[k]; const vx = c[0] * W.K - d[0], vz = c[1] * W.K - d[1], L = Math.hypot(vx, vz); W.teleport(d[0] + vx / L * 9, d[1] + vz / L * 9);
+      if (first && k !== 'main') G.big && G.big(`${f0[2]} ${f0[1].toUpperCase()}`, '¡Isla nueva desbloqueada!', '#7ad8ff'); else toast('⛵ ¡Llegaste!', '#7ad8ff'); save() }) };
+  function fadeTo(fn) { const f = $('flash'); f.style.transition = 'none'; f.style.background = '#000'; f.style.opacity = 1; tone(220, .6, 'sine', .15); setTimeout(() => { fn(); f.style.transition = 'opacity 1.2s'; f.style.opacity = 0 }, 650) }
+  // ---------- waypoints ----------
+  const islandOK = k => k === 'main' || (S.isles && S.isles[k]);
+  function wayPanel() { lastOpen = wayPanel; S.ways = S.ways || {}; const here = W.nearWay(W.player().x, W.player().z, 6), IN = { main: '🏝 Isla Principal', cald: '🌋 Isla del Volcán', snow: '🏔 Isla Nevada', sak: '🌸 Isla Sakura' };
+    let h = `<p class="mut">Tocaste la piedra de viaje. Podés ir a cualquier piedra que ya hayas activado (las que no, aparecen como ???). Para ir a otra isla primero tenés que llegar en barco.</p>`;
+    for (const k of ['main', 'cald', 'snow', 'sak']) { const L = W.waypoints.filter(w => w.isl === k); h += `<h4>${IN[k]}${islandOK(k) ? '' : ' 🔒'}</h4><div class="tgrid">` + L.map(w => { const on = S.ways[w.id] && islandOK(k), cur = here && here.id === w.id;
+      return on ? `<div class="tz open"><div class="ti">⚑</div><b>${w.n}</b>${cur ? '<small>Estás acá</small>' : `<button onclick="G.wayGo('${w.id}')">Viajar</button>`}</div>` : `<div class="tz lock"><div class="ti">❔</div><b>???</b><small>${islandOK(k) ? 'Encontrá esta piedra caminando' : 'Llegá en barco primero'}</small></div>` }).join('') + '</div>' }
+    panel('Piedra de viaje', h, 'wide') }
+  G.wayGo = id => { const w = W.waypoints.find(q => q.id === id); if (!w) return; G.close(); fadeTo(() => { W.teleport(w.x + 2.5, w.z + 2.5); toast(`⚑ ${w.n}`, '#7ad8ff') }) };
+  G.wayPanel = wayPanel;
+  // ---------- hechizo de venta ----------
+  G.castSell = () => { S.sellScrolls = S.sellScrolls || 0; const cd = (S.sellCD || 0) - now();
+    if (!S.sellSpell && !S.sellScrolls) return toast('Comprá Pergaminos de Venta (Esquirlas) o aprendé el hechizo (Alquimista)', '#ff9a5a');
+    if (S.sellSpell && cd > 0 && !S.sellScrolls) return toast(`El hechizo se recarga en ${Math.ceil(cd / 1000)} s`, '#ff9a5a');
+    const list = S.inv.filter(i => !i.lock); if (!list.length) return toast('No tenés nada para vender (lo bloqueado 🔒 no se vende)', '#ff9a5a');
+    if (S.sellSpell && cd <= 0) S.sellCD = now() + 3 * MIN; else S.sellScrolls--;
+    const p = W.player(); W.burst(p.x, p.y + 1.5, p.z, 0xc070ff, 40, 7, 9); W.burst(p.x, p.y + 1.5, p.z, 0xffd23f, 30, 6, 8); tone(523, .15, 'triangle', .2); tone(784, .2, 'triangle', .2, 0, .12); tone(1047, .3, 'triangle', .2, 0, .24);
+    G.big && G.big('🪄 ¡VENTA MÁGICA!', `${list.length} minerales vendidos sin moverte`, '#c070ff'); doSell(list) };
+  G.buyScroll = () => { if (S.shards < 30) { sfx.err(); return toast('Te faltan esquirlas', '#ff5a5a') } S.shards -= 30; S.sellScrolls = (S.sellScrolls || 0) + 1; sfx.coin(); toast('🪄 +1 Pergamino de Venta'); save(); reopen() };
+  G.learnSell = () => { if (S.sellSpell) return; if (S.money < 1.5e6) { sfx.err(); return toast('Te falta plata', '#ff5a5a') } S.money -= 1.5e6; S.sellSpell = 1; sfx.lvl(); G.big && G.big('🪄 HECHIZO APRENDIDO', 'Vendé desde cualquier lugar cada 3 minutos', '#c070ff'); save(); reopen() };
   // ---------- tasador ----------
   function appraisePanel() { lastOpen = appraisePanel; const items = S.inv.slice().sort((a, b) => value(b) - value(a)).slice(0, 40);
     panel('Tasador', `<p class="say">"Puedo volver a tasar tus piedras. El peso puede subir o bajar. El modificador: a veces sale uno mejor, a veces se pierde. Las mutaciones de evento no las toco."</p>
@@ -283,9 +309,9 @@
   G.qlog = () => { lastOpen = G.qlog; const act = R.QUESTS.filter(q => !S.quests[q.id] && (!q.req || S.quests[q.req]));
     panel('Misiones', (act.map(q => `<div class="card wide"><b>${esc(q.t)}</b><small>De: ${npcById(q.npc).n}</small><small>${esc(q.d)}</small>${q.special ? '' : q.goal ? `<small class="need">${goalTxt(q)}</small>` : `<small class="need">${needTxt(q.need)}</small>`}</div>`).join('') || '<p class="mut">¡Completaste todas!</p>') + `<p class="mut">Completadas: ${Object.keys(S.quests).length}/${R.QUESTS.length}</p>`) };
   G.evInfo = () => { const e = G._ev; if (e) toast(`<b>${e.n}</b><br><small>${e.d}</small>`, e.col) };
-  G.map = () => { lastOpen = G.map; let h = `<p class="mut">Tocá una zona que ya visitaste para viajar.</p><div class="mapw"><canvas id="bigmap" width="300" height="300"></canvas></div><div class="grid">`;
-    for (let z = 1; z <= 11; z++) { const Z = R.ZONES[z], v = S.zones[z], why = digZoneOK(z); h += `<div class="card ${v ? '' : 'lockd'}"><b>${v ? Z.n : '???'}</b><small>Dureza ${Z.t}${Z.lv ? ' · Nivel ' + Z.lv : ''}${Z.key ? ' · 🗝' : ''}</small>${why ? `<small class="no">${why}</small>` : ''}<button ${v ? '' : 'class="dis"'} onclick="G.tp(${z})">Viajar</button></div>` }
-    h += `<div class="card"><b>Pueblo Dorado</b><button onclick="G.tp(0)">Viajar</button></div><div class="card"><b>Fortuna</b><button onclick="G.tp(-1)">Viajar</button></div></div>`; panel('Mapa', h, 'wide'); drawMap($('bigmap'), true) };
+  G.map = () => { lastOpen = G.map; let h = `<p class="mut">Para viajar usá las piedras de viaje ⚑ o el Barquero ⛵.</p><div class="mapw"><canvas id="bigmap" width="300" height="300"></canvas></div><div class="grid">`;
+    for (let z = 1; z <= 11; z++) { const Z = R.ZONES[z], v = S.zones[z], why = digZoneOK(z); h += `<div class="card ${v ? '' : 'lockd'}"><b>${v ? Z.n : '???'}</b><small>Dureza ${Z.t}${Z.lv ? ' · Nivel ' + Z.lv : ''}${Z.key ? ' · 🗝' : ''}</small>${why ? `<small class="no">${why}</small>` : ''}</div>` }
+    h += `</div>`; panel('Mapa', h, 'wide'); drawMap($('bigmap'), true) };
   G.tp = z => { if (z > 0 && !S.zones[z]) { sfx.err(); return toast('Primero tenés que llegar caminando', '#ff5a5a') } const p = z === 0 ? [-36 * W.K, 36 * W.K] : z === -1 ? [42 * W.K, -6 * W.K] : W.ZPOS[z].dig;
     W.teleport(p[0] + 1, p[1] + 1); G.close(); sfx.lvl() };
   G.opts = () => { lastOpen = G.opts; panel('Ajustes', `<div class="grid"><div class="card"><b>Gráficos y batería</b><small>Ahora: ${{ ahorro: '🔋 Ahorro (30 fps, casi no calienta)', normal: 'Normal (45 fps)', alta: 'Alta (60 fps, sombras, gasta más)' }[S.set.q]}</small><button onclick="G.setQ()">Cambiar (recarga)</button></div>
@@ -311,7 +337,7 @@
     for (const n of W.npcs) if (n.role === 'quest' && questsOf(n.id).length) { const [px, py] = P(n.x, n.z); x.fillStyle = '#ffcc00'; x.fillRect(px - 1.5, py - 4, 3, 5) }
     const ev = eventNow(); if (ev && ev.k === 'void') { const [px, py] = P(W.VOID.x, W.VOID.z); x.fillStyle = '#a05aff'; x.beginPath(); x.arc(px, py, 4, 0, 7); x.fill() }
     const p = W.player(), [px, py] = P(p.x, p.z); x.save(); x.translate(px, py); x.rotate(-p.face + Math.PI); x.fillStyle = '#ff3a3a'; x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(0, -6); x.lineTo(4.5, 5); x.lineTo(-4.5, 5); x.closePath(); x.fill(); x.stroke(); x.restore();
-    if (big) cv.onclick = e => { const r = cv.getBoundingClientRect(), mx = (e.clientX - r.left) / r.width * w, my = (e.clientY - r.top) / r.height * w; let best = 0, bd = 18; for (let z = 1; z <= 11; z++) { const [a, b] = P(...W.ZPOS[z].dig), d = Math.hypot(a - mx, b - my); if (d < bd) { bd = d; best = z } } if (best) G.tp(best) } }
+    if (false) cv.onclick = e => { const r = cv.getBoundingClientRect(), mx = (e.clientX - r.left) / r.width * w, my = (e.clientY - r.top) / r.height * w; let best = 0, bd = 18; for (let z = 1; z <= 11; z++) { const [a, b] = P(...W.ZPOS[z].dig), d = Math.hypot(a - mx, b - my); if (d < bd) { bd = d; best = z } } if (best) G.tp(best) } }
   // ---------- batea vista desde arriba ----------
   let panShowItems = null; const DIRT = [['#8a6a44', '#6f5434', '#a3825a'], ['#3a2e2a', '#2a2220', '#4a3a34'], ['#cfdde6', '#b8cad6', '#e6f0f6']];
   function gemPath(x, c, sides, r, rot) { x.beginPath(); for (let i = 0; i < sides; i++) { const a = rot + i / sides * 6.283, rr = r * (i % 2 ? .78 : 1); x.lineTo(c[0] + Math.cos(a) * rr, c[1] + Math.sin(a) * rr) } x.closePath() }
@@ -369,19 +395,20 @@
     if (!zoneHere && !inVoid) $('zn').textContent = W.hyp(p.x + 38 * W.K, p.z - 36 * W.K) < 30 * W.K ? 'Pueblo Dorado' : W.hyp(p.x - 42 * W.K, p.z + 6 * W.K) < 28 * W.K ? 'Fortuna' : ''; if (inVoid) $('zn').textContent = 'Grieta del Vacío';
     // acción contextual
     let act = '', sub = '';
-    if (n) { act = 'talk'; sub = n.n } else if ((z.pan || inVoid) && fill > 0) { act = 'shake'; sub = S.set.auto ? 'Sacudiendo solo…' : 'Girá la rueda con el dedo ↻' } else if (z.dig) { act = 'dig'; sub = fill >= st.cap ? 'Batea llena: andá al agua' : S.set.auto ? 'Cavando solo…' : 'Mantené apretado y soltá en el verde' } else if (z.pan && fill <= 0) { sub = 'Primero cavá en la orilla' }
-    const ab = $('act'); ab.dataset.a = act; ab.className = act ? 'on ' + act : ''; $('actl').textContent = act === 'talk' ? 'Hablar' : act === 'shake' ? '🌀 Girá' : act === 'dig' ? 'Cavar' : ''; $('hint').textContent = sub;
+    const wp = !n && W.nearWay(p.x, p.z, 3.2); if (wp) { S.ways = S.ways || {}; if (!S.ways[wp.id]) { S.ways[wp.id] = 1; W.setWay(wp.id, true); sfx.lvl(); G.big ? G.big('⚑ PIEDRA DE VIAJE', `${wp.n}: ya podés viajar acá desde cualquier piedra`, '#6af0ff') : toast('⚑ ' + wp.n); save() } }
+    if (n) { act = 'talk'; sub = n.n } else if (wp) { act = 'way'; sub = 'Piedra de viaje' } else if ((z.pan || inVoid) && fill > 0) { act = 'shake'; sub = S.set.auto ? 'Sacudiendo solo…' : 'Girá la rueda con el dedo ↻' } else if (z.dig) { act = 'dig'; sub = fill >= st.cap ? 'Batea llena: andá al agua' : S.set.auto ? 'Cavando solo…' : 'Mantené apretado y soltá en el verde' } else if (z.pan && fill <= 0) { sub = 'Primero cavá en la orilla' }
+    const ab = $('act'); ab.dataset.a = act; ab.className = act ? 'on ' + act : ''; $('actl').textContent = act === 'way' ? '⚑ Viajar' : act === 'talk' ? 'Hablar' : act === 'shake' ? '🌀 Girá' : act === 'dig' ? 'Cavar' : ''; $('hint').textContent = sub;
     // medidor de cavar
     const dm = $('dm'); shakeErrT -= dt;
     if (act === 'dig' && fill < st.cap && !panItems) { const auto = S.set.auto; if (auto && !digHold) { digHold = 'auto'; digV = 0 } if (!digHold) digV = 0;
-      if (digHold) { digV += dt * 1.15 * st.digSpd; if (digHold === 'auto' && digV >= .7) { digHold = false; strike(1); digV = 0 } else if (digV > 1.06) { digHold = false; strike(.3); digV = 0 } }
+      if (digHold) { digV += dt * 1.15 * st.digSpd; if (digHold === 'auto' && digV >= greenA - .1) { digHold = false; strike(1); digV = 0 } else if (digV > 1.02) { digHold = false; strike(.3); digV = 0 } }
       dm.style.display = 'block'; $('dfill').style.width = Math.min(100, digV * 100) + '%'; $('dp').style.left = Math.min(100, digV * 100) + '%' } else { dm.style.display = 'none'; if (digHold === 'auto') digHold = false }
     // sacudir: girando el dedo, auto o tecla
     spinActive = act === 'shake'; if (act === 'shake') { if (S.set.auto) shakeTurns(dt * 1.1 * st.shkSpd); if (holding) shakeTurns(dt * 1.2 * st.shkSpd) }
     spinRate *= Math.pow(.02, dt); if (act !== 'shake' && act !== 'dig' && p.act) p.act = null; if (act === 'shake' && p.act === 'shake' && spinRate < .2 && !S.set.auto && !holding) p.act = null; if (p.act === 'dig' && p.actT > 3) p.act = null;
     // pasos
     stepT -= dt; if (W.moving() && !openP && stepT <= 0) { stepT = .34; const inW = W.waterAt(p.x, p.z) > W.H(p.x, p.z) + .2; noiseHit(.05, inW ? .08 : .05, inW ? 2200 : 700) }
-    $('autoBtn').className = S.set.auto ? 'on' : '';
+    $('autoBtn').className = S.set.auto ? 'on' : ''; const sb = $('spellBtn'); if (S.sellSpell || S.sellScrolls) { sb.style.display = 'flex'; const cd = (S.sellCD || 0) - now(); $('spellN').textContent = S.sellSpell && cd > 0 && !S.sellScrolls ? Math.ceil(cd / 1000) + 's' : S.sellScrolls ? 'x' + S.sellScrolls : 'Vender' } else sb.style.display = 'none';
     $('pf').style.width = Math.min(100, fill / st.cap * 100) + '%'; $('pfl').textContent = `Batea ${Math.floor(fill)}/${st.cap}`; $('sp').style.width = (shakeP * 100) + '%'; $('spw').style.display = fill > 0 ? 'block' : 'none';
     drawPan(dt);
     hudT -= dt; if (hudT > 0) return; hudT = .2;
@@ -396,7 +423,7 @@
   }
   // ---------- entrada ----------
   function press(down, key) { const a = $('act').dataset.a;
-    if (down) { unlockAudio(); if (a === 'dig') { if (digCheck() && !S.set.auto) { digHold = true; digV = 0 } } else if (a === 'talk') { const p = W.player(), n = W.nearNPC(p.x, p.z); n && talk(n) } else if (a === 'shake') { if (key) holding = true; else toast('🌀 Girá la rueda con el dedo', '#7ad8ff') } }
+    if (down) { unlockAudio(); if (a === 'dig') { if (digCheck() && !S.set.auto) { digHold = true; digV = 0 } } else if (a === 'talk') { const p = W.player(), n = W.nearNPC(p.x, p.z); n && talk(n) } else if (a === 'way') wayPanel(); else if (a === 'shake') { if (key) holding = true; else toast('🌀 Girá la rueda con el dedo', '#7ad8ff') } }
     else { holding = false; if (digHold === true) { const q = qualOf(digV); digHold = false; strike(q); digV = 0 } } }
   G.toggleAuto = () => { S.set.auto = !S.set.auto; save(); sfx.click(); toast(S.set.auto ? '🤖 AUTO prendido: cava y sacude solo (sin PERFECTO)' : 'AUTO apagado', '#7ad8ff') };
   // giro del dedo sobre la batea
@@ -410,11 +437,11 @@
   function start() {
     if (!S.set.qv) { S.set.qv = 1; S.set.q = 'ahorro' } if (!['ahorro', 'normal', 'alta'].includes(S.set.q)) S.set.q = 'ahorro';
     W.sens = S.set.sens; W.build($('world'), S.set.q); W.onThunder = () => { if (!AC || !S.set.snd) return; noiseHit(1.6, .5, 220); noiseHit(.9, .3, 600) }; updGear(); W.bindTouch($('touch'), $('joy'), $('knob'));
-    if (S.pos && S.mapv === 3) W.teleport(S.pos[0], S.pos[1]); S.mapv = 3;
+    if (S.pos && S.mapv === 4) W.teleport(S.pos[0], S.pos[1]); S.mapv = 4; S.ways = S.ways || {}; for (const id in S.ways) W.setWay(id, true);
     const ab = $('act'); ab.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); press(true) }); ab.addEventListener('pointerup', () => press(false)); ab.addEventListener('pointercancel', () => press(false)); ab.addEventListener('pointerleave', () => press(false));
     $('jump').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); W.input.jump = true });
     addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; if ((e.key === 'e' || e.key === 'E') && !e.repeat) press(true, true); if (e.key === 'Escape') G.close(); if (e.key === 'Tab') { e.preventDefault(); G.menu() } });
-    addEventListener('keyup', e => { if (e.key === 'e' || e.key === 'E') press(false, true) }); bindSpin(); $('autoBtn').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); G.toggleAuto() });
+    addEventListener('keyup', e => { if (e.key === 'e' || e.key === 'E') press(false, true) }); bindSpin(); newGreen(); $('autoBtn').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); G.toggleAuto() });
     document.addEventListener('visibilitychange', () => document.hidden && save()); addEventListener('pagehide', save);
     // canaleta offline + diario
     sluiceTick(); const off = now() - (S.last || now()); if (S.sluice >= 0 && off > 2 * MIN && S.sl.n) setTimeout(() => toast(`Tu canaleta juntó ${S.sl.n} minerales mientras no estabas. Pasá por el Mecánico.`, '#7ad8ff'), 1500);
