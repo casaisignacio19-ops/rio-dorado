@@ -16,6 +16,7 @@
     { k: ['herrera', 'herrero', 'forja', 'forjar', 'craftear', 'crafteo', 'joya', 'anillo', 'collar', 'amuleto'], id: 'herrero', d: 'forja anillos, collares y amuletos con minerales; si son más pesados sale con más estrellas' },
     { k: ['alquimista', 'pocion', 'pociones'], id: 'alquimista', d: 'vende pociones de suerte, capacidad, fuerza y venta que duran unos minutos' },
     { k: ['esquirla', 'esquirlas', 'totem', 'totems'], id: 'esquirlas', d: 'cambia esquirlas 💎 por tótems que duplican suerte o fuerza en un área' },
+    { k: ['tasador', 'tasar', 'tasacion'], id: 'tasador', d: 'vuelve a tasar tus minerales: les cambia el peso o el modificador, a veces para mejor y a veces para peor' },
     { k: ['mecanico', 'canaleta', 'canaletas', 'sluice'], id: 'mecanico', d: 'vende canaletas que juntan minerales solas, aunque cierres el juego' },
     { k: ['tendero', 'tienda', 'batea', 'bateas', 'pala', 'palas', 'bolsa', 'mochila'], id: 'tendero', d: 'la tienda del pueblo: bateas, palas y bolsas. Hay más tiendas en Fortuna, la Gruta, el Volcán, la Cumbre y el Jardín' },
     { k: ['mercader', 'vender', 'vendo'], id: 'mercader', d: 'te compra los minerales. Hay mercaderes en cada zona grande' },
@@ -31,7 +32,7 @@
   function zoneInfo(z) { const Z = R.ZONES[z], p = W.ZPOS[z].dig, req = [`dureza ${Z.t}`]; if (Z.lv) req.push(`nivel ${Z.lv}`); if (Z.key) req.push(Z.key === 'cumbre' ? 'que la Exploradora te abra el paso' : 'la llave que da la Guardiana de la Gruta');
     const why = G.digZoneOK(z); const best = R.M.filter(m => m.z.includes(z)).sort((a, b) => b.r - a.r).slice(0, 3).map(m => m.n);
     return `${Z.n} queda ${dirTo(p[0], p[1])}. Pide ${list(req)}${why ? ` (a vos todavía te falta: ${why.toLowerCase()})` : ' y vos ya podés'}. Lo más raro que sale ahí: ${list(best)}` }
-  function placeOf(pl) { if (pl.id) { const n = G.npcById(pl.id); return n ? { n: n.n, x: n.x, z: n.z } : null } return pl }
+  function placeOf(pl) { if (pl.id) { const n = G.npcById(pl.id); return n ? { n: n.n, x: n.x, z: n.z } : null } return { n: pl.n, x: pl.x * W.K, z: pl.z * W.K } }
   function nextBuy() { const s = S(), out = [];
     const np = R.PANS.findIndex((p, i) => i > s.pan && !s.owned.pan.includes(i)), ns = R.SHOVELS.findIndex((p, i) => i > s.shovel && !s.owned.shovel.includes(i));
     const shopName = k => ({ pueblo: 'la tienda del Pueblo Dorado', fortuna: 'la tienda de Fortuna', gruta: 'la tienda de la Gruta', volcan: 'la Forja del Volcán', cumbre: 'el Refugio de la Cumbre', jardin: 'la tienda del Jardín' }[k]);
@@ -55,7 +56,9 @@
     [/mision|misiones|quest/, () => { const s = S(), q = R.QUESTS.filter(q => !s.quests[q.id] && (!q.req || s.quests[q.req])); return q.length ? `Tenés misiones con ${list([...new Set(q.map(x => G.npcById(x.npc).n))])}. Buscá los "!" amarillos` : 'Ya hiciste todas las misiones, sos un crack' }],
     [/plata|dinero|guita|ganar mas|ganar plata/, () => `La plata se hace vendiendo minerales al Mercader: precio por kg por peso, por el modificador. Para ganar más: zonas más difíciles, más suerte y capacidad, y bonus de venta. ${nextBuy()}`],
     [/sacud|shake/, () => 'Con la batea llena te metés al agua y mantenés apretado Sacudir. La fuerza de sacudir hace que termine más rápido y la velocidad baja la espera entre sacudidas'],
-    [/cavar|cavo|como se juega|como juego/, () => 'Cavás en la orilla marcada con un cartel: tocá el botón cuando la flecha esté en el verde y cavás más. Después al agua a sacudir, y a vender'],
+    [/cavar|cavo|como se juega|como juego/, () => 'En la orilla mantené apretado Cavar: la barra sube y si soltás en el verde es PERFECTO. Después al agua y girá el dedo sobre la batea para sacudir. También está el modo AUTO'],
+    [/mejorar|estrellas|mejora/, () => 'La Herrera del Pueblo Dorado te mejora la batea y la pala hasta 5 estrellas: cada una sube los stats. Pide plata y minerales'],
+    [/ranking|top|primero/, () => 'En Más → Ranking ves quién ganó más plata. Si llegás al #1 te dan 500 esquirlas'],
   ];
   // ================= personajes =================
   const NPCP = {
@@ -181,6 +184,7 @@
   async function reply(who, isBot, txt, hist) { const r = await aiReply(who, isBot, txt, hist); if (r) return r; const l = localReply(who, txt, isBot); return isBot ? casual(l) : l }
   // ================= enviar en el chat =================
   async function chatSend(v) { const s = S(); v = v.trim().slice(0, 120); if (!v) return; chatAdd(s.nick, v, '#ffd23f'); const t = norm(v);
+    if (/^nota\b/.test(t)) { G.addNote(v.replace(/^\s*nota\s*[:\-]?\s*/i, '')); setTimeout(() => chatAdd('', '📝 Nota guardada. Las ves en Más → Notas.', '#aaa', true), 300); return }
     if (/admin ?abuse/.test(t)) { const m = G.adminAbuse(); setTimeout(() => m ? chatAdd('Admin', `Tranqui, el próximo admin abuse se puede en ${m} min.`, '#ffd23f') : (chatAdd('Admin', '¡ADMIN ABUSE ACTIVADO! Suerte x10 durante 3 minutos.', '#ffd23f'), botSay(pick(bots), 'ADMIN ABUSE VAMOOOS', 900)), 600); return }
     let b = bots.find(x => t.includes(norm(x.name)) || t.includes(norm(x.name).replace(/[\d_.x]+/g, '').trim()) && norm(x.name).replace(/[\d_.x]+/g, '').trim().length > 3);
     const fresh = pend && Date.now() - pend.t < 90000; if (!b) b = fresh ? pend.b : nearestBot(); if (!b) return;

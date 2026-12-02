@@ -17,7 +17,8 @@ window.W = (function () {
     for (let i = 0; i < RIVER.length - 1; i++) { const [ax, az] = RIVER[i], [bx, bz] = RIVER[i + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz;
       const t = clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1), d = hyp(x - (ax + dx * t), z - (az + dz * t)); if (d < best) { best = d; bt = t; bi = i } }
     return { d: best, i: bi, t: bt } }
-  function H(x, z) {
+  const K = 1.8; // escala del mundo (más grande = zonas más lejos)
+  function Hd(x, z) {
     let h = 2.2 + (fbm(x + 300, z + 300) - .5) * 3.2;
     let d = hyp(x - MOUNT.x, z - MOUNT.z); if (d < MOUNT.r) { const u = d / MOUNT.r; h += MOUNT.h * Math.pow(1 - u * u, 2) * (.85 + .3 * fbm(x, z)) }
     d = hyp(x - VOLC.x, z - VOLC.z); if (d < VOLC.r) { h += VOLC.h * Math.pow(1 - d / VOLC.r, 1.35); if (d < 7) h -= (7 - d) * 2.2 }
@@ -31,14 +32,16 @@ window.W = (function () {
     if (z > 135 && x < 40 && x > -110) h = lerp(h, Math.min(h, 1.2), sstep(135, 150, z));
     return h;
   }
-  const waterAt = (x, z) => { for (const l of HIGHLAKES) if (hyp(x - l.x, z - l.z) < l.r + 1) return l.lvl; return 0 };
+  const H = (x, z) => Hd(x / K, z / K);
+  const waterAt = (x, z) => { x /= K; z /= K; for (const l of HIGHLAKES) if (hyp(x - l.x, z - l.z) < l.r + 1) return l.lvl; return 0 };
   // Zonas: dónde se cava (orilla) y dónde se sacude (agua)
   const ZPOS = {
     1: { dig: [-12, 2], pan: [-2, -1] }, 2: { dig: [-36, -40], pan: [-27, -46] }, 3: { dig: [46, 46], pan: [36, 56] }, 4: { dig: [-52, 150], pan: [-52, 166] },
     5: { dig: [94, 134], pan: [106, 128] }, 6: { dig: [-116, 36], pan: [-128, 32] }, 7: { dig: [83, -44], pan: [75, -51] }, 8: { dig: [-67, -139], pan: [-50, -137] },
     9: { dig: [-87, -114], pan: [-97, -118] }, 10: { dig: [96, -66], pan: [104, -76] }, 11: { dig: [-94, 82], pan: [-108, 89] }
   };
-  const VOID = { x: 52, z: 76 };
+  for (const k in ZPOS) { ZPOS[k].dig = ZPOS[k].dig.map(v => v * K); ZPOS[k].pan = ZPOS[k].pan.map(v => v * K) }
+  const VOID = { x: 52 * K, z: 76 * K };
   // ---------- motor ----------
   let renderer, scene, camera, sun, hemi, skyU, waterM, waterTex, player, clock = 0;
   const solids = [], npcs = [], labels = [], decor = {};
@@ -91,7 +94,7 @@ window.W = (function () {
     renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.shadowMap.enabled = quality === 'alta'; renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, quality === 'alta' ? 1.6 : 1)); renderer.setSize(innerWidth, innerHeight); canvasParent.appendChild(renderer.domElement);
-    scene = new T.Scene(); scene.fog = new T.Fog(0xbfdcf0, 60, 260);
+    scene = new T.Scene(); scene.fog = new T.Fog(0xbfdcf0, 80, 340);
     camera = new T.PerspectiveCamera(62, innerWidth / innerHeight, .1, 900);
     addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix() });
     hemi = new T.HemisphereLight(0xdfefff, 0x6a5a40, .65); scene.add(hemi);
@@ -104,10 +107,10 @@ window.W = (function () {
       fragmentShader: 'uniform vec3 top;uniform vec3 bot;varying vec3 vP;void main(){float h=clamp(vP.y*1.4+.12,0.,1.);gl_FragColor=vec4(mix(bot,top,pow(h,.7)),1.);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}' }));
     sky.renderOrder = -10; scene.add(sky); decor.sky = sky;
     // terreno
-    const S = 400, N = 200, geo = new T.PlaneGeometry(S, S, N, N); geo.rotateX(-PI / 2);
+    const S = 400 * K, N = 300, geo = new T.PlaneGeometry(S, S, N, N); geo.rotateX(-PI / 2);
     const pos = geo.attributes.position, cols = new Float32Array(pos.count * 3), col = new T.Color();
     for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i), z = pos.getZ(i), h = H(x, z); pos.setY(i, h);
+      const x = pos.getX(i) / K, z = pos.getZ(i) / K, h = Hd(x, z); pos.setY(i, h);
       const n = fbm(x * 2, z * 2), dm = hyp(x - MOUNT.x, z - MOUNT.z), dv = hyp(x - VOLC.x, z - VOLC.z), dg = hyp(x + 130, z - 30), dj = hyp(x + 110, z - 90);
       if (h < .9) col.setHex(0xd8c08a); else if (z > 138 && h < 2.6) col.setHex(0xf0dca0);
       else if (dm < MOUNT.r && h > 9) col.setHex(h > 20 ? 0xf4f8fc : 0xdfe8ef);
@@ -125,18 +128,18 @@ window.W = (function () {
     // agua con brillo que se mueve
     const wc = document.createElement('canvas'); wc.width = wc.height = 128; const wx = wc.getContext('2d'); const id = wx.createImageData(128, 128);
     for (let i = 0; i < 128 * 128; i++) { const x = i % 128, y = i / 128 | 0, v = 128 + 50 * Math.sin(x * .2 + Math.sin(y * .15) * 2) + 30 * Math.sin(y * .23 + x * .07); id.data[i * 4] = v; id.data[i * 4 + 1] = 255 - v * .4; id.data[i * 4 + 2] = 255; id.data[i * 4 + 3] = 255 }
-    wx.putImageData(id, 0, 0); waterTex = new T.CanvasTexture(wc); waterTex.wrapS = waterTex.wrapT = T.RepeatWrapping; waterTex.repeat.set(60, 60);
+    wx.putImageData(id, 0, 0); waterTex = new T.CanvasTexture(wc); waterTex.wrapS = waterTex.wrapT = T.RepeatWrapping; waterTex.repeat.set(120, 120);
     waterM = new T.MeshStandardMaterial({ color: 0x2a92c8, transparent: true, opacity: .8, roughness: .12, metalness: .15, normalMap: waterTex, normalScale: new T.Vector2(.35, .35) });
-    const water = new T.Mesh(new T.PlaneGeometry(900, 900), waterM); water.rotation.x = -PI / 2; scene.add(water);
+    const water = new T.Mesh(new T.PlaneGeometry(1800, 1800), waterM); water.rotation.x = -PI / 2; scene.add(water);
     for (const l of HIGHLAKES) {
       const m = l.kind === 'lava' ? new T.MeshStandardMaterial({ color: 0xff5a10, emissive: 0xff4a00, emissiveIntensity: 1.4, roughness: .6 }) : new T.MeshStandardMaterial({ color: 0x9fdcf0, transparent: true, opacity: .85, roughness: .1, normalMap: waterTex });
-      const w = new T.Mesh(new T.CircleGeometry(l.r + 1.4, 32), m); w.rotation.x = -PI / 2; w.position.set(l.x, l.lvl, l.z); scene.add(w);
-      if (l.kind === 'lava') { const pl = new T.PointLight(0xff6a20, 2, 26, 2); pl.position.set(l.x, l.lvl + 3, l.z); scene.add(pl) }
+      const w = new T.Mesh(new T.CircleGeometry((l.r + 1.4) * K, 40), m); w.rotation.x = -PI / 2; w.position.set(l.x * K, l.lvl, l.z * K); scene.add(w);
+      if (l.kind === 'lava') { const pl = new T.PointLight(0xff6a20, 2, 26, 2); pl.position.set(l.x * K, l.lvl + 3, l.z * K); scene.add(pl) }
     }
     // tinte helado del lago del Río Helado
-    { const w = new T.Mesh(new T.CircleGeometry(14, 32), new T.MeshStandardMaterial({ color: 0xbfeaf8, transparent: true, opacity: .5, roughness: .1 })); w.rotation.x = -PI / 2; w.position.set(-50, .03, -138); scene.add(w) }
+    { const w = new T.Mesh(new T.CircleGeometry(14 * K, 32), new T.MeshStandardMaterial({ color: 0xbfeaf8, transparent: true, opacity: .5, roughness: .1 })); w.rotation.x = -PI / 2; w.position.set(-50 * K, .03, -138 * K); scene.add(w) }
     scatter(); towns(); zoneMarks(); voidPortal();
-    player = { x: -26, z: 2, y: H(-26, 2), vy: 0, face: PI * .75, c: blocky({ shirt: 0xd94a3a, pants: 0x3a4a7a, hat: 'cowboy', beard: 0x8a5a34, straps: true }), tool: 'shovel', act: null, actT: 0 };
+    player = { x: -26 * K, z: 2 * K, y: H(-26 * K, 2 * K), vy: 0, face: PI * .75, c: blocky({ shirt: 0xd94a3a, pants: 0x3a4a7a, hat: 'cowboy', beard: 0x8a5a34, straps: true }), tool: 'shovel', act: null, actT: 0 };
     scene.add(player.c.g); makeTools(player.c.arms[1]);
     return { renderer, scene, camera };
   }
@@ -147,17 +150,17 @@ window.W = (function () {
   function scatter() {
     const trunks = [], crowns = [], pines = [], pineT = [], rocks = [], crys = [], mush = [], mushS = [], dead = [], palms = [], palmL = [];
     let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 2600; i++) {
-      const x = (R() - .5) * 380, z = (R() - .5) * 380, h = H(x, z); if (h < 1.3 || hyp(x, z) > 170) continue;
-      if (riverInfo(x, z).d < 10 || nearZone(x, z, 10) || FLATS.some(f => hyp(x - f.x, z - f.z) < f.r + 2)) continue;
+    for (let i = 0; i < 6500; i++) {
+      const x = (R() - .5) * 380, z = (R() - .5) * 380, h = Hd(x, z); if (h < 1.3 || hyp(x, z) > 170) continue;
+      if (riverInfo(x, z).d < 10 || nearZone(x * K, z * K, 10 * K) || FLATS.some(f => hyp(x - f.x, z - f.z) < f.r + 2)) continue;
       const dm = hyp(x - MOUNT.x, z - MOUNT.z), dv = hyp(x - VOLC.x, z - VOLC.z), dg = hyp(x + 130, z - 30), dj = hyp(x + 110, z - 90), s = .8 + R() * .7;
-      if (dg < 30) { if (R() < .5) crys.push([x, h + 1 * s, z, .6 * s, 1.8 * s, .6 * s, R() * 6, R() * .3 - .15]); continue }
-      if (dj < 30) { if (R() < .6) { mush.push([x, h + 1.4 * s, z, .25 * s, 2.8 * s, .25 * s]); mushS.push([x, h + 2.8 * s, z, 1.3 * s, .6 * s, 1.3 * s]) } continue }
-      if (dv < VOLC.r + 4) { if (R() < .25 && h < 20) dead.push([x, h + 1.6 * s, z, .16 * s, 3.2 * s, .16 * s, 0, R() * .3]); else if (R() < .3) rocks.push([x, h + .4, z, 1.2 * s, .9 * s, 1.1 * s, R() * 6]); continue }
-      if (dm < MOUNT.r) { if (h < 26 && R() < .55) { pineT.push([x, h + .8 * s, z, .22 * s, 1.6 * s, .22 * s]); pines.push([x, h + 3.2 * s, z, 1.4 * s, 4 * s, 1.4 * s]) } continue }
-      if (z > 120 && h < 3) { if (R() < .3) { palms.push([x, h + 2.2 * s, z, .18 * s, 4.4 * s, .18 * s, 0, .15]); palmL.push([x + .3, h + 4.5 * s, z, 2.2 * s, .5 * s, 2.2 * s, R() * 6]) } continue }
-      if (h > 13) { if (R() < .3) rocks.push([x, h + .4, z, 1.4 * s, 1 * s, 1.2 * s, R() * 6]); continue }
-      if (R() < .55) { trunks.push([x, h + 1 * s, z, .24 * s, 2 * s, .24 * s]); crowns.push([x, h + 2.9 * s, z, 1.6 * s, 1.5 * s, 1.6 * s, R() * 6]) } else if (R() < .25) rocks.push([x, h + .3, z, .9 * s, .6 * s, .8 * s, R() * 6]);
+      if (dg < 30) { if (R() < .5) crys.push([(x) * K, h + 1 * s, z * K, .6 * s, 1.8 * s, .6 * s, R() * 6, R() * .3 - .15]); continue }
+      if (dj < 30) { if (R() < .6) { mush.push([(x) * K, h + 1.4 * s, z * K, .25 * s, 2.8 * s, .25 * s]); mushS.push([(x) * K, h + 2.8 * s, z * K, 1.3 * s, .6 * s, 1.3 * s]) } continue }
+      if (dv < VOLC.r + 4) { if (R() < .25 && h < 20) dead.push([(x) * K, h + 1.6 * s, z * K, .16 * s, 3.2 * s, .16 * s, 0, R() * .3]); else if (R() < .3) rocks.push([(x) * K, h + .4, z * K, 1.2 * s, .9 * s, 1.1 * s, R() * 6]); continue }
+      if (dm < MOUNT.r) { if (h < 26 && R() < .55) { pineT.push([(x) * K, h + .8 * s, z * K, .22 * s, 1.6 * s, .22 * s]); pines.push([(x) * K, h + 3.2 * s, z * K, 1.4 * s, 4 * s, 1.4 * s]) } continue }
+      if (z > 120 && h < 3) { if (R() < .3) { palms.push([(x) * K, h + 2.2 * s, z * K, .18 * s, 4.4 * s, .18 * s, 0, .15]); palmL.push([(x + .3) * K, h + 4.5 * s, z * K, 2.2 * s, .5 * s, 2.2 * s, R() * 6]) } continue }
+      if (h > 13) { if (R() < .3) rocks.push([(x) * K, h + .4, z * K, 1.4 * s, 1 * s, 1.2 * s, R() * 6]); continue }
+      if (R() < .55) { trunks.push([(x) * K, h + 1 * s, z * K, .24 * s, 2 * s, .24 * s]); crowns.push([(x) * K, h + 2.9 * s, z * K, 1.6 * s, 1.5 * s, 1.6 * s, R() * 6]) } else if (R() < .25) rocks.push([(x) * K, h + .3, z * K, .9 * s, .6 * s, .8 * s, R() * 6]);
     }
     inst(CYL, mat(0x6a4a2a), trunks); inst(ICO, mat(0x3f8a3a), crowns); inst(CYL, mat(0x5a3a24), pineT); inst(CONE, mat(0x2f6a46), pines);
     inst(new T.DodecahedronGeometry(1, 0), mat(0x8a8a86), rocks); inst(CYL, mat(0x2a2220), dead);
@@ -165,12 +168,12 @@ window.W = (function () {
     inst(CYL, mat(0xe8e0d0), mush); inst(SPH, mat(0x3ae0c0, { emissive: 0x1aa080, emissiveIntensity: .8 }), mushS);
     inst(CYL, mat(0x8a6a3a), palms); inst(SPH, mat(0x3aa04a), palmL);
     // luz violeta de la gruta y verde del jardín
-    const gl = new T.PointLight(0xb46aff, 1.6, 50, 2); gl.position.set(-130, 8, 30); scene.add(gl);
-    const jl = new T.PointLight(0x3ae0c0, 1.4, 45, 2); jl.position.set(-110, 8, 90); scene.add(jl);
+    const gl = new T.PointLight(0xb46aff, 1.6, 50, 2); gl.position.set(-130 * K, 8, 30 * K); scene.add(gl);
+    const jl = new T.PointLight(0x3ae0c0, 1.4, 45, 2); jl.position.set(-110 * K, 8, 90 * K); scene.add(jl);
     // enredaderas del jardín (puerta)
-    decor.vines = new T.Mesh(BOX, mat(0x2a6a2a)); decor.vines.scale.set(.6, 5, 9); decor.vines.position.set(-92, H(-92, 76) + 2.5, 76); decor.vines.rotation.y = -.9; scene.add(decor.vines);
+    decor.vines = new T.Mesh(BOX, mat(0x2a6a2a)); decor.vines.scale.set(.6, 5, 9); decor.vines.scale.z = 16; decor.vines.position.set(-92 * K, H(-92 * K, 76 * K) + 2.5, 76 * K); decor.vines.rotation.y = -.9; scene.add(decor.vines);
   }
-  function house(x, z, w, d, hgt, wall, roof, ry = 0) {
+  function house(x, z, w, d, hgt, wall, roof, ry = 0) { x *= K; z *= K;
     const g = new T.Group(), h0 = H(x, z); g.position.set(x, h0, z); g.rotation.y = ry;
     const b = new T.Mesh(BOX, mat(wall)); b.scale.set(w, hgt, d); b.position.y = hgt / 2; b.castShadow = b.receiveShadow = true; g.add(b);
     const r = new T.Mesh(new T.ConeGeometry(1, 1, 4), mat(roof)); r.rotation.y = PI / 4; r.scale.set(Math.max(w, d) * .78, hgt * .6, Math.max(w, d) * .78); r.position.y = hgt + hgt * .3; r.castShadow = true; g.add(r);
@@ -212,9 +215,14 @@ window.W = (function () {
     { id: 'tendero5', n: 'Refugio de la Cumbre', x: -88, z: -124, shirt: 0x8ab0d0, hat: 'beanie', hatC: 0x2a5ad0, role: 'shop', shop: 'cumbre' },
     { id: 'mercader8', n: 'Mercader de la Cumbre', x: -90, z: -108, shirt: 0x2f7a4a, hat: 'beanie', role: 'sell' },
     { id: 'botanica', n: 'Botánica', x: -98, z: 74, shirt: 0x2a8a4a, hat: 'cowboy', hatC: 0x2a5a2a, role: 'quest' },
+    { id: 'tasador', n: 'Tasador', x: 56, z: 39, shirt: 0x2a2a4a, hat: 'cowboy', hatC: 0x1a1a2a, beard: 0x555555, role: 'appraise' },
+    { id: 'abuela', n: 'Abuela Rosa', x: -20, z: -12, shirt: 0xd86a9a, hat: 'none', skin: 0xf0c8a0, role: 'quest' },
+    { id: 'cartografa', n: 'Cartógrafa', x: 48, z: 34, shirt: 0x3a8a6a, hat: 'cap', hatC: 0x2a5a3a, role: 'quest' },
+    { id: 'capitan', n: 'Capitán del Puerto', x: -56, z: 150, shirt: 0xf0f0f0, hat: 'cap', hatC: 0x1a2a5a, beard: 0xcccccc, role: 'quest' },
+    { id: 'coleccionista', n: 'Coleccionista', x: 80, z: 44, shirt: 0x8a2a5a, hat: 'cowboy', hatC: 0x3a1a2a, role: 'quest' },
     { id: 'tendero6', n: 'Tienda del Jardín', x: -102, z: 80, shirt: 0x3aa06a, hat: 'cap', role: 'shop', shop: 'jardin' }
   ];
-  function towns() {
+  function towns() { for (const d of NPCDEF) { d.x *= K; d.z *= K }
     // Pueblo Dorado
     house(-40, 18, 7, 6, 4.2, 0xe8d6b0, 0xa0402a, PI); house(-46, -6, 6, 6, 4, 0xd8c0a0, 0x5a4a3a, .3); house(-16, 22, 6, 5, 3.6, 0xc8d6c0, 0x3a5a7a, PI);
     house(-38, -10, 5, 5, 3.4, 0xe0c8a8, 0x8a3a2a, .1);
@@ -226,21 +234,21 @@ window.W = (function () {
     house(-70, -128, 5, 4, 3, 0x8a6a4a, 0x2a4a6a, .4); house(-84, -128, 5, 4, 3, 0x7a5a3a, 0xe8f0f8, 0); house(80, -28, 5, 5, 3.4, 0x5a3a2a, 0x2a1a1a, 0); house(-116, 50, 5, 4, 3.2, 0x5a4a6a, 0x3a2a5a, 0);
     house(-104, 70, 5, 4, 3.2, 0x5a7a4a, 0x2a4a2a, .3); house(92, 116, 5, 4, 3.2, 0xb08a5a, 0x5a3a2a, 0); house(-48, 140, 5, 4, 3, 0xe0d0b0, 0x3a7aa0, 0);
     // puente de Fortuna
-    { const b = new T.Mesh(BOX, mat(0x8a5a30)); b.scale.set(3.2, .3, 24); b.position.set(30, .9, 62); b.rotation.y = -.75; b.receiveShadow = true; scene.add(b) }
+    { const b = new T.Mesh(BOX, mat(0x8a5a30)); b.scale.set(3.6, .3, 24 * K); b.position.set(30 * K, .9, 62 * K); b.rotation.y = -.75; b.receiveShadow = true; scene.add(b) }
     for (const d of NPCDEF) {
       let c;
       if (d.altar) { const g = new T.Group(); const base = new T.Mesh(CYL, mat(0x8a8a90)); base.scale.set(1.6, .8, 1.6); base.position.y = .4; g.add(base);
         const cr = new T.Mesh(OCT, mat(0xc070ff, { emissive: 0x8a3ad0, emissiveIntensity: 1 })); cr.scale.setScalar(.7); cr.position.y = 2.2; g.add(cr); decor.altarCr = cr;
         g.position.set(d.x, H(d.x, d.z), d.z); scene.add(g); c = { g } }
-      else { c = blocky(d); c.g.position.set(d.x, H(d.x, d.z), d.z); c.g.rotation.y = Math.atan2(-d.x + (d.x > 0 ? 62 : -30), -d.z + (d.x > 0 ? 36 : 6)); scene.add(c.g) }
+      else { c = blocky(d); c.g.position.set(d.x, H(d.x, d.z), d.z); c.g.rotation.y = Math.atan2(-d.x + (d.x > 0 ? 62 : -30) * K, -d.z + (d.x > 0 ? 36 : 6) * K); scene.add(c.g) }
       if (d.stall) stall(d.x, d.z, d.stall, c.g.rotation.y);
       const lab = textSprite(d.n, { size: .9 }); lab.position.set(d.x, H(d.x, d.z) + 3.7, d.z); scene.add(lab);
-      const q = textSprite(d.role === 'quest' ? '!' : d.role === 'sell' ? '$' : d.role === 'shop' ? 'Tienda' : '', { bg: d.role === 'quest' ? 'rgba(255,200,40,.95)' : 'rgba(40,160,80,.9)', color: d.role === 'quest' ? '#3a2a00' : '#fff', size: .9 });
-      q.position.set(d.x, H(d.x, d.z) + 4.6, d.z); q.visible = ['quest', 'sell', 'shop'].includes(d.role); scene.add(q);
+      const q = textSprite(d.role === 'quest' ? '!' : d.role === 'sell' ? '$' : d.role === 'shop' ? 'Tienda' : d.role === 'appraise' ? '⚖' : '', { bg: d.role === 'quest' ? 'rgba(255,200,40,.95)' : 'rgba(40,160,80,.9)', color: d.role === 'quest' ? '#3a2a00' : '#fff', size: .9 });
+      q.position.set(d.x, H(d.x, d.z) + 4.6, d.z); q.visible = ['quest', 'sell', 'shop', 'appraise'].includes(d.role); scene.add(q);
       npcs.push({ ...d, c, mark: q, y: H(d.x, d.z) });
     }
     // canaleta (sluice) en el arroyo
-    const sl = new T.Group(); const tr = new T.Mesh(BOX, mat(0x8a5a30)); tr.scale.set(1.4, .6, 6); sl.add(tr); sl.position.set(-6, .6, 12); sl.rotation.y = .5; scene.add(sl); decor.sluice = sl; sl.visible = false;
+    const sl = new T.Group(); const tr = new T.Mesh(BOX, mat(0x8a5a30)); tr.scale.set(1.4, .6, 6); sl.add(tr); sl.position.set(-6 * K, .6, 12 * K); sl.rotation.y = .5; scene.add(sl); decor.sluice = sl; sl.visible = false;
   }
   function zoneMarks() {
     for (const k in ZPOS) {
@@ -283,6 +291,9 @@ window.W = (function () {
   function gem(color, rar) { const m = new T.Mesh(OCT, new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: rar >= 4 ? .9 : .3, metalness: .3, roughness: .25 }));
     m.scale.setScalar(.22 + rar * .05); const p = player.c.g.position; m.position.set(p.x + Math.sin(player.face) * 1.2, p.y + 1.6, p.z + Math.cos(player.face) * 1.2); scene.add(m);
     gems.push({ m, t: 0, ox: (Math.random() - .5) * 2.4, oz: (Math.random() - .5) * 2.4 }) }
+  const ripples = [];
+  function ripple(x, y, z, col = 0xffffff) { const m = new T.Mesh(new T.RingGeometry(.3, .55, 24), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .7, depthWrite: false, side: T.DoubleSide })); m.rotation.x = -PI / 2; m.position.set(x, y + .05, z); scene.add(m); ripples.push({ m, t: 0 }) }
+  function updRipples(dt) { for (let i = ripples.length - 1; i >= 0; i--) { const r = ripples[i]; r.t += dt; r.m.scale.setScalar(1 + r.t * 5); r.m.material.opacity = .7 * (1 - r.t / 1.2); if (r.t > 1.2) { scene.remove(r.m); r.m.geometry.dispose(); r.m.material.dispose(); ripples.splice(i, 1) } } }
   // tótems colocados
   const totems = [];
   function placeTotem(kind, x, z, until) { const g = new T.Group(); const col = kind === 'luck' ? 0x3aff7a : 0xff7a3a;
@@ -292,9 +303,9 @@ window.W = (function () {
     g.position.set(x, H(x, z), z); scene.add(g); totems.push({ g, kind, x, z, until, top }) }
   // ---------- controles ----------
   const input = { jx: 0, jy: 0, jump: false }; let yaw = PI * .75, pitch = .3, camDist = 11;
-  const K = {};
-  addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; K[e.key.toLowerCase()] = true });
-  addEventListener('keyup', e => { K[e.key.toLowerCase()] = false });
+  const Kb = {};
+  addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; Kb[e.key.toLowerCase()] = true });
+  addEventListener('keyup', e => { Kb[e.key.toLowerCase()] = false });
   function bindTouch(el, joyEl, knobEl) {
     let joyId = null, lookId = null, jx0 = 0, jy0 = 0, lx = 0, ly = 0;
     el.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && e.clientX < innerWidth * .42 && joyId === null) { joyId = e.pointerId; jx0 = e.clientX; jy0 = e.clientY; joyEl.style.left = jx0 + 'px'; joyEl.style.top = jy0 + 'px'; joyEl.style.display = 'block' } else if (lookId === null) { lookId = e.pointerId; lx = e.clientX; ly = e.clientY } try { el.setPointerCapture(e.pointerId) } catch (_) { } });
@@ -309,15 +320,15 @@ window.W = (function () {
   function update(dt, st) {
     clock += dt; const p = player, c = p.c;
     // movimiento
-    let mx = input.jx, mz = input.jy; const kx = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), kz = (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0); if (kx || kz) { mx = kx; mz = kz }
+    let mx = input.jx, mz = input.jy; const kx = (Kb.d || Kb.arrowright ? 1 : 0) - (Kb.a || Kb.arrowleft ? 1 : 0), kz = (Kb.s || Kb.arrowdown ? 1 : 0) - (Kb.w || Kb.arrowup ? 1 : 0); if (kx || kz) { mx = kx; mz = kz }
     if (st.frozen) { mx = 0; mz = 0 }
     const mag = Math.min(1, hyp(mx, mz)); let v = 0;
     if (mag > .08) { const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, vx = fx * -mz + rx * mx, vz = fz * -mz + rz * mx, l = hyp(vx, vz) || 1;
-      v = (mag > .92 || K.shift ? 13 : 8) * mag * (st.speedMult || 1); const nx = p.x + vx / l * v * dt, nz = p.z + vz / l * v * dt;
-      if (H(nx, nz) > -2.7 && hyp(nx, nz) < 186) { p.x = nx; p.z = nz } let df = Math.atan2(vx, vz) - p.face; while (df > PI) df -= 2 * PI; while (df < -PI) df += 2 * PI; p.face += df * Math.min(1, dt * 10) }
+      v = (mag > .92 || Kb.shift ? 15 : 9) * mag * (st.speedMult || 1); const nx = p.x + vx / l * v * dt, nz = p.z + vz / l * v * dt;
+      if (H(nx, nz) > -2.7 && hyp(nx, nz) < 186 * K) { p.x = nx; p.z = nz } let df = Math.atan2(vx, vz) - p.face; while (df > PI) df -= 2 * PI; while (df < -PI) df += 2 * PI; p.face += df * Math.min(1, dt * 10) }
     for (const s of solids) { const r = .6; if (p.x > s.x0 - r && p.x < s.x1 + r && p.z > s.z0 - r && p.z < s.z1 + r) { const a = p.x - (s.x0 - r), b = (s.x1 + r) - p.x, cc = p.z - (s.z0 - r), d = (s.z1 + r) - p.z, m = Math.min(a, b, cc, d); if (m === a) p.x -= a; else if (m === b) p.x += b; else if (m === cc) p.z -= cc; else p.z += d } }
     const g = Math.max(H(p.x, p.z), waterAt(p.x, p.z) - 1.1);
-    if ((input.jump || K[' ']) && p.y <= g + .05) { p.vy = 9; input.jump = false }
+    if ((input.jump || Kb[' ']) && p.y <= g + .05) { p.vy = 9; input.jump = false }
     p.vy -= 26 * dt; p.y += p.vy * dt; if (p.y < g) { p.y = g; p.vy = 0 }
     c.g.position.set(p.x, p.y, p.z); c.g.rotation.y = p.face;
     if (p.act === 'dig') { p.actT += dt * 5; const a = Math.sin(p.actT) ; c.arms[1].rotation.x = -1.2 + a * .9; c.arms[0].rotation.x = -.8 + a * .5; c.legs[0].rotation.x = c.legs[1].rotation.x = 0 }
@@ -339,7 +350,7 @@ window.W = (function () {
     for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.life -= dt; q.vy -= 18 * dt; q.m.position.x += q.vx * dt; q.m.position.y += q.vy * dt; q.m.position.z += q.vz * dt; if (q.life <= 0) { scene.remove(q.m); q.m.geometry !== pGeo && q.m.geometry.dispose(); q.m.material.dispose(); parts.splice(i, 1) } }
     for (let i = gems.length - 1; i >= 0; i--) { const q = gems[i]; q.t += dt; q.m.rotation.y += dt * 4; q.m.position.y += dt * (2.5 - q.t * 1.6); q.m.position.x += q.ox * dt; q.m.position.z += q.oz * dt; if (q.t > 1.6) { scene.remove(q.m); q.m.material.dispose(); gems.splice(i, 1) } }
     for (let i = totems.length - 1; i >= 0; i--) { const t = totems[i]; t.top.rotation.y += dt * 2; if (Date.now() > t.until) { scene.remove(t.g); totems.splice(i, 1) } }
-    updChars(dt);
+    updChars(dt); updRipples(dt);
     // vacío
     if (decor.void) { decor.void.visible = !!st.voidOpen; decor.void.rotation.y += dt * 1.5 }
     if (decor.vines) decor.vines.visible = !st.keys.jardin;
@@ -406,9 +417,9 @@ window.W = (function () {
   function setGear(sc, pc) { shovelBlade.material.color.set(sc); panMat.color.set(pc) }
   function teleport(x, z) { player.x = x; player.z = z; player.y = H(x, z) + 1; player.vy = 0 }
   function minimap(cv) { const W2 = cv.width, x = cv.getContext('2d'), img = x.createImageData(W2, W2);
-    for (let j = 0; j < W2; j++) for (let i = 0; i < W2; i++) { const wx = (i / W2 - .5) * 380, wz = (j / W2 - .5) * 380, h = H(wx, wz), o = (j * W2 + i) * 4; let r, g, b;
+    for (let j = 0; j < W2; j++) for (let i = 0; i < W2; i++) { const wx = (i / W2 - .5) * 380, wz = (j / W2 - .5) * 380, h = Hd(wx, wz), o = (j * W2 + i) * 4; let r, g, b;
       if (h < 0) { r = 40; g = 130; b = 190 } else if (hyp(wx - MOUNT.x, wz - MOUNT.z) < MOUNT.r && h > 9) { r = g = b = 235 } else if (hyp(wx - VOLC.x, wz - VOLC.z) < VOLC.r) { r = 90; g = 64; b = 56 } else if (h < 1) { r = 216; g = 192; b = 138 } else { r = 95; g = 154; b = 72 }
       img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255 }
     x.putImageData(img, 0, 0); return img }
-  return { addChar, walkChar, bubble, chars, gemAt: (x, y, z, color, rar) => { const m = new T.Mesh(OCT, new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .6 })); m.scale.setScalar(.25 + rar * .05); m.position.set(x, y, z); scene.add(m); gems.push({ m, t: 0, ox: (Math.random() - .5) * 2, oz: (Math.random() - .5) * 2 }) }, build, update, H, ZPOS, VOID, npcs, player: () => player, input, bindTouch, burst, gem, placeTotem, totems, zoneAt, nearNPC, setGear, teleport, minimap, hyp, sens: 1, _pitch: v => pitch = v, setTarget, camShake: a => camShakeA = Math.max(camShakeA, a), shakeKick: () => shake = .15, camYaw: () => yaw };
+  return { ripple, waterAt, moving: () => hyp(input.jx, input.jy) > .08 || Kb.w || Kb.a || Kb.s || Kb.d, addChar, walkChar, bubble, chars, gemAt: (x, y, z, color, rar) => { const m = new T.Mesh(OCT, new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .6 })); m.scale.setScalar(.25 + rar * .05); m.position.set(x, y, z); scene.add(m); gems.push({ m, t: 0, ox: (Math.random() - .5) * 2, oz: (Math.random() - .5) * 2 }) }, build, update, H, ZPOS, VOID, npcs, player: () => player, input, bindTouch, burst, gem, placeTotem, totems, zoneAt, nearNPC, setGear, teleport, minimap, hyp, K, sens: 1, _pitch: v => pitch = v, setTarget, camShake: a => camShakeA = Math.max(camShakeA, a), shakeKick: () => shake = .15, camYaw: () => yaw };
 })();

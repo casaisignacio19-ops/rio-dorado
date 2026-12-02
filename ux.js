@@ -34,11 +34,11 @@
     if (manual) { if (s.zones[manual]) manual = null; else { const p = W.ZPOS[manual].dig; return { t: `Ir a la zona marcada`, s: G.digZoneOK(manual) ? 'Ojo: ' + G.digZoneOK(manual).toLowerCase() : 'Descubrila para poder viajar', x: p[0], z: p[1], col: 0x7ad8ff } } }
     if (!s.stats.pans && !s.inv.length) { if (fill <= 0) return { t: 'Cavá en la orilla', s: 'Andá al cartel del Arroyo Manso y tocá Cavar cuando la flecha esté en el verde', x: Z1.dig[0], z: Z1.dig[1] };
       if (fill < st.cap) return { t: 'Llená la batea', s: `Seguí cavando (${Math.floor(fill)}/${st.cap}). Los PERFECTO seguidos dan bonus`, x: Z1.dig[0], z: Z1.dig[1], prog: fill / st.cap };
-      return { t: 'Sacudí en el agua', s: 'Metete al río y mantené apretado Sacudir', x: Z1.pan[0], z: Z1.pan[1] } }
+      return { t: 'Sacudí en el agua', s: 'Metete al río y girá el dedo en círculos sobre la batea', x: Z1.pan[0], z: Z1.pan[1] } }
     if (!s.stats.sold) { const n = nearest('sell'); return { t: 'Vendé lo que sacaste', s: 'Hablá con el Mercader ($)', x: n.x, z: n.z } }
     if (!s.quests.q1) { const n = G.npcById('tito'); return { t: 'Hablá con Don Tito', s: 'Tiene tu primera recompensa', x: n.x, z: n.z } }
     if (s.inv.length >= st.bag * .9) { const n = nearest('sell'); return { t: '¡Bolsa llena!', s: `Vendé al Mercader más cercano (${s.inv.length}/${st.bag})`, x: n.x, z: n.z, col: 0xff9a3a } }
-    const qr = R.QUESTS.find(q => !s.quests[q.id] && (!q.req || s.quests[q.req]) && !q.special && G.hasAll(q.need)); if (qr) { const n = G.npcById(qr.npc); return { t: `Entregá: ${qr.t}`, s: `${n.n} te espera con la recompensa`, x: n.x, z: n.z, col: 0x5fff8a } }
+    const qr = R.QUESTS.find(q => !s.quests[q.id] && (!q.req || s.quests[q.req]) && !q.special && G.questReady(q)); if (qr) { const n = G.npcById(qr.npc); return { t: `Entregá: ${qr.t}`, s: `${n.n} te espera con la recompensa`, x: n.x, z: n.z, col: 0x5fff8a } }
     const up = [[R.PANS[s.pan + 1], 'pan'], [R.SHOVELS[s.shovel + 1], 'shovel']].filter(([it, k]) => it && !s.owned[k].includes(s[k] + 1) && !G.canBuy(it));
     if (up.length) { const [it] = up[0], n = shopNPC(it.shop); return { t: `¡Te alcanza! Comprá ${it.n}`, s: `En ${shopName(it.shop)} · $${fmt(it.p)}`, x: n.x, z: n.z, col: 0x5fff8a } }
     const bz = bestZone(); if (!s.zones[bz]) { const p = W.ZPOS[bz].dig; return { t: `Nueva zona: ${R.ZONES[bz].n}`, s: '¡Ya la podés trabajar! Ahí salen cosas mejores', x: p[0], z: p[1], col: 0x7ad8ff } }
@@ -97,6 +97,14 @@
       const best = R.M.filter(m => m.z.includes(z)).sort((a, b) => b.r - a.r).slice(0, 2).map(m => `<span style="color:${R.RAR[m.r].c}">${v ? m.n : '???'}</span>`).join(', ');
       h += `<div class="rz ${r ? 'lock' : ''}"><div class="rn">${i + 1}</div><div class="ri">${ZICON[z]}</div><div class="rt"><b>${v || !r ? Z.n : '???'}</b> ${status}<small>${how || 'Lo más raro: ' + best}</small></div></div>` });
     G.panel('Ruta del buscador', h + '</div>') };
+  // ================= ranking =================
+  const BOTZ = { SrPepita: 1, Lucas_09: 1, NoobMaster: 2, 'Martu.uwu': 3, Rocky_Mineiro: 4, Zafiro_King: 5, MegaPala3000: 6, xXGoldHunterXx: 7, ElCapoDelRio: 8, Dino_Digger: 10 };
+  function rankList() { const s = S(); s.created = s.created || Date.now(); const h = (Date.now() - s.created) / 36e5, i0 = Object.keys(BOTZ);
+    const L = i0.map((n, i) => ({ n, v: Math.round(600 * Math.pow(4.2, BOTZ[n] - 1) * Math.pow(1 + h, 1.5) * (1 + .05 * Math.sin(Date.now() / 6e4 + i))), bot: true }));
+    L.push({ n: s.nick || 'Vos', v: s.stats.earned, me: true }); return L.sort((a, b) => b.v - a.v) }
+  G.rank = () => { G.setLast(G.rank); const L = rankList(), s = S(), me = L.findIndex(x => x.me);
+    if (me === 0 && !s.rank1) { s.rank1 = 1; s.shards += 500; G.save(); G.big('👑 ¡TOP 1!', 'Sos el mejor buscador del servidor · 💎 500', '#ffd23f') }
+    G.panel('Ranking', `<p class="mut">Plata ganada en total. Los otros buscadores siguen juntando aunque no juegues.${s.rank1 ? '' : ' Llegá al #1 y ganás 💎 500.'}</p><div class="list">${L.map((x, i) => `<div class="it" style="${x.me ? 'background:rgba(255,210,63,.22);border:2px solid #ffd23f' : ''}"><b style="width:28px;text-align:center;font-size:15px">${i === 0 ? '👑' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</b><div class="in"><b>${esc(x.n)}${x.me ? ' (vos)' : ''}</b></div><span class="v">$${fmt(x.v)}</span></div>`).join('')}</div>`) };
   // ================= arranque =================
   function init() { if (!window.W || !W.player || !W.player() || !G._S) return setTimeout(init, 200);
     let last = performance.now(); (function tick(t) { const dt = Math.min(.05, (t - last) / 1000); last = t; try { moneyTick(dt); objTick(dt) } catch (e) { console.error(e) } requestAnimationFrame(tick) })(last) }

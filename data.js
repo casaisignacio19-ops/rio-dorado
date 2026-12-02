@@ -138,6 +138,23 @@ window.RD = (function () {
     { id: 'g1', npc: 'guardiana', t: 'La llave del jardín', d: 'Más allá del oeste hay un jardín perdido. Traeme 1 Estrellita, 1 Diamante y 1 Aguamarina y te doy la llave.', need: { 'Estrellita': 1, 'Diamante': 1, 'Aguamarina': 1 }, rw: { money: 5e6, xp: 100e3, shards: 500, key: 'jardin' } },
     { id: 's1', npc: 'sacerdote', t: 'Protección del fuego', d: 'El volcán está inquieto. Traeme 50 Circón, 30 Peridoto y 2 Cinabrio.', need: { 'Circón': 50, 'Peridoto': 30, 'Cinabrio': 2 }, rw: { money: 10e6, xp: 200e3, shards: 1000 } },
     { id: 'e1', npc: 'explorador', t: 'Camino a la cumbre', d: 'Para abrir el paso a la cumbre necesito 300 Hielo Azul, 100 Cuarzo Glacial y 10 Aguamarina.', need: { 'Hielo Azul': 300, 'Cuarzo Glacial': 100, 'Aguamarina': 10 }, rw: { money: 25e6, xp: 500e3, shards: 1500, key: 'cumbre' } },
+    // Abuela Rosa (Pueblo Dorado)
+    { id: 'a1', npc: 'abuela', t: 'Piedras para la sopa', d: 'Mi nieto dice que las piedras brillantes dan buena suerte en la sopa. Traeme 15 Pirita, ¿sí?', need: { 'Pirita': 15 }, rw: { money: 2500, xp: 300, shards: 15 } },
+    { id: 'a2', npc: 'abuela', t: 'El anillo perdido', d: 'Perdí el anillo de mi boda en el arroyo hace años. Con 1 Rubí y 10 Oro me podrían hacer uno igual.', need: { 'Rubí': 1, 'Oro': 10 }, req: 'a1', rw: { money: 20e3, xp: 3000, shards: 40 } },
+    { id: 'a3', npc: 'abuela', t: 'Para que lo recuerden', d: 'Mi marido fundó el museo. Doná 10 minerales a la Curadora para que el pueblo no lo olvide.', goal: { type: 'museum', n: 10 }, req: 'a2', rw: { money: 150e3, xp: 12e3, shards: 100 } },
+    // Cartógrafa (Fortuna)
+    { id: 'm1', npc: 'cartografa', t: 'El primer mapa', d: 'Estoy dibujando el mapa del río. Visitá 3 zonas y contame cómo son.', goal: { type: 'zones', n: 3 }, rw: { money: 5000, xp: 800, shards: 20 } },
+    { id: 'm2', npc: 'cartografa', t: 'Más allá del río', d: 'Ahora necesito datos de lejos: visitá 6 zonas distintas.', goal: { type: 'zones', n: 6 }, req: 'm1', rw: { money: 250e3, xp: 30e3, shards: 150 } },
+    { id: 'm3', npc: 'cartografa', t: 'El mapa completo', d: 'Si visitás las 11 zonas, mi mapa queda completo. Te voy a pagar como nunca.', goal: { type: 'zones', n: 11 }, req: 'm2', rw: { money: 50e6, xp: 1e6, shards: 2000 } },
+    // Capitán del Puerto (Playa)
+    { id: 'k1', npc: 'capitan', t: 'Manos al agua', d: 'Un buen buscador se hace lavando. Lavá 50 bateas y hablamos.', goal: { type: 'pans', n: 50 }, rw: { money: 30e3, xp: 4000, shards: 40 } },
+    { id: 'k2', npc: 'capitan', t: 'Pulso firme', d: 'Mostrame puntería: hacé una racha de 8 PERFECTO seguidos al cavar.', goal: { type: 'streak', n: 8 }, req: 'k1', rw: { money: 80e3, xp: 8000, shards: 80 } },
+    { id: 'k3', npc: 'capitan', t: 'Lobo de río', d: 'Los grandes lavaron miles. Llegá a 500 bateas.', goal: { type: 'pans', n: 500 }, req: 'k2', rw: { money: 5e6, xp: 200e3, shards: 600 } },
+    // Coleccionista (Fortuna)
+    { id: 'o1', npc: 'coleccionista', t: 'Ojo de coleccionista', d: 'Encontrá 15 minerales distintos. La colección es lo que importa.', goal: { type: 'found', n: 15 }, rw: { money: 50e3, xp: 6000, shards: 60 } },
+    { id: 'o2', npc: 'coleccionista', t: 'Tocado por el cielo', d: 'Durante los eventos salen mutaciones únicas. Conseguí un mineral con mutación de evento.', goal: { type: 'mut', n: 1 }, req: 'o1', rw: { money: 500e3, xp: 40e3, shards: 300 } },
+    { id: 'o3', npc: 'coleccionista', t: 'Primer millón', d: 'Ganá $1M vendiendo minerales. Ahí vas a ser alguien.', goal: { type: 'earn', n: 1e6 }, req: 'o2', rw: { money: 0, xp: 60e3, shards: 500 } },
+    { id: 'o4', npc: 'coleccionista', t: 'La gran colección', d: 'Encontrá 40 minerales distintos. Pocos lo logran.', goal: { type: 'found', n: 40 }, req: 'o3', rw: { money: 20e6, xp: 500e3, shards: 1500 } },
     { id: 'j1', npc: 'botanica', t: 'La semilla de luz', d: 'Traeme un Prisma Vivo.', need: { 'Prisma Vivo': 1 }, rw: { money: 50e6, xp: 200e3, shards: 1000 } }
   ];
   const POTIONS = [
