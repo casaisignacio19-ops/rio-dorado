@@ -41,7 +41,11 @@ window.RD = (function () {
     { n: 'Brillante', x: 1.2, w: 40, ms: 'shakeStr', c: '#fff6a0' }, { n: 'Puro', x: 1.35, w: 25, ms: 'digSpd', c: '#bff' },
     { n: 'Resplandeciente', x: 1.6, w: 15, ms: 'shakeSpd', c: '#ffe' }, { n: 'Ardiente', x: 2, w: 9, ms: 'digStr', c: '#ff7a2a' },
     { n: 'Irradiado', x: 2.5, w: 6, ms: 'mod', c: '#7aff3a' }, { n: 'Electrificado', x: 3, w: 3, ms: 'speed', c: '#7ad8ff' },
-    { n: 'Iridiscente', x: 3.5, w: 2, ms: 'luck', c: '#ff9af0' }, { n: 'del Vacío', x: 10, w: 0, ms: 'luckcap', c: '#9a5aff' }
+    { n: 'Iridiscente', x: 3.5, w: 2, ms: 'luck', c: '#ff9af0' }, { n: 'del Vacío', x: 10, w: 0, ms: 'luckcap', c: '#9a5aff' },
+    // mutaciones que solo salen durante eventos
+    { n: 'Meteórico', x: 2.5, w: 0, ms: 'luck', c: '#c08aff' }, { n: 'Solar', x: 2, w: 0, ms: 'size', c: '#ffb43a' }, { n: 'Sangriento', x: 4, w: 0, ms: 'luck', c: '#ff2a3a' },
+    { n: 'Boreal', x: 3, w: 0, ms: 'shakeSpd', c: '#6affc0' }, { n: 'Eclipsado', x: 5, w: 0, ms: 'mod', c: '#b08aff' }, { n: 'Arcoíris', x: 3, w: 0, ms: 'size', c: '#ff8ae8' },
+    { n: 'Helado', x: 2.5, w: 0, ms: 'cap', c: '#cff4ff' }, { n: 'Tormentoso', x: 2.2, w: 0, ms: 'speed', c: '#ffe84a' }, { n: 'Dorado', x: 2, w: 0, ms: 'sell', c: '#ffd23f' }
   ];
 
   // Zonas: dig/pan se calculan en el mundo. t = Toughness, lv = nivel, key = llave necesaria
@@ -143,11 +147,19 @@ window.RD = (function () {
     { id: 'sell2', n: 'Gran Poción del Mercader', fx: { sellP: .5 }, min: 10, cost: 200, cur: 'f' }
   ];
   const TOTEMS = [{ id: 'tluck', n: 'Tótem de Suerte', fx: 'luck', cost: 300 }, { id: 'tstr', n: 'Tótem de Fuerza', fx: 'str', cost: 180 }];
+  // Eventos: cielo propio (top/bot), mutación exclusiva (mut, chance por mineral) y efectos
   const EVENTS = [
-    { k: 'meteor', n: 'Lluvia de meteoritos', d: 'Suerte x2 y más esquirlas' },
-    { k: 'rapids', n: 'Correntada', d: 'El doble de minerales en Río Fortuna y Delta Fortuna' },
-    { k: 'flare', n: 'Llamarada solar', d: 'Modificadores x2 y minerales más grandes' },
-    { k: 'void', n: 'Grieta del Vacío', d: 'Se abrió un portal en Río Fortuna: sale de todo, y modificador del Vacío x10' }
+    { k: 'meteor', n: 'Lluvia de meteoritos', d: 'Suerte x2, más esquirlas y mutación Meteórica', top: 0x2a1060, bot: 0x9a6ad0, mut: 'Meteórico', mc: .1, luck: 2, wx: 'meteors', col: '#7a3ad0' },
+    { k: 'rapids', n: 'Correntada', d: 'Doble de minerales en Río Fortuna y Delta Fortuna', top: 0x2a6ad0, bot: 0xa8dcff, wx: 'rain', col: '#2a7ad0' },
+    { k: 'flare', n: 'Llamarada solar', d: 'Modificadores x2, minerales más grandes y mutación Solar', top: 0xe8702a, bot: 0xffd08a, mut: 'Solar', mc: .12, modX: 2, size: .3, col: '#e87a20' },
+    { k: 'void', n: 'Grieta del Vacío', d: 'Portal en Río Fortuna: sale de todo y el modificador del Vacío x10', top: 0x12002a, bot: 0x4a1a7a, night: true, col: '#4a1a9a' },
+    { k: 'blood', n: 'Luna de sangre', d: 'Suerte x1.5 y mutación Sangrienta x4', top: 0x3a0008, bot: 0xa01a20, mut: 'Sangriento', mc: .1, luck: 1.5, night: true, col: '#b01a2a' },
+    { k: 'aurora', n: 'Aurora boreal', d: 'Suerte x2 en Río Helado y Cumbre Helada, mutación Boreal x3', top: 0x0a3a3a, bot: 0x5affb0, mut: 'Boreal', mc: .12, coldLuck: 2, night: true, wx: 'stars', col: '#1aa07a' },
+    { k: 'eclipse', n: 'Eclipse', d: 'Todo se oscurece: suerte x1.3 y mutación Eclipsada x5 (rara)', top: 0x05030a, bot: 0x2a2040, mut: 'Eclipsado', mc: .05, luck: 1.3, night: true, wx: 'stars', col: '#3a2a5a' },
+    { k: 'rainbow', n: 'Arcoíris', d: 'Minerales 25% más grandes y mutación Arcoíris x3', top: 0x6ab0ff, bot: 0xffd8f4, mut: 'Arcoíris', mc: .12, size: .25, col: '#e06ad0' },
+    { k: 'snow', n: 'Nevada', d: 'Cae nieve en todo el mapa: capacidad +20% y mutación Helada x2.5', top: 0x8a9aaa, bot: 0xe8eef4, mut: 'Helado', mc: .14, cap: .2, wx: 'snow', col: '#6a8aa0' },
+    { k: 'storm', n: 'Tormenta eléctrica', d: 'Rayos y lluvia: modificadores x2 y mutación Tormentosa', top: 0x1a2028, bot: 0x5a6470, mut: 'Tormentoso', mc: .12, modX: 2, wx: 'storm', col: '#4a5a6a' },
+    { k: 'golden', n: 'Hora dorada', d: 'Venta +50% y mutación Dorada x2', top: 0xd08a2a, bot: 0xffe0a0, mut: 'Dorado', mc: .14, sell: .5, col: '#d0a020' }
   ];
   const MSTAT = { luck: 'Suerte', cap: 'Capacidad', size: 'Tamaño', sell: 'Venta', digSpd: 'Vel. de cavar', shakeSpd: 'Vel. de sacudir', shakeStr: 'Fuerza de sacudir', digStr: 'Fuerza de cavar', mod: 'Modificadores', speed: 'Velocidad', luckcap: 'Suerte y capacidad' };
   return { RAR, M, byName, MODS, ZONES, lootTable, PANS, SHOVELS, BAGS, SLUICES, ENCH, RECIPES, QUESTS, POTIONS, TOTEMS, EVENTS, MSTAT };

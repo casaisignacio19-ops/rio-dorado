@@ -111,6 +111,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1424;font-family:'L
 .nform{display:flex;gap:5px;margin-top:6px}.nform input{flex:1;min-width:0;font-size:16px !important;font-family:system-ui !important}
 #tc{z-index:3}
 @media (orientation:portrait){#chat{left:8px;right:8px;width:auto;top:calc(env(safe-area-inset-top) + 160px)}#cmini{left:10px;top:calc(env(safe-area-inset-top) + 170px);width:60vw}}
+#pancv{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 98px);width:min(176px,40vh);height:auto;aspect-ratio:220/272;display:none;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+@media (orientation:portrait){#pancv{width:180px;bottom:calc(env(safe-area-inset-bottom) + 130px)}}
 #rot{display:none}
 @media (orientation:portrait){#mm{width:76px;height:76px}#tc{max-width:56vw;top:calc(env(safe-area-inset-top) + 110px)}#money{font-size:19px}#act{width:96px;height:96px}#jump{right:calc(env(safe-area-inset-right) + 124px)}#feed{bottom:calc(env(safe-area-inset-bottom) + 150px)}}
 </style>
@@ -123,6 +125,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1424;font-family:'L
 <div class="hud" id="tc"><div id="zn"></div><div id="ev"></div><div id="buffs"></div></div>
 <div class="hud" id="tr"><button class="btn" onclick="G.menu()">☰ Menú</button><canvas id="mm" width="96" height="96" onclick="G.map()"></canvas></div>
 <div id="spw" class="hud"><div id="pfl">Batea</div><div class="bar"><div id="pf"></div></div><div class="bar" style="margin-top:3px;height:8px"><div id="sp"></div></div></div>
+<canvas id="pancv" width="220" height="272"></canvas>
 <div id="dm"><div id="dp"></div><div id="dq"></div></div>
 <div class="hud" id="br"><div id="hint"></div><button id="act"><span id="actl"></span></button></div>
 <button id="jump">⤒</button>
@@ -140,10 +143,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1424;font-family:'L
 <p>Empezá hablando con <b>Don Tito</b> en el Pueblo Dorado.</p>
 <button class="btn" style="width:100%;margin-top:6px" onclick="G.tutOff()">¡A buscar oro!</button></div></div>
 <script src="three.min.js"></script>
-<script src="data.js?v=3"></script>
-<script src="world.js?v=3"></script>
-<script src="game.js?v=3"></script>
-<script src="social.js?v=3"></script>
+<script src="data.js?v=4"></script>
+<script src="world.js?v=4"></script>
+<script src="game.js?v=4"></script>
+<script src="social.js?v=4"></script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>

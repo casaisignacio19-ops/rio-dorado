@@ -291,7 +291,7 @@ window.W = (function () {
     const ring = new T.Mesh(new T.RingGeometry(17.5, 18, 48), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .45, side: T.DoubleSide })); ring.rotation.x = -PI / 2; ring.position.y = .2; g.add(ring);
     g.position.set(x, H(x, z), z); scene.add(g); totems.push({ g, kind, x, z, until, top }) }
   // ---------- controles ----------
-  const input = { jx: 0, jy: 0, jump: false }; let yaw = PI * .75, pitch = .42, camDist = 11;
+  const input = { jx: 0, jy: 0, jump: false }; let yaw = PI * .75, pitch = .3, camDist = 11;
   const K = {};
   addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; K[e.key.toLowerCase()] = true });
   addEventListener('keyup', e => { K[e.key.toLowerCase()] = false });
@@ -347,13 +347,54 @@ window.W = (function () {
     // día y noche
     const t = (clock / 600 + .3) % 1, el = Math.sin(t * 2 * PI), day = clamp(el * 2 + .35, 0, 1);
     const top = new T.Color(0x0a1028).lerp(new T.Color(0x4a8ad8), day), bot = new T.Color(0x1a2240).lerp(new T.Color(0xcfe6f8), day);
-    if (st.event === 'meteor' || st.event === 'void') { top.lerp(new T.Color(0x3a1a6a), .45); bot.lerp(new T.Color(0x8a5ab0), .35) }
-    if (st.event === 'flare') { bot.lerp(new T.Color(0xffc070), .4) }
+    const ev = st.event; if (ev) { evMix = Math.min(1, evMix + dt * .6); evTop.setHex(ev.top); evBot.setHex(ev.bot); evNight = ev.night ? 1 : 0 } else evMix = Math.max(0, evMix - dt * .4);
+    const nd = lerp(day, Math.min(day, .12), evMix * evNight); if (evMix > 0) { top.copy(new T.Color(0x0a1028).lerp(new T.Color(0x4a8ad8), nd)).lerp(evTop, .8 * evMix); bot.copy(new T.Color(0x1a2240).lerp(new T.Color(0xcfe6f8), nd)).lerp(evBot, .7 * evMix) }
+    weather(dt, ev, nd, p);
     skyU.top.value.copy(top); skyU.bot.value.copy(bot); scene.fog.color.copy(bot); decor.sky.position.copy(camera.position);
-    sun.intensity = .25 + 1.35 * day; hemi.intensity = .35 + .4 * day; sun.position.set(p.x + Math.cos(t * 2 * PI) * 60, p.y + Math.max(20, el * 90), p.z + 40); sun.target.position.set(p.x, p.y, p.z);
-    renderer.toneMappingExposure = .82 + (1 - day) * .3;
+    sun.intensity = .25 + 1.35 * (evMix ? lerp(day, Math.min(day, .2), evMix * evNight) : day) + flash * 2; hemi.intensity = .35 + .4 * nd - evMix * evNight * .15 + flash * 1.5; if (ev && ev.k === 'blood') hemi.color.setHex(0xff8a8a); else if (ev && ev.k === 'aurora') hemi.color.setHex(0xa0ffd8); else hemi.color.setHex(0xdfefff); sun.position.set(p.x + Math.cos(t * 2 * PI) * 60, p.y + Math.max(20, el * 90), p.z + 40); sun.target.position.set(p.x, p.y, p.z);
+    renderer.toneMappingExposure = .82 + (1 - day) * .3 * (1 - evMix * evNight) - evMix * evNight * .25 + flash * .8;
     renderer.render(scene, camera);
   }
+  // ---------- clima de eventos ----------
+  let evMix = 0, evNight = 0, flash = 0, boltT = 5, wx = null; const evTop = new T.Color(), evBot = new T.Color();
+  function makeWeather() {
+    const N = 1400, g = new T.BufferGeometry(), pos = new Float32Array(N * 3); for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - .5) * 70; pos[i * 3 + 1] = Math.random() * 40; pos[i * 3 + 2] = (Math.random() - .5) * 70 }
+    g.setAttribute('position', new T.BufferAttribute(pos, 3)); const pm = new T.PointsMaterial({ color: 0xffffff, size: .35, transparent: true, opacity: .9, depthWrite: false });
+    const pts = new T.Points(g, pm); pts.frustumCulled = false; pts.visible = false; scene.add(pts);
+    // estrellas
+    const sg = new T.BufferGeometry(), sp = new Float32Array(900 * 3); for (let i = 0; i < 900; i++) { const a = Math.random() * 6.283, e = Math.random() * 1.3 + .1, r = 450; sp[i * 3] = Math.cos(a) * Math.cos(e) * r; sp[i * 3 + 1] = Math.sin(e) * r; sp[i * 3 + 2] = Math.sin(a) * Math.cos(e) * r }
+    sg.setAttribute('position', new T.BufferAttribute(sp, 3)); const stars = new T.Points(sg, new T.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false })); stars.frustumCulled = false; scene.add(stars);
+    // meteoritos
+    const mets = []; for (let i = 0; i < 7; i++) { const m = new T.Mesh(new T.CylinderGeometry(.25, .02, 14, 6), new T.MeshBasicMaterial({ color: 0xd8b0ff, fog: false, transparent: true, opacity: .9 })); m.visible = false; scene.add(m); mets.push({ m, t: Math.random() * 3 }) }
+    // luna (sangre / eclipse)
+    const moon = new T.Mesh(new T.SphereGeometry(18, 24, 16), new T.MeshBasicMaterial({ color: 0xff2a2a, fog: false })); moon.visible = false; scene.add(moon);
+    const corona = new T.Mesh(new T.RingGeometry(18, 30, 48), new T.MeshBasicMaterial({ color: 0xffe8b0, transparent: true, opacity: .55, side: T.DoubleSide, fog: false, blending: T.AdditiveBlending, depthWrite: false })); corona.visible = false; scene.add(corona);
+    // arcoíris
+    const rb = new T.Group(); ['#ff3a3a', '#ff9a2a', '#ffe83a', '#4ad04a', '#3a8aff', '#5a3ad0', '#a03ad0'].forEach((c, i) => { const m = new T.Mesh(new T.TorusGeometry(160 - i * 5, 2.6, 6, 64, PI), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .4, fog: false, depthWrite: false })); rb.add(m) }); rb.visible = false; scene.add(rb);
+    // aurora: cortinas de luz
+    const au = new T.Group(); for (let i = 0; i < 4; i++) { const gm = new T.PlaneGeometry(260, 70, 40, 1); const m = new T.Mesh(gm, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false, uniforms: { t: { value: 0 }, c1: { value: new T.Color(i % 2 ? 0x3affa0 : 0x5affd0) }, c2: { value: new T.Color(i % 2 ? 0xb05aff : 0x3a8aff) } },
+      vertexShader: 'uniform float t;varying vec2 vU;void main(){vU=uv;vec3 p=position;p.z+=sin(p.x*.03+t*.6)*18.+sin(p.x*.011-t*.3)*30.;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
+      fragmentShader: 'uniform float t;uniform vec3 c1;uniform vec3 c2;varying vec2 vU;void main(){float a=pow(vU.y,1.6)*(1.-vU.y)*2.6*(.6+.4*sin(vU.x*30.+t*2.));gl_FragColor=vec4(mix(c1,c2,vU.y),a*.55);}' }));
+      m.position.set((i - 1.5) * 40, 140 + i * 12, -260 + i * 30); m.rotation.x = -.25; au.add(m) } au.visible = false; scene.add(au);
+    wx = { pts, pm, stars, mets, moon, corona, rb, au } }
+  function weather(dt, ev, nd, p) { if (!wx) makeWeather(); const k = ev && ev.wx, cam = camera.position, fw = new T.Vector3(); camera.getWorldDirection(fw); fw.y = 0; fw.normalize(); const sky = (d, h, side = 0) => new T.Vector3(cam.x + fw.x * d - fw.z * side, h, cam.z + fw.z * d + fw.x * side);
+    // nieve / lluvia
+    const fall = k === 'snow' ? 'snow' : (k === 'rain' || k === 'storm') ? 'rain' : null; wx.pts.visible = !!fall && evMix > .05;
+    if (wx.pts.visible) { const a = wx.pts.geometry.attributes.position, v = fall === 'snow' ? 3 : 32; wx.pm.size = fall === 'snow' ? .35 : .12; wx.pm.color.setHex(fall === 'snow' ? 0xffffff : 0x9ac8ff); wx.pm.opacity = .9 * evMix;
+      for (let i = 0; i < a.count; i++) { let y = a.getY(i) - v * dt; if (fall === 'snow') a.setX(i, a.getX(i) + Math.sin(clock + i) * dt * .6); if (y < 0) y += 40; a.setY(i, y) } a.needsUpdate = true; wx.pts.position.set(p.x, p.y - 8, p.z) }
+    // rayos
+    flash = Math.max(0, flash - dt * 3); if (k === 'storm') { boltT -= dt; if (boltT <= 0) { boltT = 3 + Math.random() * 7; flash = 1; setTimeout(() => { flash = .7 }, 120); W.onThunder && setTimeout(W.onThunder, 300 + Math.random() * 900) } }
+    // estrellas
+    wx.stars.material.opacity = Math.max(0, 1 - nd * 1.6) * (k === 'stars' ? 1 : .7); wx.stars.position.copy(cam);
+    // meteoritos
+    for (const m of wx.mets) { m.m.visible = k === 'meteors'; if (!m.m.visible) continue; m.t -= dt; if (m.t <= 0) { m.t = 1.4 + Math.random() * 2.5; const q = sky(120 + Math.random() * 150, 0, (Math.random() - .5) * 300); m.x = q.x; m.z = q.z; m.y = 170 + Math.random() * 40 }
+      m.y -= dt * 90; m.x += dt * 70; m.m.position.set(m.x, m.y, m.z); m.m.rotation.z = -.9 }
+    // luna / eclipse
+    const moonOn = ev && (ev.k === 'blood' || ev.k === 'eclipse'); wx.moon.visible = wx.corona.visible = false;
+    if (moonOn) { wx.moon.visible = true; wx.moon.position.copy(sky(300, cam.y + 120, 90)); wx.moon.material.color.setHex(ev.k === 'blood' ? 0xc81a1a : 0x050308);
+      if (ev.k === 'eclipse') { wx.corona.visible = true; wx.corona.position.copy(wx.moon.position); wx.corona.lookAt(cam); wx.corona.material.opacity = .45 + Math.sin(clock * 2) * .1 } }
+    wx.rb.visible = ev && ev.k === 'rainbow'; if (wx.rb.visible) { wx.rb.position.copy(sky(230, -20)); wx.rb.lookAt(cam.x, -20, cam.z); wx.rb.children.forEach(m => m.material.opacity = .38 * evMix) }
+    wx.au.visible = ev && ev.k === 'aurora'; if (wx.au.visible) { wx.au.position.set(cam.x, 0, cam.z); wx.au.rotation.y = Math.atan2(-fw.x, -fw.z); wx.au.children.forEach(m => m.material.uniforms.t.value = clock) } }
   function zoneAt(x, z) { let dig = null, pan = null; for (const k in ZPOS) { const q = ZPOS[k]; if (hyp(x - q.dig[0], z - q.dig[1]) < 6) dig = +k; if (hyp(x - q.pan[0], z - q.pan[1]) < 8) pan = +k } return { dig, pan } }
   function nearNPC(x, z) { let best = null, bd = 3.6; for (const n of npcs) { const d = hyp(n.x - x, n.z - z); if (d < bd) { bd = d; best = n } } return best }
   function setGear(sc, pc) { shovelBlade.material.color.set(sc); panMat.color.set(pc) }
@@ -363,5 +404,5 @@ window.W = (function () {
       if (h < 0) { r = 40; g = 130; b = 190 } else if (hyp(wx - MOUNT.x, wz - MOUNT.z) < MOUNT.r && h > 9) { r = g = b = 235 } else if (hyp(wx - VOLC.x, wz - VOLC.z) < VOLC.r) { r = 90; g = 64; b = 56 } else if (h < 1) { r = 216; g = 192; b = 138 } else { r = 95; g = 154; b = 72 }
       img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255 }
     x.putImageData(img, 0, 0); return img }
-  return { addChar, walkChar, bubble, chars, gemAt: (x, y, z, color, rar) => { const m = new T.Mesh(OCT, new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .6 })); m.scale.setScalar(.25 + rar * .05); m.position.set(x, y, z); scene.add(m); gems.push({ m, t: 0, ox: (Math.random() - .5) * 2, oz: (Math.random() - .5) * 2 }) }, build, update, H, ZPOS, VOID, npcs, player: () => player, input, bindTouch, burst, gem, placeTotem, totems, zoneAt, nearNPC, setGear, teleport, minimap, hyp, sens: 1, shakeKick: () => shake = .15, camYaw: () => yaw };
+  return { addChar, walkChar, bubble, chars, gemAt: (x, y, z, color, rar) => { const m = new T.Mesh(OCT, new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .6 })); m.scale.setScalar(.25 + rar * .05); m.position.set(x, y, z); scene.add(m); gems.push({ m, t: 0, ox: (Math.random() - .5) * 2, oz: (Math.random() - .5) * 2 }) }, build, update, H, ZPOS, VOID, npcs, player: () => player, input, bindTouch, burst, gem, placeTotem, totems, zoneAt, nearNPC, setGear, teleport, minimap, hyp, sens: 1, _pitch: v => pitch = v, shakeKick: () => shake = .15, camYaw: () => yaw };
 })();

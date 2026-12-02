@@ -1,6 +1,6 @@
 // Guarda el juego en el celu para jugar sin internet.
 // Siempre busca primero la versión nueva en internet; si no hay conexión, usa la copia guardada.
-const C = 'rio-dorado-3d-v3';
+const C = 'rio-dorado-3d-v4';
 const F = ['./', './index.html', './data.js', './world.js', './game.js', './social.js', './three.min.js', './manifest.json', './icon-192.png', './icon-512.png', './clasico/', './clasico/index.html'];
 
 self.addEventListener('install', e => {
