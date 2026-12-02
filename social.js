@@ -186,7 +186,7 @@
   // ================= enviar en el chat =================
   async function chatSend(v) { const s = S(); v = v.trim().slice(0, 120); if (!v) return; chatAdd(s.nick, v, '#ffd23f'); const t = norm(v);
     if (/^nota\b/.test(t)) { G.addNote(v.replace(/^\s*nota\s*[:\-]?\s*/i, '')); setTimeout(() => chatAdd('', '📝 Nota guardada. Las ves en Más → Notas.', '#aaa', true), 300); return }
-    if (/admin ?abuse/.test(t)) { const m = G.adminAbuse(); setTimeout(() => m ? chatAdd('Admin', `Tranqui, el próximo admin abuse se puede en ${m} min.`, '#ffd23f') : (chatAdd('Admin', '¡ADMIN ABUSE ACTIVADO! Suerte x10 durante 3 minutos.', '#ffd23f'), botSay(pick(bots), 'ADMIN ABUSE VAMOOOS', 900)), 600); return }
+    if (/admin ?abuse/.test(t)) { const m = G.adminAbuse(); setTimeout(() => m ? chatAdd('Admin', `Tranqui, el próximo admin abuse se puede en ${m} min.`, '#ffd23f') : (chatAdd('Admin', '¡ADMIN ABUSE ACTIVADO! 10 minutos de suerte x10, venta x2 y mutaciones. ¡Miren el cielo!', '#ffd23f'), botSay(pick(bots), 'ADMIN ABUSE VAMOOOS', 900)), 600); return }
     let b = bots.find(x => t.includes(norm(x.name)) || t.includes(norm(x.name).replace(/[\d_.x]+/g, '').trim()) && norm(x.name).replace(/[\d_.x]+/g, '').trim().length > 3);
     const fresh = pend && Date.now() - pend.t < 90000; if (!b) b = fresh ? pend.b : nearestBot(); if (!b) return;
     b.hist.push({ role: 'user', content: v });

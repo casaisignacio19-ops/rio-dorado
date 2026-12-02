@@ -518,14 +518,14 @@ window.W = (function () {
     // estrellas
     wx.stars.material.opacity = Math.max(0, 1 - nd * 1.6) * (k === 'stars' ? 1 : .7); wx.stars.position.copy(cam);
     // meteoritos
-    for (const m of wx.mets) { m.m.visible = k === 'meteors'; if (!m.m.visible) continue; m.t -= dt; if (m.t <= 0) { m.t = 1.4 + Math.random() * 2.5; const q = sky(120 + Math.random() * 150, 0, (Math.random() - .5) * 300); m.x = q.x; m.z = q.z; m.y = 170 + Math.random() * 40 }
+    for (const m of wx.mets) { m.m.visible = k === 'meteors' || (ev && ev.admin); if (!m.m.visible) continue; m.t -= dt; if (m.t <= 0) { m.t = 1.4 + Math.random() * 2.5; const q = sky(120 + Math.random() * 150, 0, (Math.random() - .5) * 300); m.x = q.x; m.z = q.z; m.y = 170 + Math.random() * 40 }
       m.y -= dt * 90; m.x += dt * 70; m.m.position.set(m.x, m.y, m.z); m.m.rotation.z = -.9 }
     // luna / eclipse
     const moonOn = ev && (ev.k === 'blood' || ev.k === 'eclipse'); wx.moon.visible = wx.corona.visible = false;
     if (moonOn) { wx.moon.visible = true; wx.moon.position.copy(sky(300, cam.y + 120, 90)); wx.moon.material.color.setHex(ev.k === 'blood' ? 0xc81a1a : 0x050308);
       if (ev.k === 'eclipse') { wx.corona.visible = true; wx.corona.position.copy(wx.moon.position); wx.corona.lookAt(cam); wx.corona.material.opacity = .45 + Math.sin(clock * 2) * .1 } }
-    wx.rb.visible = ev && ev.k === 'rainbow'; if (wx.rb.visible) { wx.rb.position.copy(sky(230, -20)); wx.rb.lookAt(cam.x, -20, cam.z); wx.rb.children.forEach(m => m.material.opacity = .38 * evMix) }
-    wx.au.visible = ev && ev.k === 'aurora'; if (wx.au.visible) { wx.au.position.set(cam.x, 0, cam.z); wx.au.rotation.y = Math.atan2(-fw.x, -fw.z); wx.au.children.forEach(m => m.material.uniforms.t.value = clock) } }
+    wx.rb.visible = ev && (ev.k === 'rainbow' || ev.admin); if (wx.rb.visible) { wx.rb.position.copy(sky(230, -20)); wx.rb.lookAt(cam.x, -20, cam.z); wx.rb.children.forEach(m => m.material.opacity = .38 * evMix) }
+    wx.au.visible = ev && (ev.k === 'aurora' || ev.admin); if (wx.au.visible) { wx.au.position.set(cam.x, 0, cam.z); wx.au.rotation.y = Math.atan2(-fw.x, -fw.z); wx.au.children.forEach(m => m.material.uniforms.t.value = clock) } }
   // Zona donde estás: se cava en cualquier parte de la orilla cerca del cartel y se sacude en cualquier agua de la zona
   function zoneAt(x, z) { let dig = null, pan = null, bd = 1e9, bp = 1e9; const inWater = waterAt(x, z) > H(x, z) + .25;
     for (const k in ZPOS) { const q = ZPOS[k], dd = hyp(x - q.dig[0], z - q.dig[1]), dp = Math.min(hyp(x - q.pan[0], z - q.pan[1]), dd);

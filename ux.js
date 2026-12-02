@@ -17,13 +17,13 @@
     document.body.appendChild(d); requestAnimationFrame(() => { d.style.left = r.left + 20 + 'px'; d.style.top = r.top + 10 + 'px'; d.style.opacity = .2 }); setTimeout(() => d.remove(), 800) }
   // ===== revelación de hallazgos (animación grande) =====
   const revQ = []; let revBusy = false;
-  function reveal(it, isNew) { revQ.push([it, isNew]); if (!revBusy) nextReveal() }
-  function nextReveal() { const r = revQ.shift(); if (!r) { revBusy = false; return } revBusy = true; const [it, isNew] = r, m = R.byName[it.m], rar = R.RAR[m.r], md = it.mod ? R.MODS.find(q => q.n === it.mod) : null, el = $('reveal');
+  function reveal(it, isNew, small) { revQ.push([it, isNew, small]); if (!revBusy) nextReveal() }
+  function nextReveal() { const r = revQ.shift(); if (!r) { revBusy = false; return } revBusy = true; const [it, isNew, small] = r, m = R.byName[it.m], rar = R.RAR[m.r], md = it.mod ? R.MODS.find(q => q.n === it.mod) : null, el = $('reveal');
     el.style.setProperty('--rc', rar.c); el.innerHTML = `<div class="rays"></div><div class="rcard"><div class="rtag" style="background:${rar.c}">${rar.n.toUpperCase()}</div>${isNew ? '<div class="rnew">¡NUEVO!</div>' : ''}<canvas id="rgem" width="200" height="200"></canvas>
       <b class="rname">${esc(it.m)}</b>${md ? `<div class="rmod" style="color:${md.c};border-color:${md.c}">✨ ${md.n} x${md.x}</div>` : ''}<div class="rinfo">${G.kgf(it.kg)} · <span>$${fmt(G.value(it))}</span></div><small>Tocá para seguir</small></div>`;
-    el.className = 'on r' + m.r; drawGem($('rgem'), m, md); for (let i = 0; i < 18 + m.r * 10; i++) confetti(rar.c, md ? md.c : '#fff');
+    el.className = 'on r' + m.r + (small ? ' small' : ''); drawGem($('rgem'), m, md); if (!small) for (let i = 0; i < 18 + m.r * 10; i++) confetti(rar.c, md ? md.c : '#fff');
     const base = 523 + m.r * 60; [0, 4, 7, 12, 16].slice(0, 2 + Math.min(3, m.r)).forEach((s2, i) => G.tone(base * Math.pow(2, s2 / 12), .25, 'triangle', .18, 0, i * .09)); if (m.r >= 4) { W.camShake(1); G.tone(base / 2, 1.2, 'sine', .25, 0, .1) }
-    const close = () => { if (!el.classList.contains('on')) return; el.className = 'out'; setTimeout(() => { el.className = ''; nextReveal() }, 250) }; el.onclick = close; setTimeout(close, 1800 + m.r * 500) }
+    const close = () => { if (!el.classList.contains('on')) return; el.className = 'out'; setTimeout(() => { el.className = ''; nextReveal() }, 250) }; el.onclick = close; setTimeout(close, small ? 1100 : 1800 + m.r * 500) }
   function drawGem(cv, m, md) { const x = cv.getContext('2d'), c = 100; let t0 = performance.now(); const sides = m.r >= 4 ? 8 : m.r >= 2 ? 6 : 5;
     (function fr() { if (!cv.isConnected) return; const t = (performance.now() - t0) / 1000, s = Math.min(1, t * 3) * (1 + Math.sin(t * 3) * .04); x.clearRect(0, 0, 200, 200); x.save(); x.translate(c, c); x.scale(s, s);
       x.shadowColor = md ? md.c : m.c; x.shadowBlur = 40; x.rotate(t * .6); x.fillStyle = m.c; x.beginPath(); for (let i = 0; i < sides; i++) { const a = i / sides * 6.283, rr = i % 2 ? 54 : 70; x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) } x.closePath(); x.fill(); x.shadowBlur = 0;
@@ -31,9 +31,14 @@
       for (let i = 0; i < 4; i++) { const a = t * 2 + i * 1.57, r = 85; x.fillStyle = '#fff'; x.globalAlpha = .5 + .5 * Math.sin(t * 5 + i); x.beginPath(); x.arc(Math.cos(a) * r, Math.sin(a) * r, 3, 0, 7); x.fill() } x.restore(); requestAnimationFrame(fr) })() }
   function confetti(c1, c2) { const d = document.createElement('i'); d.className = 'conf'; d.style.background = Math.random() < .5 ? c1 : c2; d.style.left = '50%'; d.style.top = '45%'; document.body.appendChild(d);
     const a = Math.random() * 6.28, v = 120 + Math.random() * 260; requestAnimationFrame(() => { d.style.transform = `translate(${Math.cos(a) * v}px,${Math.sin(a) * v + 120}px) rotate(${Math.random() * 720}deg)`; d.style.opacity = 0 }); setTimeout(() => d.remove(), 1500) }
-  G.onPan = (items, best) => { if (!best) return; const s = S(); const good = items.map(q => q.it).filter(it => R.byName[it.m].r >= 2 || it.mod).sort((a, b) => G.value(b) - G.value(a)).slice(0, 3);
-    good.forEach(it => reveal(it, (s.foundN || {})[it.m] === undefined)); for (const q of items) { s.foundN = s.foundN || {}; s.foundN[q.it.m] = 1 }
-    if (!good.length) { const m = R.byName[best.m]; floatTxt(`${best.m}!`, R.RAR[m.r].c, innerWidth / 2 - 40, innerHeight * .38) } };
+  // la animación depende de la rareza: épico o más = completa, raro = corta, el resto = texto chiquito
+  G.onPan = (items, best) => { if (!best) return; const s = S(); s.foundN = s.foundN || {}; const isNew = it => s.foundN[it.m] === undefined;
+    const big = items.map(q => q.it).filter(it => R.byName[it.m].r >= 3).sort((a, b) => G.value(b) - G.value(a)).slice(0, 3);
+    const mid = items.map(q => q.it).filter(it => R.byName[it.m].r === 2).sort((a, b) => G.value(b) - G.value(a)).slice(0, big.length ? 0 : 1);
+    big.forEach(it => reveal(it, isNew(it))); mid.forEach(it => reveal(it, isNew(it), true));
+    let k = 0; for (const q of items) if (q.m.r <= 1 && (q.it.mod || isNew(q.it)) && k < 3) { floatTxt(`${isNew(q.it) ? '📖 ' : ''}${q.it.m}${q.it.mod ? ' ' + q.it.mod : ''}`, R.RAR[q.m.r].c, innerWidth / 2 - 60, innerHeight * (.34 + k * .06)); k++ }
+    for (const q of items) s.foundN[q.it.m] = 1;
+    if (!big.length && !mid.length && !k) { const m = R.byName[best.m]; floatTxt(`${best.m}`, R.RAR[m.r].c, innerWidth / 2 - 40, innerHeight * .38) } };
   G.unlocksAt = lv => { const z = ORDER.filter(z => R.ZONES[z].lv === lv).map(z => R.ZONES[z].n), g = [...R.PANS, ...R.SHOVELS].filter(x => x.lv === lv).map(x => x.n); const all = [...z, ...g]; return all.length ? '<br>🔓 ' + all.join(', ') : '' };
   // dinero que sube contando
   let shown = null; function moneyTick(dt) { const t = S().money; if (shown === null) shown = t; shown += (t - shown) * Math.min(1, dt * 7); if (Math.abs(t - shown) < 1) shown = t; $('money').textContent = '$' + fmt(shown) }

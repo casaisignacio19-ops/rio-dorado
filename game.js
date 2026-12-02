@@ -45,7 +45,7 @@
     st.digSpd = sh.spd * (1 + (mu.digSpd || 0));
     st.size = (pan.pas.size || 0) + (e.size || 0) + (g.size || 0) + (mu.size || 0) + (ev && ev.size || 0);
     st.mod = (pan.pas.mod || 0) + (e.mod || 0) + (g.mod || 0) + (mu.mod || 0);
-    st.sell = (e.sell || 0) + S.sellB + (mu.sell || 0) + (po.sellP || 0) + (ev && ev.sell || 0);
+    st.sell = (S.admin > now() ? 1 : 0) + (e.sell || 0) + S.sellB + (mu.sell || 0) + (po.sellP || 0) + (ev && ev.sell || 0);
     st.speed = 1 + (g.speed || 0) + (mu.speed || 0);
     st.t = sh.t; st.bag = R.BAGS[S.bag].c;
     return st;
@@ -64,6 +64,7 @@
     if (z === 99 && Math.random() < .25) mod = 'del Vacío';
     else if (Math.random() < .04 * (1 + st.mod) * (ev && ev.modX || 1)) { const ws = R.MODS.filter(q => q.w), tot = ws.reduce((a, q) => a + q.w, 0); let r = Math.random() * tot; for (const q of ws) { r -= q.w; if (r <= 0) { mod = q.n; break } } }
     if (!mod && ev && ev.mut && z !== 99 && Math.random() < ev.mc) mod = ev.mut;
+    if (!mod && S.admin > now() && z !== 99 && Math.random() < .25) { const em = R.MODS.filter(q => !q.w && q.n !== 'del Vacío'); mod = em[Math.floor(Math.random() * em.length)].n }
     return { id: S.nid++, m: m.n, kg, mod, lock: m.r >= 4 };
   }
   const modX = n => n ? R.MODS.find(q => q.n === n).x : 1;
@@ -71,7 +72,9 @@
   const rarOf = it => R.byName[it.m].r;
   // ---------- estado de juego en vivo ----------
   const G = window.G = {}; let combo = 0, comboT = 0, digHold = false, digV = 0, spinActive = false, spinRate = 0, panRot = 0, stepT = 0, streak = 0, lastEv = null, panItems = null, panZoneR = 0, panShow = 0, panKick = 0, fill = 0, shakeP = 0, shakeCd = 0, holding = false, digPh = 0, panZone = 0, msg = '', lastZone = 0;
-  const live = () => ({ panFill: fill / Math.max(1, stats().cap), keys: S.keys, sluice: S.sluice, voidOpen: eventNow() && eventNow().k === 'void', event: eventNow(), frozen: !!openP, speedMult: stats().speed });
+  const ADMIN_EV = { k: 'admin', n: '👑 ADMIN ABUSE', d: 'Suerte x10, venta x2 y mutaciones de todos los eventos', top: 0x2a0a60, bot: 0xff9ae8, night: true, wx: 'meteors', admin: true, col: '#c89a10' };
+  const curEv = () => S.admin > now() ? Object.assign({ end: S.admin }, ADMIN_EV) : eventNow();
+  const live = () => ({ panFill: fill / Math.max(1, stats().cap), keys: S.keys, sluice: S.sluice, voidOpen: eventNow() && eventNow().k === 'void', event: curEv(), frozen: !!openP, speedMult: stats().speed });
   // ---------- UI helpers ----------
   let toastT = 0; function toast(t, c) { const el = $('toast'); el.innerHTML = t; el.style.borderColor = c || '#ffd23f'; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600) }
   function feed(html, c) { const el = document.createElement('div'); el.className = 'fi'; el.style.borderLeftColor = c || '#fff'; el.innerHTML = html; $('feed').prepend(el); setTimeout(() => el.classList.add('out'), 3200); setTimeout(() => el.remove(), 3800); while ($('feed').children.length > 3) $('feed').lastChild.remove() }
@@ -390,13 +393,13 @@
   function updGear() { const pc = ['#9a6a4a', '#5a8aff', '#9aa0aa', '#d8dfe8', '#ffd23f', '#c04a4a', '#7a5aff', '#cff4ff', '#7ad8ff', '#3ad07a', '#ff6a1a', '#bfeaff', '#ff7af0'][S.pan], sc = ['#8a7a6a', '#9aa0aa', '#c0c8d0', '#e8eef4', '#7a8090', '#e8a020', '#ffd23f', '#7a5aff', '#cff4ff', '#bfe8ff', '#3ad07a', '#ff6a1a', '#bfeaff', '#3aff7a'][S.shovel]; W.setGear(sc, pc) }
   let hudT = 0, mmT = 0;
   function hud(dt) {
-    const p = W.player(), st = stats(), z = W.zoneAt(p.x, p.z), n = openP ? null : W.nearNPC(p.x, p.z), ev = eventNow();
+    const p = W.player(), st = stats(), z = W.zoneAt(p.x, p.z), n = openP ? null : W.nearNPC(p.x, p.z), ev = curEv();
     const inVoid = ev && ev.k === 'void' && W.hyp(p.x - W.VOID.x, p.z - W.VOID.z) < 7;
     const zoneHere = z.dig || z.pan; if (zoneHere && zoneHere !== lastZone) { if (!S.zones[zoneHere]) { S.zones[zoneHere] = 1; const Z = R.ZONES[zoneHere], rm = Math.round(300 * Math.pow(3.2, Z.t)); S.money += rm; S.shards += 10; G.big ? G.big(`📍 ${Z.n.toUpperCase()}`, `¡Zona nueva! +$${fmt(rm)} · 💎 10 · ya podés viajar acá`, '#7ad8ff') : toast(`📍 Descubriste ${Z.n}`); sfx.lvl(); save() } $('zn').textContent = R.ZONES[zoneHere].n } lastZone = zoneHere || lastZone;
     if (!zoneHere && !inVoid) $('zn').textContent = W.hyp(p.x + 38 * W.K, p.z - 36 * W.K) < 30 * W.K ? 'Pueblo Dorado' : W.hyp(p.x - 42 * W.K, p.z + 6 * W.K) < 28 * W.K ? 'Fortuna' : ''; if (inVoid) $('zn').textContent = 'Grieta del Vacío';
     // acción contextual
     let act = '', sub = '';
-    const nbt = !n && G.nearChar && G.nearChar(p); const wp = !n && !nbt && W.nearWay(p.x, p.z, 3.2); if (wp) { S.ways = S.ways || {}; if (!S.ways[wp.id]) { S.ways[wp.id] = 1; W.setWay(wp.id, true); sfx.lvl(); G.big ? G.big('⚑ PIEDRA DE VIAJE', `${wp.n}: ya podés viajar acá desde cualquier piedra`, '#6af0ff') : toast('⚑ ' + wp.n); save() } }
+    const nc = G.nearChar && G.nearChar(p), nbt = !n && nc && nc.merchant ? nc : null; $('tradeBtn').style.display = nc && !nc.merchant && !openP ? 'flex' : 'none'; G._nearBot = nc && !nc.merchant ? nc : null; const wp = !n && !nbt && W.nearWay(p.x, p.z, 3.2); if (wp) { S.ways = S.ways || {}; if (!S.ways[wp.id]) { S.ways[wp.id] = 1; W.setWay(wp.id, true); sfx.lvl(); G.big ? G.big('⚑ PIEDRA DE VIAJE', `${wp.n}: ya podés viajar acá desde cualquier piedra`, '#6af0ff') : toast('⚑ ' + wp.n); save() } }
     if (n) { act = 'talk'; sub = n.n } else if (nbt) { act = 'char'; sub = nbt.name } else if (wp) { act = 'way'; sub = 'Piedra de viaje' } else if ((z.pan || inVoid) && fill > 0) { act = 'shake'; sub = S.set.auto ? 'Sacudiendo solo…' : 'Girá la rueda con el dedo ↻' } else if (z.dig) { act = 'dig'; sub = fill >= st.cap ? 'Batea llena: andá al agua' : S.set.auto ? 'Cavando solo…' : 'Mantené apretado y soltá en el verde' } else if (z.pan && fill <= 0) { sub = 'Primero cavá en la orilla' }
     const ab = $('act'); ab.dataset.a = act; ab.className = act ? 'on ' + (act === 'char' || act === 'way' ? 'talk' : act) : ''; $('actl').textContent = act === 'char' ? (nbt.merchant ? '🧳 Ver' : '🤝 Cambiar') : act === 'way' ? '⚑ Viajar' : act === 'talk' ? 'Hablar' : act === 'shake' ? '🌀 Girá' : act === 'dig' ? 'Cavar' : ''; $('hint').textContent = sub;
     // medidor de cavar
@@ -417,7 +420,7 @@
     $('bag').textContent = `${S.inv.length}/${st.bag}`; $('bag').className = S.inv.length >= st.bag ? 'full' : '';
     let evt = ''; if (ev) { evt = `<b>${ev.n}</b> · ${Math.ceil((ev.end - now()) / 1000 / 60)} min`; G._ev = ev } else { const nx = (Math.floor(now() / EVP) + 1) * EVP, ne = eventNow(nx); evt = `Próximo: ${ne.n} · ${Math.ceil((nx - now()) / MIN)} min`; G._ev = ne }
     $('ev').innerHTML = evt; $('ev').className = ev ? 'live' : ''; $('ev').style.background = ev ? ev.col : ''; if (ev && ev.k !== lastEv) { toast(`🌌 ${ev.n}: ${ev.d}`, ev.col); sfx.lvl() } lastEv = ev ? ev.k : null;
-    const ps = Object.keys(S.pot).filter(k => S.pot[k] > now()).map(k => `<span>${R.POTIONS.find(x => x.id === k).n.replace('Poción', '🧪')} ${Math.ceil((S.pot[k] - now()) / 1000)}s</span>`); if (totemAt('luck')) ps.push('<span>🟢 Tótem suerte</span>'); if (S.admin > now()) ps.push(`<span style="background:#c89a10">👑 ADMIN ABUSE suerte x10 ${Math.ceil((S.admin - now()) / 1000)}s</span>`); if (totemAt('str')) ps.push('<span>🟠 Tótem fuerza</span>'); $('buffs').innerHTML = ps.join('');
+    const ps = Object.keys(S.pot).filter(k => S.pot[k] > now()).map(k => `<span>${R.POTIONS.find(x => x.id === k).n.replace('Poción', '🧪')} ${Math.ceil((S.pot[k] - now()) / 1000)}s</span>`); if (totemAt('luck')) ps.push('<span>🟢 Tótem suerte</span>'); if (S.admin > now()) ps.push(`<span style="background:linear-gradient(90deg,#c89a10,#c040ff);font-weight:800">👑 ADMIN ABUSE · suerte x10 · venta x2 · ${Math.floor((S.admin - now()) / MIN)}:${String(Math.floor((S.admin - now()) / 1000) % 60).padStart(2, '0')}</span>`); if (totemAt('str')) ps.push('<span>🟠 Tótem fuerza</span>'); $('buffs').innerHTML = ps.join('');
     for (const q of W.npcs) if (q.role === 'quest') q.mark.visible = questsOf(q.id).length > 0;
     mmT -= .2; if (mmT <= 0) { mmT = .6; drawMap($('mm')) }
     if (openP === 'Mecánico' || openP === 'Alquimista') { /* refresco liviano */ }
@@ -455,6 +458,6 @@
   }
   G.tutOff = () => { $('tut').classList.remove('on'); unlockAudio(); sfx.click() };
   G._S = () => S; G.questReady = q => questReady(q); G.roll = roll; G.rarOf = rarOf; G.doSell = doSell; G.take = take; G.addXPp = x => addXP(x); G.fadeTo = fadeTo; G.reopen = () => reopen(); G.digZone = z => digZoneOK(z); G.panel = panel; G.setLast = f => lastOpen = f; G.value = value; G.gearFx = gearFx; G.isEq = isEq; G.NPC_SHOP = NPC_SHOP; G.xpNeed = xpNeed; G.ench = ench; G.canBuy = canBuy; G.esc = esc; G.kgf = kgf; G.hasAll = hasAll; G.fill = () => fill; G.statName = statName; G.fmtStat = fmtStat; G.talkTo = n => talk(n); G.curNPC = () => curNPC; G.tone = tone; G.save = save; G.toast = toast; G.feed = feed; G.sfx = sfx; G.stats = stats; G.eventNow = eventNow; G.questsOf = questsOf; G.fmt = fmt; G.count = count; G.unlock = unlockAudio; G.audio = () => AC && { AC, MG }; G.isOpen = () => !!openP; G.npcById = npcById; G.digZoneOK = digZoneOK; G.museumBonus = museumBonus;
-  G.adminAbuse = () => { if (now() < S.adminCD) return Math.ceil((S.adminCD - now()) / MIN); S.adminCD = now() + 60 * MIN; S.admin = now() + 3 * MIN; save(); sfx.lvl(); toast('👑 ¡ADMIN ABUSE! Suerte x10 durante 3 minutos', '#ffd23f'); return 0 }; G._fill = v => fill = v; G._roll = roll; G._stats = stats; G._table = table;
+  G.adminAbuse = () => { if (now() < S.adminCD) return Math.ceil((S.adminCD - now()) / MIN); S.adminCD = now() + 60 * MIN; S.admin = now() + 10 * MIN; save(); sfx.lvl(); [0, 300, 600, 900].forEach((d, i) => setTimeout(() => [523, 659, 784, 1047].forEach((f, k) => tone(f * (1 + i * .12), .25, 'triangle', .15, 0, k * .06)), d)); G.big && G.big('👑 ¡ADMIN ABUSE!', '10 minutos: suerte x10, venta x2, mutaciones de todos los eventos, meteoritos y aurora', '#ffd23f'); const f = $('flash'); f.style.transition = 'none'; f.style.background = 'radial-gradient(circle,#fff0,#ffd23f)'; f.style.opacity = .8; setTimeout(() => { f.style.transition = 'opacity 1.5s'; f.style.opacity = 0 }, 50); return 0 };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
