@@ -7,7 +7,7 @@
   // ================= conocimiento del juego =================
   const MIN_N = R.M.map(m => ({ m, k: norm(m.n) })).sort((a, b) => b.k.length - a.k.length);
   const ZONE_AL = { 1: ['arroyo manso', 'arroyo'], 2: ['depositos del arroyo', 'depositos', 'deposito'], 3: ['rio fortuna'], 4: ['playa del ocaso', 'playa', 'ocaso'], 5: ['delta fortuna', 'delta'],
-    6: ['gruta cristal', 'gruta', 'cristal'], 7: ['arenas volcanicas', 'arenas', 'volcanicas', 'volcan'], 8: ['rio helado', 'helado'], 9: ['cumbre helada', 'cumbre', 'montana', 'nieve'], 10: ['horno de magma', 'horno', 'magma', 'lava'], 11: ['jardin sakura', 'jardin perdido', 'jardin', 'sakura', 'cerezos'] };
+    6: ['gruta cristal', 'gruta', 'cristal'], 7: ['arenas volcanicas', 'arenas', 'volcanicas', 'volcan'], 8: ['rio helado', 'helado'], 9: ['cumbre helada', 'cumbre', 'montana', 'nieve'], 10: ['horno de magma', 'horno', 'magma', 'lava'], 12: ['oasis del desierto', 'oasis', 'desierto'], 13: ['caverna secreta', 'secreta', 'cascada'], 11: ['jardin sakura', 'jardin perdido', 'jardin', 'sakura', 'cerezos'] };
   const PLACES = [
     { k: ['pueblo dorado', 'pueblo'], n: 'Pueblo Dorado', x: -38, z: 36, d: 'el pueblo donde empezás: Mercader, Tendero, Mecánico, Herrera y Don Tito' },
     { k: ['fortuna'], n: 'Fortuna', x: 42, z: -6, d: 'el pueblo grande: Museo, Altar de Encantar, Alquimista, Vendedor de Esquirlas y otra tienda' },
@@ -35,7 +35,7 @@
     return `${Z.n} queda ${dirTo(p[0], p[1])}. Pide ${list(req)}${why ? ` (a vos todavía te falta: ${why.toLowerCase()})` : ' y vos ya podés'}. Lo más raro que sale ahí: ${list(best)}` }
   function placeOf(pl) { if (pl.id) { const n = G.npcById(pl.id); return n ? { n: n.n, x: n.x, z: n.z } : null } return { n: pl.n, x: pl.x * W.K, z: pl.z * W.K } }
   function nextBuy() { const s = S(), out = [];
-    const np = R.PANS.findIndex((p, i) => i > s.pan && !s.owned.pan.includes(i)), ns = R.SHOVELS.findIndex((p, i) => i > s.shovel && !s.owned.shovel.includes(i));
+    const np = R.PANS.findIndex((p, i) => i > s.pan && p.shop !== 'pase' && !s.owned.pan.includes(i)), ns = R.SHOVELS.findIndex((p, i) => i > s.shovel && !s.owned.shovel.includes(i));
     const shopName = k => ({ pueblo: 'la tienda del Pueblo Dorado', fortuna: 'la tienda de Fortuna', gruta: 'la tienda de la Gruta', volcan: 'la Forja del Volcán', cumbre: 'el Refugio de la Cumbre', jardin: 'la tienda del Jardín' }[k]);
     if (np >= 0) { const p = R.PANS[np]; out.push(`la ${p.n} ($${fmt(p.p)}, en ${shopName(p.shop)}${p.lv ? ', nivel ' + p.lv : ''})${s.money >= p.p ? ' que ya te alcanza' : ` (te faltan $${fmt(p.p - s.money)})`}`) }
     if (ns >= 0) { const p = R.SHOVELS[ns]; out.push(`la ${p.n} ($${fmt(p.p)}, dureza ${p.t}, en ${shopName(p.shop)})${s.money >= p.p ? ' que ya te alcanza' : ` (te faltan $${fmt(p.p - s.money)})`}`) }
@@ -254,7 +254,7 @@
       if (!sessionStorage.getItem('rd_fix')) { sessionStorage.setItem('rd_fix', '1'); const go = () => location.reload(); (window.caches ? caches.keys().then(k => Promise.all(k.map(n => caches.delete(n)))) : Promise.resolve()).then(go, go); } return }
     buildUI(); try { spawnBots() } catch (e) { console.error(e); bots = [] } chatAdd('', 'Hay más buscadores en el servidor. Escribí en el chat para hablarles (nombralos para elegir a quién). Escribí "admin abuse" si te animás.', '#aaa', true);
     setTimeout(() => botSay(pick(bots.slice(0, 2)), `hola ${s_nick()}! bienvenido al río`), 4000);
-    let last = performance.now(); (function tick(t) { const dt = Math.min(.05, (t - last) / 1000); last = t; try { botTick(dt); chatT -= dt; if (chatT <= 0) { chatT = rnd(25, 50); if (!busy) ambient() } } catch (e) { console.error(e) } requestAnimationFrame(tick) })(last);
+    let last = performance.now(); (function tick(t) { if (t - last < 33) { requestAnimationFrame(tick); return } const dt = Math.min(.05, (t - last) / 1000); last = t; try { botTick(dt); chatT -= dt; if (chatT <= 0) { chatT = rnd(25, 50); if (!busy) ambient() } } catch (e) { console.error(e) } requestAnimationFrame(tick) })(last);
     // reacción a hallazgos buenos
     G.onFind = (it, m) => { if (m.r >= 4 && Math.random() < .8) botSay(nearestBot(), pick([`@${s_nick()} QUÉ SUERTE, ${it.m}!!`, `no puede ser, ${low(it.m)}??`, `pasame un poco de tu suerte @${s_nick()}`]), 1500) };
     G.onLevel = l => { if (l % 5 === 0 && Math.random() < .7) botSay(pick(bots), `gg nivel ${l} @${s_nick()}`, 1200) };

@@ -183,6 +183,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1424;font-family:'L
 #reveal.r4 .rays,#reveal.r5 .rays,#reveal.r6 .rays{opacity:.5;animation-duration:4s}
 .conf{position:fixed;z-index:11;width:9px;height:14px;border-radius:2px;pointer-events:none;transition:transform 1.3s cubic-bezier(.1,.6,.3,1),opacity 1.3s ease-in}
 #spellBtn{display:none}
+#comboS{position:absolute;top:-26px;left:50%;transform:translateX(-50%);white-space:nowrap;font:900 18px system-ui;text-shadow:0 2px 3px #000;pointer-events:none}
+.wheelw{position:relative;display:flex;justify-content:center}#wheelc{width:min(280px,60vh);height:min(280px,60vh)}.wptr{position:absolute;top:-6px;left:50%;transform:translateX(-50%);font-size:30px;color:#fff;text-shadow:0 2px 4px #000}
+.ib.glow{animation:gl 1.2s infinite;border-color:#ffd23f}@keyframes gl{50%{box-shadow:0 0 14px #ffd23f;transform:scale(1.08)}}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}.pt{background:rgba(0,0,0,.3);border:2px solid rgba(255,255,255,.1);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:3px;align-items:center;text-align:center}
+.pt b{font-size:16px;color:#ffd23f}.pt small{font-size:10.5px;min-height:28px}.pt.ok{border-color:#5fd16a}.pt.got{opacity:.5}.pt.big{border-color:#ffd23f;background:rgba(255,210,63,.12)}
+.trade{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.trade>div{flex:1;min-width:200px}.tarr{flex:0!important;min-width:0!important;font-size:30px}
+#chalB{position:fixed;z-index:3;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 62px);background:rgba(160,30,30,.85);border:2px solid #ffb0b0;border-radius:10px;padding:3px 10px;font:600 12px system-ui;display:none;pointer-events:none;white-space:nowrap}
 #rot{display:none}
 @media (orientation:portrait){#mm{width:76px;height:76px}#tc{max-width:60vw;top:calc(env(safe-area-inset-top) + 200px)}#money{font-size:19px}#act{width:96px;height:96px}#jump{right:calc(env(safe-area-inset-right) + 124px)}#feed{bottom:calc(env(safe-area-inset-bottom) + 150px)}}
 </style>
@@ -199,7 +206,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1424;font-family:'L
 <canvas id="pancv" width="440" height="330"></canvas>
 <div id="dm"><div id="dfill"></div><div id="dp"></div><div id="dq"></div></div>
 <div class="hud" id="br"><div id="hint"></div><button id="act"><span id="actl"></span></button></div>
-<div id="spin"><div id="ringS"></div><div id="knobS"><i></i></div><span>↻</span></div><button id="jump">⤒</button><button id="autoBtn">AUTO</button>
+<div id="spin"><div id="ringS"></div><div id="knobS"><i></i></div><span>↻</span><b id="comboS"></b></div><button id="jump">⤒</button><button id="autoBtn">AUTO</button>
 <div id="feed"></div>
 <div id="toast"></div><div id="reveal"></div><div id="big"></div><div id="flash"></div>
 <div id="panel"><div id="pw"><div id="ph"><span id="pt"></span><button id="px" onclick="G.close()">✕</button></div><div id="pb"></div></div></div>
@@ -214,11 +221,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1424;font-family:'L
 <p>Empezá hablando con <b>Don Tito</b> en el Pueblo Dorado.</p>
 <button class="btn" style="width:100%;margin-top:6px" onclick="G.tutOff()">¡A buscar oro!</button></div></div>
 <script src="three.min.js"></script>
-<script src="data.js?v=8"></script>
-<script src="world.js?v=8"></script>
-<script src="game.js?v=8"></script>
-<script src="social.js?v=8"></script>
-<script src="ux.js?v=8"></script>
+<script src="data.js?v=9"></script>
+<script src="world.js?v=9"></script>
+<script src="game.js?v=9"></script>
+<script src="social.js?v=9"></script>
+<script src="ux.js?v=9"></script>
+<script src="extra.js?v=9"></script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>

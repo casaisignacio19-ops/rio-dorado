@@ -9,12 +9,12 @@ window.W = (function () {
   const fbm = (x, z) => noise(x * .03, z * .03) * .6 + noise(x * .08, z * .08) * .3 + noise(x * .2, z * .2) * .1;
   // ---------- forma del mundo: isla principal + isla del volcán + isla nevada ----------
   const K = 1.35; // escala del mundo
-  const MAIN = { x: 0, z: 0, k: 'main' }, CALD = { x: 330, z: 30, k: 'cald' }, SNOW = { x: -20, z: -330, k: 'snow' }, SAK = { x: -250, z: 225, k: 'sak' }, ISLES = [MAIN, CALD, SNOW, SAK];
-  const coastR = (isl, a) => isl === MAIN ? 160 + 12 * Math.sin(3 * a) + 8 * Math.sin(5 * a + 1) : (isl === SAK ? 80 : 92) + 7 * Math.sin(4 * a + (isl === CALD ? 0 : isl === SNOW ? 2 : 4)) + 4 * Math.sin(7 * a);
+  const MAIN = { x: 0, z: 0, k: 'main' }, CALD = { x: 330, z: 30, k: 'cald' }, SNOW = { x: -20, z: -330, k: 'snow' }, SAK = { x: -250, z: 225, k: 'sak' }, DES = { x: 330, z: -320, k: 'des' }, ISLES = [MAIN, CALD, SNOW, SAK, DES];
+  const coastR = (isl, a) => isl === MAIN ? 160 + 12 * Math.sin(3 * a) + 8 * Math.sin(5 * a + 1) : (isl === SAK ? 80 : isl === DES ? 86 : 92) + 7 * Math.sin(4 * a + (isl === CALD ? 0 : isl === SNOW ? 2 : isl === DES ? 5 : 4)) + 4 * Math.sin(7 * a);
   const RIVER = [[-140, 90], [-100, 58], [-65, 30], [-32, 8], [0, -14], [28, -36], [55, -60], [80, -84], [102, -106], [125, -128]];
-  const CAVE = { x: -88, z: -70, r: 26, ent: [-60, -42] }, MASSIF = { x: -95, z: -82, h: 34, r: 62 };
+  const SECRET = { x: -126, z: -66 }, CAVE = { x: -88, z: -70, r: 26, ent: [-60, -42] }, MASSIF = { x: -95, z: -82, h: 34, r: 62 };
   const GARD = { x: -250, z: 225, r: 24 };
-  const LAKES = [{ x: -150, z: 98, r: 9, lvl: 0, d: 2.2 }, { x: -96, z: -64, r: 9, lvl: 0, d: 2.4 }, { x: -250, z: 228, r: 12, lvl: 0, d: 2.4 }, { x: -20, z: -262, r: 11, lvl: 0, d: 2.4 }];
+  const LAKES = [{ x: -150, z: 98, r: 9, lvl: 0, d: 2.2 }, { x: -96, z: -64, r: 9, lvl: 0, d: 2.4 }, { x: -250, z: 228, r: 12, lvl: 0, d: 2.4 }, { x: -20, z: -262, r: 11, lvl: 0, d: 2.4 }, { x: 330, z: -318, r: 11, lvl: 0, d: 2.4 }, { x: -128, z: -70, r: 5, lvl: 0, d: 1.8 }];
   const FLATS = [{ x: -38, z: 36, r: 16, h: 2.4 }, { x: 42, z: -6, r: 18, h: 2.6 }, { x: 265, z: 30, r: 13, h: 2.4 }, { x: -32, z: -250, r: 9, h: 2.2 }, { x: -230, z: 200, r: 10, h: 2.6 }];
   const HIGHLAKES = [{ x: -20, z: -330, r: 8, lvl: 29.5, d: 2.2, kind: 'ice' }, { x: 338, z: 30, r: 7, lvl: 12.3, d: 1.6, kind: 'lava' }];
   function riverInfo(x, z) { let best = 1e9, bt = 0, bi = 0;
@@ -37,6 +37,8 @@ window.W = (function () {
       const dv = hyp(x - 338, z - 30); if (dv < 72) h += 50 * Math.pow(1 - dv / 72, 1.3);
       if (dv < 17) h = lerp(13, h, sstep(14, 17, dv));
       const av = Math.atan2(z - 30, x - 338); if (Math.abs(Math.abs(av) - PI) < .2 && dv < 52) h = Math.min(h, lerp(13, 2.4, sstep(17, 52, dv)) + 1.2 * Math.abs(Math.abs(av) - PI) * 5);
+    } else if (isl === DES) {
+      h += 4 * Math.sin(x * .09 + z * .03) * Math.sin(z * .05) + 3 * fbm(x * 2, z * 2); const dd = hyp(x - DES.x, z - DES.z); if (dd < 22) h = lerp(2.2, h, sstep(14, 22, dd));
     } else if (isl === SAK) {
       const dg = hyp(x - GARD.x, z - GARD.z); h += 6 * Math.exp(-Math.pow((dg - 40) / 14, 2)) + 3 * fbm(x * 1.5, z * 1.5);
     } else {
@@ -48,6 +50,7 @@ window.W = (function () {
       // cámara de la cueva y túnel de entrada
       const dc = hyp(x - CAVE.x, z - CAVE.z); if (dc < CAVE.r + 6) h = lerp(1.4, h, sstep(CAVE.r - 4, CAVE.r + 6, dc));
       const dt = segDist(x, z, [CAVE.x, CAVE.z], CAVE.ent); if (dt < 9) h = lerp(1.6, h, sstep(4.5, 9, dt));
+      const dsr = hyp(x - SECRET.x, z - SECRET.z); if (dsr < 13) h = lerp(1.4, h, sstep(8, 13, dsr)); const dps = segDist(x, z, [-104, -64], [SECRET.x, SECRET.z]); if (dps < 5) h = lerp(1.5, h, sstep(2.5, 5, dps));
       const ri = riverInfo(x, z), w = 4.5 + ri.i * .5; if (ri.d < 16 + ri.i) h = lerp(-1.9, h, sstep(w, 15 + ri.i, ri.d));
     }
     for (const l of LAKES) { const dd = hyp(x - l.x, z - l.z); if (dd < l.r + 7) h = lerp(l.lvl - l.d * (1 - Math.pow(Math.min(1, dd / l.r), 2)) - .2, h, sstep(l.r * .7, l.r + 7, dd)) }
@@ -63,17 +66,21 @@ window.W = (function () {
   const ZPOS = {
     1: { dig: riverPt(2, .7, 12), pan: riverPt(2, .7, 2) }, 2: { dig: riverPt(0, .5, 12), pan: riverPt(0, .5, 2) }, 3: { dig: riverPt(4, .6, 19), pan: riverPt(4, .6, 2) },
     4: { dig: coastPt(MAIN, -.35, -10), pan: coastPt(MAIN, -.35, 3) }, 5: { dig: riverPt(7, .3, 22), pan: riverPt(7, .3, 2) },
-    6: { dig: [-84, -74], pan: [-96, -64] }, 7: { dig: coastPt(CALD, PI, -12), pan: coastPt(CALD, PI, 3) }, 8: { dig: [-6, -258], pan: [-20, -262] },
+    6: { dig: [-84, -74], pan: [-96, -64] }, 12: { dig: [344, -310], pan: [330, -318] }, 13: { dig: [-122, -60], pan: [-128, -70] }, 7: { dig: coastPt(CALD, PI, -12), pan: coastPt(CALD, PI, 3) }, 8: { dig: [-6, -258], pan: [-20, -262] },
     9: { dig: [-8, -326], pan: [-20, -330] }, 10: { dig: [326, 36], pan: [338, 30] }, 11: { dig: [-236, 222], pan: [-250, 228] }
   };
   for (const k in ZPOS) { ZPOS[k].dig = ZPOS[k].dig.map(v => v * K); ZPOS[k].pan = ZPOS[k].pan.map(v => v * K) }
   const VP = riverPt(5, .4, 0), VOID = { x: VP[0] * K, z: VP[1] * K };
-  const DOCKS = { main: coastPt(MAIN, -.12, -3), cald: coastPt(CALD, PI - .35, -3), snow: coastPt(SNOW, PI / 2 - .3, -3), sak: coastPt(SAK, -.6, -3) };
-  const MAPC = { x: 60, z: -120 }, MAPW = 860; // límites del minimapa (coordenadas de diseño)
+  const DOCKS = { main: coastPt(MAIN, -.12, -3), cald: coastPt(CALD, PI - .35, -3), snow: coastPt(SNOW, PI / 2 - .3, -3), sak: coastPt(SAK, -.6, -3), des: coastPt(DES, PI - .5, -3) };
+  const MAPC = { x: 60, z: -130 }, MAPW = 880; // límites del minimapa (coordenadas de diseño)
   // ---------- motor ----------
   let renderer, scene, camera, sun, hemi, skyU, waterM, waterTex, player, clock = 0;
   const solids = [], npcs = [], labels = [], decor = {};
-  function mat(c, o = {}) { return new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .85, flatShading: true }, o)) }
+  let LITE = false; // modo ahorro: materiales livianos y sin luces extra
+  function mat(c, o = {}) { if (LITE) { const q = { color: c }; if (o.emissive != null) { q.emissive = o.emissive; q.emissiveIntensity = o.emissiveIntensity || 1 } if (o.transparent) { q.transparent = true; q.opacity = o.opacity } if (o.side) q.side = o.side; return new T.MeshLambertMaterial(q) }
+    return new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .85, flatShading: true }, o)) }
+  const SM = o => { if (!LITE) return new T.MeshStandardMaterial(o); const q = {}; for (const k of ['color', 'emissive', 'emissiveIntensity', 'transparent', 'opacity', 'side', 'map', 'vertexColors', 'depthWrite']) if (o[k] !== undefined) q[k] = o[k]; return new T.MeshLambertMaterial(q) };
+  const PL = (c, i, d, dec) => LITE ? new T.Object3D() : new T.PointLight(c, i, d, dec);
   const BOX = new T.BoxGeometry(1, 1, 1), CYL = new T.CylinderGeometry(1, 1, 1, 10), SPH = new T.SphereGeometry(1, 12, 8), CONE = new T.ConeGeometry(1, 1, 8), OCT = new T.OctahedronGeometry(1), ICO = new T.IcosahedronGeometry(1, 0);
   function wrapSprite(txt, o) { const words = txt.split(' '), lines = []; let cur = ''; for (const w of words) { if ((cur + ' ' + w).trim().length > 28 && cur) { lines.push(cur); cur = w } else cur = (cur + ' ' + w).trim() } if (cur) lines.push(cur);
     const c = document.createElement('canvas'), x = c.getContext('2d'), fs = 34, lh = 42; x.font = `bold ${fs}px Arial`; const w = Math.ceil(Math.max(...lines.map(l => x.measureText(l).width))) + 36, h = lines.length * lh + 24;
@@ -118,7 +125,7 @@ window.W = (function () {
     panM.position.set(.64, 1.25, .75); panM.visible = false; player.c.g.add(panM);
   }
   // ---------- construcción ----------
-  function build(canvasParent, quality) {
+  function build(canvasParent, quality) { LITE = quality === 'ahorro';
     renderer = new T.WebGLRenderer({ antialias: quality !== 'ahorro', powerPreference: quality === 'alta' ? 'high-performance' : 'low-power' });
     renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.shadowMap.enabled = quality === 'alta'; renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, quality === 'alta' ? 1.6 : quality === 'normal' ? 1.25 : 1)); renderer.setSize(innerWidth, innerHeight); canvasParent.appendChild(renderer.domElement);
@@ -135,16 +142,17 @@ window.W = (function () {
       fragmentShader: 'uniform vec3 top;uniform vec3 bot;varying vec3 vP;void main(){float h=clamp(vP.y*1.4+.12,0.,1.);gl_FragColor=vec4(mix(bot,top,pow(h,.7)),1.);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}' }));
     sky.renderOrder = -10; scene.add(sky); decor.sky = sky;
     // terreno: una malla por isla (menos vértices = menos batería)
-    const tmat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, flatShading: true });
+    const tmat = LITE ? new T.MeshLambertMaterial({ vertexColors: true }) : new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, flatShading: true });
     const SANDC = new T.Color(0xe6cf94), GRASS1 = new T.Color(0x5fae4a), GRASS2 = new T.Color(0x8cc95a), col = new T.Color();
-    for (const [isl, size, N] of [[MAIN, 370, 190], [CALD, 215, 100], [SNOW, 215, 100], [SAK, 190, 90]]) {
+    for (const [isl, size, N] of [[MAIN, 370, 190], [CALD, 215, 100], [SNOW, 215, 100], [SAK, 190, 90], [DES, 200, 90]]) {
       const geo = new T.PlaneGeometry(size * K, size * K, N, N); geo.rotateX(-PI / 2); geo.translate(isl.x * K, 0, isl.z * K);
       const pos = geo.attributes.position, cols = new Float32Array(pos.count * 3);
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i) / K, z = pos.getZ(i) / K, h = Hd(x, z); pos.setY(i, h); const n = fbm(x * 2, z * 2);
         if (isl === MAIN) { const dc = hyp(x - CAVE.x, z - CAVE.z), dm = hyp(x - MASSIF.x, z - MASSIF.z), R = coastR(MAIN, Math.atan2(z, x)), dd = hyp(x, z);
-          if (h < .8) col.copy(SANDC); else if (dd > R - 22 && h < 3.2 && x > 40) col.setHex(0xf2dca2); else if (dc < CAVE.r) col.setHex(0x5a4a7a); else if (dm < MASSIF.r && h > 6) col.setHex(h > 20 ? 0x8a8a92 : 0x7a7a6a);
+          if (h < .8) col.copy(SANDC); else if (dd > R - 22 && h < 3.2 && x > 40) col.setHex(0xf2dca2); else if (dc < CAVE.r || hyp(x - SECRET.x, z - SECRET.z) < 12) col.setHex(hyp(x - SECRET.x, z - SECRET.z) < 12 ? 0x2a6a9a : 0x5a4a7a); else if (dm < MASSIF.r && h > 6) col.setHex(h > 20 ? 0x8a8a92 : 0x7a7a6a);
           else col.copy(GRASS1).lerp(GRASS2, n) }
+        else if (isl === DES) { col.setHex(h < .8 ? 0xe8c890 : hyp(x - DES.x, z - DES.z) < 20 ? 0x7ab85a : 0xf0d090).lerp(new T.Color(0xe0b870), n * .5) }
         else if (isl === SAK) { if (h < .8) col.setHex(0xf4dcc8); else col.setHex(0x7ac06a).lerp(new T.Color(0xf0b8d8), n * .55) }
         else if (isl === CALD) { const dv = hyp(x - 338, z - 30); if (h < .8) col.setHex(0x3a3230); else if (dv < 17) col.setHex(0x4a2a22); else col.setHex(h > 25 ? 0x3a2a26 : 0x5a4038) }
         else { if (h < .8) col.setHex(0xcfdde8); else if (h > 5) col.setHex(h > 24 ? 0xf6faff : 0xe4ecf2); else col.setHex(0xb8c8d0) }
@@ -157,15 +165,15 @@ window.W = (function () {
     const wc = document.createElement('canvas'); wc.width = wc.height = 128; const wx = wc.getContext('2d'); const id = wx.createImageData(128, 128);
     for (let i = 0; i < 128 * 128; i++) { const x = i % 128, y = i / 128 | 0, v = 128 + 50 * Math.sin(x * .2 + Math.sin(y * .15) * 2) + 30 * Math.sin(y * .23 + x * .07); id.data[i * 4] = v; id.data[i * 4 + 1] = 255 - v * .4; id.data[i * 4 + 2] = 255; id.data[i * 4 + 3] = 255 }
     wx.putImageData(id, 0, 0); waterTex = new T.CanvasTexture(wc); waterTex.wrapS = waterTex.wrapT = T.RepeatWrapping; waterTex.repeat.set(170, 170);
-    waterM = new T.MeshStandardMaterial({ color: 0x2a92c8, transparent: true, opacity: .8, roughness: .12, metalness: .15, normalMap: waterTex, normalScale: new T.Vector2(.35, .35) });
+    waterM = LITE ? new T.MeshLambertMaterial({ color: 0x2a92c8, transparent: true, opacity: .82, emissive: 0x0a2a40, emissiveMap: waterTex }) : new T.MeshStandardMaterial({ color: 0x2a92c8, transparent: true, opacity: .8, roughness: .12, metalness: .15, normalMap: waterTex, normalScale: new T.Vector2(.35, .35) });
     const water = new T.Mesh(new T.PlaneGeometry(2600, 2600), waterM); water.rotation.x = -PI / 2; water.position.set(MAPC.x * K, 0, MAPC.z * K); scene.add(water);
     for (const l of HIGHLAKES) {
-      const m = l.kind === 'lava' ? new T.MeshStandardMaterial({ color: 0xff5a10, emissive: 0xff4a00, emissiveIntensity: 1.4, roughness: .6 }) : new T.MeshStandardMaterial({ color: 0x9fdcf0, transparent: true, opacity: .85, roughness: .1, normalMap: waterTex });
+      const m = l.kind === 'lava' ? SM({ color: 0xff5a10, emissive: 0xff4a00, emissiveIntensity: 1.4, roughness: .6 }) : SM({ color: 0x9fdcf0, transparent: true, opacity: .85, roughness: .1, normalMap: waterTex });
       const w = new T.Mesh(new T.CircleGeometry((l.r + 1.4) * K, 40), m); w.rotation.x = -PI / 2; w.position.set(l.x * K, l.lvl, l.z * K); scene.add(w);
-      if (l.kind === 'lava') { const pl = new T.PointLight(0xff6a20, 2, 26, 2); pl.position.set(l.x * K, l.lvl + 3, l.z * K); scene.add(pl) }
+      if (l.kind === 'lava') { const pl = PL(0xff6a20, 2, 26, 2); pl.position.set(l.x * K, l.lvl + 3, l.z * K); scene.add(pl) }
     }
     // tinte helado del lago del Río Helado
-    { const w = new T.Mesh(new T.CircleGeometry(13 * K, 32), new T.MeshStandardMaterial({ color: 0xbfeaf8, transparent: true, opacity: .5, roughness: .1 })); w.rotation.x = -PI / 2; w.position.set(-20 * K, .03, -262 * K); scene.add(w) }
+    { const w = new T.Mesh(new T.CircleGeometry(13 * K, 32), SM({ color: 0xbfeaf8, transparent: true, opacity: .5, roughness: .1 })); w.rotation.x = -PI / 2; w.position.set(-20 * K, .03, -262 * K); scene.add(w) }
     scatter(); towns(); landmarks(); zoneMarks(); voidPortal(); makeWaypoints();
     player = { x: -36 * K, z: 36 * K, y: H(-36 * K, 36 * K), vy: 0, face: PI * .75, c: blocky({ shirt: 0xd94a3a, pants: 0x3a4a7a, hat: 'cowboy', beard: 0x8a5a34, straps: true }), tool: 'shovel', act: null, actT: 0 };
     scene.add(player.c.g); makeTools(player.c.arms[1]);
@@ -199,6 +207,14 @@ window.W = (function () {
       const dg = hyp(x - GARD.x, z - GARD.z); if (dg < 18) { if (R() < .4) { mush.push([x * K, h + 1.4 * s, z * K, .25 * s, 2.8 * s, .25 * s]); mushS.push([x * K, h + 2.8 * s, z * K, 1.3 * s, .6 * s, 1.3 * s]) } continue }
       if (R() < .6) { sakT.push([x * K, h + 1.3 * s, z * K, .28 * s, 2.6 * s, .28 * s, 0, R() * .2]); (R() < .5 ? sakC : sakC2).push([x * K, h + 3.4 * s, z * K, 2.2 * s, 1.7 * s, 2.2 * s, R() * 6]) } }
     inst(CYL, mat(0x4a2a2a), sakT); inst(ICO, mat(0xffa8d0, { emissive: 0x401020, emissiveIntensity: .3 }), sakC); inst(ICO, mat(0xffc8e4, { emissive: 0x401028, emissiveIntensity: .3 }), sakC2);
+    // isla del desierto: cactus y palmeras en el oasis
+    const cac = [], cacA = [];
+    for (let i = 0; i < 500; i++) { const a = R() * 2 * PI, r = Math.sqrt(R()) * 78, x = DES.x + Math.cos(a) * r, z = DES.z + Math.sin(a) * r, h = Hd(x, z), s = .8 + R() * .7; if (h < 1.3 || zoneNear(x, z)) continue;
+      const dd = hyp(x - DES.x, z - DES.z); if (dd < 24) { if (R() < .35) { palms.push([x * K, h + 2.2 * s, z * K, .18 * s, 4.4 * s, .18 * s, 0, .15]); palmL.push([(x + .3) * K, h + 4.5 * s, z * K, 2.2 * s, .5 * s, 2.2 * s, R() * 6]) } continue }
+      if (R() < .25) { cac.push([x * K, h + 1.4 * s, z * K, .4 * s, 2.8 * s, .4 * s]); cacA.push([(x + .5) * K, h + 1.8 * s, z * K, .25 * s, 1.2 * s, .25 * s]) } else if (R() < .1) rocks.push([x * K, h + .3, z * K, 1.2 * s, .8 * s, 1 * s, R() * 6]) }
+    inst(CYL, mat(0x3a8a3a), cac); inst(CYL, mat(0x3a8a3a), cacA);
+    // cristales azules en la caverna secreta
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 2 * PI, x = SECRET.x + Math.cos(a) * 9, z = SECRET.z + Math.sin(a) * 9; crys.push([x * K, Hd(x, z) + 1.5, z * K, .7, 2.6, .7, a, .2]) }
     // cristales gigantes en la cumbre
     for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI, x = SNOW.x + Math.cos(a) * 13, z = SNOW.z + Math.sin(a) * 13; crys.push([x * K, Hd(x, z) + 2.5, z * K, 1.2, 4.5, 1.2, a, .15]) }
     inst(CYL, mat(0x6a4a2a), trunks); inst(ICO, mat(0x3f8a3a), crowns); inst(CYL, mat(0x5a3a24), pineT); inst(CONE, mat(0x2f6a46), pines);
@@ -206,15 +222,15 @@ window.W = (function () {
     inst(OCT, mat(0xb46aff, { emissive: 0x7a3ad0, emissiveIntensity: .7, roughness: .3 }), crys);
     inst(CYL, mat(0xe8e0d0), mush); inst(SPH, mat(0x3ae0c0, { emissive: 0x1aa080, emissiveIntensity: .8 }), mushS);
     inst(CYL, mat(0x8a6a3a), palms); inst(SPH, mat(0x3aa04a), palmL);
-    const gl = new T.PointLight(0xb46aff, 1.8, 60, 2); gl.position.set(CAVE.x * K, 10, CAVE.z * K); scene.add(gl);
-    const jl = new T.PointLight(0x3ae0c0, 1.4, 45, 2); jl.position.set(GARD.x * K, 8, GARD.z * K); scene.add(jl);
+    const gl = PL(0xb46aff, 1.8, 60, 2); gl.position.set(CAVE.x * K, 10, CAVE.z * K); scene.add(gl);
+    const jl = PL(0x3ae0c0, 1.4, 45, 2); jl.position.set(GARD.x * K, 8, GARD.z * K); scene.add(jl);
   }
   // cueva con techo, cascada, faro, muelles y puente
   let fallTex = null;
   function landmarks() {
     // techo de la cueva con abertura hacia la entrada
     const ea = Math.atan2(CAVE.ent[1] - CAVE.z, CAVE.ent[0] - CAVE.x);
-    const dome = new T.Mesh(new T.SphereGeometry((CAVE.r + 7) * K, 28, 14, 0, 2 * PI - .9, 0, PI / 2), new T.MeshStandardMaterial({ color: 0x3a3448, roughness: 1, side: T.DoubleSide, flatShading: true }));
+    const dome = new T.Mesh(new T.SphereGeometry((CAVE.r + 7) * K, 28, 14, 0, 2 * PI - .9, 0, PI / 2), SM({ color: 0x3a3448, roughness: 1, side: T.DoubleSide, flatShading: true }));
     dome.scale.y = .62; dome.rotation.y = .45 - PI - ea; dome.castShadow = true; dome.position.set(CAVE.x * K, -1, CAVE.z * K); scene.add(dome);
     // cascada
     const fc = document.createElement('canvas'); fc.width = 32; fc.height = 128; const fx = fc.getContext('2d'); for (let y = 0; y < 128; y += 2) { fx.fillStyle = `rgba(${200 + Math.random() * 55},${230 + Math.random() * 25},255,${.5 + Math.random() * .5})`; fx.fillRect(0, y, 32, 2) }
@@ -224,13 +240,13 @@ window.W = (function () {
     // faro de la playa
     const lh = coastPt(MAIN, -.62, -6), lg = new T.Group(); lg.position.set(lh[0] * K, Hd(lh[0], lh[1]), lh[1] * K);
     for (let i = 0; i < 5; i++) { const seg = new T.Mesh(new T.CylinderGeometry(2.2 - i * .25, 2.4 - i * .25, 3.2, 14), mat(i % 2 ? 0xd83a3a : 0xffffff)); seg.position.y = 1.6 + i * 3.2; seg.castShadow = true; lg.add(seg) }
-    const lamp = new T.Mesh(new T.CylinderGeometry(1.3, 1.3, 2, 10), new T.MeshStandardMaterial({ color: 0xffe08a, emissive: 0xffc040, emissiveIntensity: 1.5 })); lamp.position.y = 17; lg.add(lamp);
+    const lamp = new T.Mesh(new T.CylinderGeometry(1.3, 1.3, 2, 10), SM({ color: 0xffe08a, emissive: 0xffc040, emissiveIntensity: 1.5 })); lamp.position.y = 17; lg.add(lamp);
     const cap = new T.Mesh(new T.ConeGeometry(1.8, 2, 10), mat(0x2a2a2a)); cap.position.y = 19; lg.add(cap); scene.add(lg); decor.lamp = lamp;
     // muelles
-    for (const k in DOCKS) { const [x, z] = DOCKS[k], isl = k === 'main' ? MAIN : k === 'cald' ? CALD : k === 'snow' ? SNOW : SAK, a = Math.atan2(z - isl.z, x - isl.x), g = new T.Group();
+    for (const k in DOCKS) { const [x, z] = DOCKS[k], isl = k === 'main' ? MAIN : k === 'cald' ? CALD : k === 'snow' ? SNOW : k === 'des' ? DES : SAK, a = Math.atan2(z - isl.z, x - isl.x), g = new T.Group();
       const pl = new T.Mesh(BOX, mat(0x8a5a30)); pl.scale.set(3.4, .4, 16); pl.position.set(0, .9, 6); g.add(pl);
       for (const sx of [-1.5, 1.5]) for (const sz of [0, 6, 12]) { const p = new T.Mesh(CYL, mat(0x5a3a1a)); p.scale.set(.2, 4, .2); p.position.set(sx, -.5, sz); g.add(p) }
-      const boat = new T.Group(); const hull = new T.Mesh(BOX, mat(0xa0522d)); hull.scale.set(3, 1.4, 8); boat.add(hull); const sail = new T.Mesh(new T.PlaneGeometry(4, 5), new T.MeshStandardMaterial({ color: 0xf4efe0, side: T.DoubleSide })); sail.position.set(0, 3.5, 0); boat.add(sail);
+      const boat = new T.Group(); const hull = new T.Mesh(BOX, mat(0xa0522d)); hull.scale.set(3, 1.4, 8); boat.add(hull); const sail = new T.Mesh(new T.PlaneGeometry(4, 5), SM({ color: 0xf4efe0, side: T.DoubleSide })); sail.position.set(0, 3.5, 0); boat.add(sail);
       const mast = new T.Mesh(CYL, mat(0x5a3a1a)); mast.scale.set(.12, 6, .12); mast.position.y = 3; boat.add(mast); boat.position.set(4, .4, 12); g.add(boat);
       g.position.set(x * K, 0, z * K); g.rotation.y = -a + PI / 2; scene.add(g) }
     // puente cerca del pueblo
@@ -241,7 +257,7 @@ window.W = (function () {
   }
   let bridgeSeg = null;
   // ---------- waypoints (piedras de viaje) ----------
-  const ZNAMES = { 1: 'Arroyo Manso', 2: 'Depósitos del Arroyo', 3: 'Río Fortuna', 4: 'Playa del Ocaso', 5: 'Delta Fortuna', 6: 'Cueva de Cristal', 7: 'Arenas Volcánicas', 8: 'Río Helado', 9: 'Cumbre Helada', 10: 'Horno de Magma', 11: 'Jardín Sakura' };
+  const ZNAMES = { 12: 'Oasis del Desierto', 13: 'Caverna Secreta', 1: 'Arroyo Manso', 2: 'Depósitos del Arroyo', 3: 'Río Fortuna', 4: 'Playa del Ocaso', 5: 'Delta Fortuna', 6: 'Cueva de Cristal', 7: 'Arenas Volcánicas', 8: 'Río Helado', 9: 'Cumbre Helada', 10: 'Horno de Magma', 11: 'Jardín Sakura' };
   const waypoints = [];
   function landNear(x, z) { for (let r = 5; r < 20; r += 2) for (let a = 0; a < 6.28; a += .5) { const X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (Hd(X, Z) > 1 && Hd(X, Z) < 40 && !nearNPCd(X, Z)) return [X, Z] } return [x, z] }
   const nearNPCd = (x, z) => NPCDEF.some(d => hyp(d.x / K - x, d.z / K - z) < 4);
@@ -251,7 +267,7 @@ window.W = (function () {
     for (const [id, n, x, z, zone] of L) { const g = new T.Group(), y = Hd(x, z); g.position.set(x * K, y, z * K);
       const base = new T.Mesh(new T.CylinderGeometry(1.1, 1.4, .6, 8), mat(0x6a6a72)); base.position.y = .3; g.add(base);
       const pil = new T.Mesh(new T.CylinderGeometry(.45, .6, 2.6, 6), mat(0x8a8a94)); pil.position.y = 1.8; g.add(pil);
-      const cr = new T.Mesh(OCT, new T.MeshStandardMaterial({ color: 0x6a7a8a, emissive: 0x000000, roughness: .3 })); cr.scale.set(.55, .8, .55); cr.position.y = 3.7; g.add(cr);
+      const cr = new T.Mesh(OCT, SM({ color: 0x6a7a8a, emissive: 0x000000, roughness: .3 })); cr.scale.set(.55, .8, .55); cr.position.y = 3.7; g.add(cr);
       const lab = textSprite('⚑ ' + n, { size: .6, bg: 'rgba(20,60,90,.75)' }); lab.position.y = 5; g.add(lab); scene.add(g);
       waypoints.push({ id, n, x: x * K, z: z * K, zone, isl: (island(x, z) || MAIN).k, cr, on: false }) } }
   function setWay(id, on) { const w = waypoints.find(q => q.id === id); if (!w) return; w.on = on; w.cr.material.color.setHex(on ? 0x6af0ff : 0x6a7a8a); w.cr.material.emissive.setHex(on ? 0x2aa0d0 : 0) }
@@ -308,6 +324,10 @@ window.W = (function () {
     { id: 'barquero3', n: 'Barquero', x: 2, z: -244, shirt: 0x2a4a7a, hat: 'cap', hatC: 0xf0f0f0, beard: 0x8a6a4a, role: 'ferry' },
     { id: 'barquero4', n: 'Barquero', x: -186, z: 181, shirt: 0x2a4a7a, hat: 'cap', hatC: 0xf0f0f0, beard: 0x8a6a4a, role: 'ferry' },
     { id: 'mercader9', n: 'Mercader del Jardín', x: -228, z: 240, shirt: 0x2f7a4a, hat: 'cowboy', hatC: 0xd86a9a, role: 'sell' },
+    { id: 'barquero5', n: 'Barquero', x: 262, z: -282, shirt: 0x2a4a7a, hat: 'cap', hatC: 0xf0f0f0, beard: 0x8a6a4a, role: 'ferry' },
+    { id: 'mercader10', n: 'Mercader del Oasis', x: 312, z: -300, shirt: 0xe8c890, hat: 'bandana', hatC: 0xffffff, role: 'sell' },
+    { id: 'nomada', n: 'Nómade del Desierto', x: 348, z: -296, shirt: 0xc8a060, hat: 'hood', hatC: 0xe0d0a0, role: 'quest' },
+    { id: 'retador', n: 'Retador', x: 56, z: -20, shirt: 0xd02a2a, hat: 'bandana', hatC: 0x1a1a1a, role: 'challenge' },
     { id: 'tendero6', n: 'Tienda del Jardín', x: -264, z: 204, shirt: 0x3aa06a, hat: 'cap', role: 'shop', shop: 'jardin' }
   ];
   function towns() { for (const d of NPCDEF) { d.x *= K; d.z *= K }
@@ -319,7 +339,7 @@ window.W = (function () {
     { const g = house(68, -10, 10, 8, 5.5, 0xf0ece0, 0x6a6a7a, -PI / 2); for (let i = -1; i <= 1; i++) { const c = new T.Mesh(CYL, mat(0xffffff)); c.scale.set(.3, 5, .3); c.position.set(i * 2.6, 2.5, 4.4); g.add(c) } }
     // campamentos
     house(112, -28, 5, 4, 3, 0xe0d0b0, 0x3a7aa0, PI / 2); house(78, -66, 5, 4, 3.2, 0xb08a5a, 0x5a3a2a, 0); house(-268, 190, 6, 5, 3.6, 0xf8e8f0, 0xd04a7a, 0); house(-222, 252, 5, 4, 3.2, 0xf8e8f0, 0xd04a7a, PI);
-    house(272, 6, 5, 5, 3.4, 0x5a3a2a, 0x2a1a1a, 0); house(274, 50, 5, 4, 3, 0x5a3a2a, 0x3a1a1a, PI); house(-28, -238, 5, 4, 3, 0x7a5a3a, 0xe8f0f8, 0);
+    house(272, 6, 5, 5, 3.4, 0x5a3a2a, 0x2a1a1a, 0); house(274, 50, 5, 4, 3, 0x5a3a2a, 0x3a1a1a, PI); house(-28, -238, 5, 4, 3, 0x7a5a3a, 0xe8f0f8, 0); house(300, -290, 6, 5, 3.4, 0xf0e0b0, 0xc08040, 0);
     for (const d of NPCDEF) {
       let c;
       if (d.altar) { const g = new T.Group(); const base = new T.Mesh(CYL, mat(0x8a8a90)); base.scale.set(1.6, .8, 1.6); base.position.y = .4; g.add(base);
@@ -328,8 +348,8 @@ window.W = (function () {
       else { c = blocky(d); c.g.position.set(d.x, H(d.x, d.z), d.z); c.g.rotation.y = (() => { let b = FLATS[0], bd = 1e9; for (const f of FLATS) { const dd = hyp(f.x * K - d.x, f.z * K - d.z); if (dd < bd) { bd = dd; b = f } } return Math.atan2(b.x * K - d.x, b.z * K - d.z) })(); scene.add(c.g) }
       if (d.stall) stall(d.x, d.z, d.stall, c.g.rotation.y);
       const lab = textSprite(d.n, { size: .9 }); lab.position.set(d.x, H(d.x, d.z) + 3.7, d.z); scene.add(lab);
-      const q = textSprite(d.role === 'quest' ? '!' : d.role === 'sell' ? '$' : d.role === 'shop' ? 'Tienda' : d.role === 'appraise' ? '⚖' : d.role === 'ferry' ? '⛵' : '', { bg: d.role === 'quest' ? 'rgba(255,200,40,.95)' : 'rgba(40,160,80,.9)', color: d.role === 'quest' ? '#3a2a00' : '#fff', size: .9 });
-      q.position.set(d.x, H(d.x, d.z) + 4.6, d.z); q.visible = ['quest', 'sell', 'shop', 'appraise', 'ferry'].includes(d.role); scene.add(q);
+      const q = textSprite(d.role === 'quest' ? '!' : d.role === 'sell' ? '$' : d.role === 'shop' ? 'Tienda' : d.role === 'appraise' ? '⚖' : d.role === 'ferry' ? '⛵' : d.role === 'challenge' ? '⚔' : '', { bg: d.role === 'quest' ? 'rgba(255,200,40,.95)' : 'rgba(40,160,80,.9)', color: d.role === 'quest' ? '#3a2a00' : '#fff', size: .9 });
+      q.position.set(d.x, H(d.x, d.z) + 4.6, d.z); q.visible = ['quest', 'sell', 'shop', 'appraise', 'ferry', 'challenge'].includes(d.role); scene.add(q);
       npcs.push({ ...d, c, mark: q, y: H(d.x, d.z) });
     }
     // canaleta (sluice) en el arroyo
@@ -338,15 +358,15 @@ window.W = (function () {
   function zoneMarks() {
     for (const k in ZPOS) {
       const z = RD.ZONES[k], p = ZPOS[k]; const hy = H(p.dig[0], p.dig[1]);
-      const patch = new T.Mesh(new T.CircleGeometry(4.2, 20), new T.MeshStandardMaterial({ color: z.lava ? 0x3a2a24 : k == 9 || k == 8 ? 0xc8d8e0 : 0x7a5a3a, roughness: 1, transparent: true, opacity: .85, depthWrite: false }));
+      const patch = new T.Mesh(new T.CircleGeometry(4.2, 20), SM({ color: z.lava ? 0x3a2a24 : k == 9 || k == 8 ? 0xc8d8e0 : 0x7a5a3a, roughness: 1, transparent: true, opacity: .85, depthWrite: false }));
       patch.rotation.x = -PI / 2; patch.position.set(p.dig[0], hy + .06, p.dig[1]); scene.add(patch);
       const sign = textSprite(z.n + ' · Dureza ' + z.t + (z.lv ? ' · Nv ' + z.lv : ''), { size: .75, bg: 'rgba(90,50,10,.85)' }); sign.position.set(p.dig[0], hy + 4.2, p.dig[1]); scene.add(sign);
       const post = new T.Mesh(BOX, mat(0x6a4224)); post.scale.set(.2, 3.4, .2); post.position.set(p.dig[0], hy + 1.7, p.dig[1]); scene.add(post);
     }
   }
-  function voidPortal() { const g = new T.Group(); const r1 = new T.Mesh(new T.TorusGeometry(3.4, .45, 10, 36), new T.MeshStandardMaterial({ color: 0x6a2aff, emissive: 0x5a1aff, emissiveIntensity: 1.6 }));
+  function voidPortal() { const g = new T.Group(); const r1 = new T.Mesh(new T.TorusGeometry(3.4, .45, 10, 36), SM({ color: 0x6a2aff, emissive: 0x5a1aff, emissiveIntensity: 1.6 }));
     r1.rotation.x = PI / 2; g.add(r1); const d = new T.Mesh(new T.CircleGeometry(3.2, 32), new T.MeshBasicMaterial({ color: 0x120020, transparent: true, opacity: .85 })); d.rotation.x = -PI / 2; d.position.y = .05; g.add(d);
-    const pl = new T.PointLight(0x8a3aff, 2.5, 30, 2); pl.position.y = 3; g.add(pl); g.position.set(VOID.x, .15, VOID.z); g.visible = false; scene.add(g); decor.void = g }
+    const pl = PL(0x8a3aff, 2.5, 30, 2); pl.position.y = 3; g.add(pl); g.position.set(VOID.x, .15, VOID.z); g.visible = false; scene.add(g); decor.void = g }
   // ---------- personajes extra (otros buscadores) y globos de diálogo ----------
   const chars = [], bubbles = [];
   function addChar(o) { const c = blocky(o), y = H(o.x, o.z); c.g.position.set(o.x, y, o.z); scene.add(c.g);
@@ -373,7 +393,7 @@ window.W = (function () {
   const pGeo = new T.BoxGeometry(.18, .18, .18);
   function burst(x, y, z, color, n, sp = 4, up = 6) { for (let i = 0; i < n; i++) { const m = new T.Mesh(pGeo, new T.MeshBasicMaterial({ color })); m.position.set(x, y, z); scene.add(m);
     parts.push({ m, vx: (Math.random() - .5) * sp, vy: Math.random() * up + 1, vz: (Math.random() - .5) * sp, life: .7 + Math.random() * .5 }) } }
-  function gem(color, rar) { const m = new T.Mesh(OCT, new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: rar >= 4 ? .9 : .3, metalness: .3, roughness: .25 }));
+  function gem(color, rar) { const m = new T.Mesh(OCT, SM({ color, emissive: color, emissiveIntensity: rar >= 4 ? .9 : .3, metalness: .3, roughness: .25 }));
     m.scale.setScalar(.22 + rar * .05); const p = player.c.g.position; m.position.set(p.x + Math.sin(player.face) * 1.2, p.y + 1.6, p.z + Math.cos(player.face) * 1.2); scene.add(m);
     gems.push({ m, t: 0, ox: (Math.random() - .5) * 2.4, oz: (Math.random() - .5) * 2.4 }) }
   const ripples = [];
@@ -383,7 +403,7 @@ window.W = (function () {
   const totems = [];
   function placeTotem(kind, x, z, until) { const g = new T.Group(); const col = kind === 'luck' ? 0x3aff7a : 0xff7a3a;
     const p = new T.Mesh(BOX, mat(0x6a4a2a)); p.scale.set(.6, 3, .6); p.position.y = 1.5; g.add(p);
-    const top = new T.Mesh(OCT, new T.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.2 })); top.scale.setScalar(.6); top.position.y = 3.6; g.add(top);
+    const top = new T.Mesh(OCT, SM({ color: col, emissive: col, emissiveIntensity: 1.2 })); top.scale.setScalar(.6); top.position.y = 3.6; g.add(top);
     const ring = new T.Mesh(new T.RingGeometry(17.5, 18, 48), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .45, side: T.DoubleSide })); ring.rotation.x = -PI / 2; ring.position.y = .2; g.add(ring);
     g.position.set(x, H(x, z), z); scene.add(g); totems.push({ g, kind, x, z, until, top }) }
   // ---------- controles ----------
@@ -463,9 +483,9 @@ window.W = (function () {
     if (x == null) { beacon.g.visible = false; return } beacon.g.visible = true; beacon.m.material.color.setHex(color); beacon.r.material.color.setHex(color); beacon.g.position.set(x, Math.max(H(x, z), waterAt(x, z)), z); beacon.x = x; beacon.z = z }
   function updBeacon() { if (!beacon || !beacon.g.visible) return; const d = hyp(player.x - beacon.x, player.z - beacon.z); beacon.m.material.opacity = d < 10 ? .08 : .28 + Math.sin(clock * 3) * .06; beacon.r.scale.setScalar(1 + Math.sin(clock * 4) * .15) }
   // ---------- ambientes ----------
-  const BIOME = { cald: { top: 0x6a2a18, bot: 0xe8946a, a: .75, wx: 'embers' }, snow: { top: 0x7ac0f0, bot: 0xe4f6ff, a: .8, wx: 'lsnow' }, sak: { top: 0xf08ac0, bot: 0xffe2f2, a: .8, wx: 'petals' }, cave: { top: 0x140a26, bot: 0x3a2a5a, a: .9 } };
+  const BIOME = { cald: { top: 0x6a2a18, bot: 0xe8946a, a: .75, wx: 'embers' }, snow: { top: 0x7ac0f0, bot: 0xe4f6ff, a: .8, wx: 'lsnow' }, sak: { top: 0xf08ac0, bot: 0xffe2f2, a: .8, wx: 'petals' }, cave: { top: 0x140a26, bot: 0x3a2a5a, a: .9 }, secret: { top: 0x061a30, bot: 0x2a6a9a, a: .95 }, des: { top: 0xd8a050, bot: 0xfff0c8, a: .7, wx: 'dust' } };
   const bioTop = new T.Color(), bioBot = new T.Color(); let bioAmt = 0, curBio = 'main', fogFar = 360;
-  function biomeAt(x, z) { x /= K; z /= K; if (hyp(x - CAVE.x, z - CAVE.z) < CAVE.r + 4) return 'cave'; const isl = island(x, z); return isl ? isl.k : 'main' }
+  function biomeAt(x, z) { x /= K; z /= K; if (hyp(x - SECRET.x, z - SECRET.z) < 13) return 'secret'; if (hyp(x - CAVE.x, z - CAVE.z) < CAVE.r + 4) return 'cave'; const isl = island(x, z); return isl ? isl.k : 'main' }
   // ---------- clima de eventos ----------
   let evMix = 0, evNight = 0, flash = 0, boltT = 5, wx = null; const evTop = new T.Color(), evBot = new T.Color();
   function makeWeather() {
@@ -490,9 +510,9 @@ window.W = (function () {
     wx = { pts, pm, stars, mets, moon, corona, rb, au } }
   function weather(dt, ev, nd, p) { if (!wx) makeWeather(); const k = (ev && ev.wx) || (BIOME[curBio] && BIOME[curBio].wx), cam = camera.position, fw = new T.Vector3(); camera.getWorldDirection(fw); fw.y = 0; fw.normalize(); const sky = (d, h, side = 0) => new T.Vector3(cam.x + fw.x * d - fw.z * side, h, cam.z + fw.z * d + fw.x * side);
     // nieve / lluvia
-    const fall = k === 'snow' || k === 'lsnow' ? 'snow' : (k === 'rain' || k === 'storm') ? 'rain' : k === 'petals' ? 'petals' : k === 'embers' ? 'embers' : null; const wAmt = ev && ev.wx ? evMix : bioAmt; wx.pts.visible = !!fall && wAmt > .05;
-    if (wx.pts.visible) { const a = wx.pts.geometry.attributes.position, v = { snow: 3, rain: 32, petals: 1.6, embers: -2.2 }[fall]; wx.pm.size = { snow: .35, rain: .12, petals: .45, embers: .22 }[fall]; wx.pm.color.setHex({ snow: 0xffffff, rain: 0x9ac8ff, petals: 0xffa8d4, embers: 0xff8a3a }[fall]); wx.pm.opacity = .9 * wAmt;
-      for (let i = 0; i < a.count; i++) { let y = a.getY(i) - v * dt; if (fall === 'snow' || fall === 'petals') a.setX(i, a.getX(i) + Math.sin(clock + i) * dt * (fall === 'petals' ? 1.4 : .6)); if (y < 0) y += 40; if (y > 40) y -= 40; a.setY(i, y) } a.needsUpdate = true; wx.pts.position.set(p.x, p.y - 8, p.z) }
+    const fall = k === 'snow' || k === 'lsnow' ? 'snow' : (k === 'rain' || k === 'storm') ? 'rain' : k === 'petals' ? 'petals' : k === 'embers' ? 'embers' : k === 'dust' ? 'dust' : null; const wAmt = ev && ev.wx ? evMix : bioAmt; wx.pts.visible = !!fall && wAmt > .05;
+    if (wx.pts.visible) { const a = wx.pts.geometry.attributes.position, v = { snow: 3, rain: 32, petals: 1.6, embers: -2.2, dust: .5 }[fall]; wx.pm.size = { snow: .35, rain: .12, petals: .45, embers: .22, dust: .18 }[fall]; wx.pm.color.setHex({ snow: 0xffffff, rain: 0x9ac8ff, petals: 0xffa8d4, embers: 0xff8a3a, dust: 0xf0d8a0 }[fall]); wx.pm.opacity = .9 * wAmt;
+      for (let i = 0; i < a.count; i++) { let y = a.getY(i) - v * dt; if (fall === 'snow' || fall === 'petals' || fall === 'dust') a.setX(i, a.getX(i) + (fall === 'dust' ? 6 : Math.sin(clock + i) * (fall === 'petals' ? 1.4 : .6)) * dt); if (y < 0) y += 40; if (y > 40) y -= 40; a.setY(i, y) } a.needsUpdate = true; wx.pts.position.set(p.x, p.y - 8, p.z) }
     // rayos
     flash = Math.max(0, flash - dt * 3); if (k === 'storm') { boltT -= dt; if (boltT <= 0) { boltT = 3 + Math.random() * 7; flash = 1; setTimeout(() => { flash = .7 }, 120); W.onThunder && setTimeout(W.onThunder, 300 + Math.random() * 900) } }
     // estrellas
@@ -518,5 +538,5 @@ window.W = (function () {
       const isl = island(wx, wz); if (h < 0) { r = 40; g = 130; b = 190 } else if (isl === SNOW) { r = g = 225; b = 240 } else if (isl === CALD) { r = 90; g = 64; b = 56; if (hyp(wx - 338, wz - 30) < 9) { r = 255; g = 90; b = 20 } } else if (hyp(wx - CAVE.x, wz - CAVE.z) < CAVE.r) { r = 110; g = 80; b = 160 } else if (h < 1) { r = 216; g = 192; b = 138 } else if (h > 10) { r = 130; g = 130; b = 125 } else { r = 95; g = 154; b = 72 }
       img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255 }
     x.putImageData(img, 0, 0); return img }
-  return { waypoints, setWay, nearWay, islandAt: (x, z) => { const i = island(x / K, z / K); return i ? i.k : null }, biome: () => curBio, ripple, waterAt, moving: () => hyp(input.jx, input.jy) > .08 || Kb.w || Kb.a || Kb.s || Kb.d, addChar, walkChar, bubble, chars, gemAt: (x, y, z, color, rar) => { const m = new T.Mesh(OCT, new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .6 })); m.scale.setScalar(.25 + rar * .05); m.position.set(x, y, z); scene.add(m); gems.push({ m, t: 0, ox: (Math.random() - .5) * 2, oz: (Math.random() - .5) * 2 }) }, build, update, H, ZPOS, VOID, npcs, player: () => player, input, bindTouch, burst, gem, placeTotem, totems, zoneAt, nearNPC, setGear, teleport, minimap, hyp, K, mapUV: (x, z) => [(x / K - MAPC.x) / MAPW + .5, (z / K - MAPC.z) / MAPW + .5], DOCKS: Object.fromEntries(Object.entries(DOCKS).map(([k, v]) => [k, [v[0] * K, v[1] * K]])), sens: 1, _pitch: v => pitch = v, setTarget, camShake: a => camShakeA = Math.max(camShakeA, a), shakeKick: () => shake = .15, camYaw: () => yaw };
+  return { waypoints, setWay, nearWay, islandAt: (x, z) => { const i = island(x / K, z / K); return i ? i.k : null }, biome: () => curBio, ripple, waterAt, moving: () => hyp(input.jx, input.jy) > .08 || Kb.w || Kb.a || Kb.s || Kb.d, addChar, walkChar, bubble, chars, gemAt: (x, y, z, color, rar) => { const m = new T.Mesh(OCT, SM({ color, emissive: color, emissiveIntensity: .6 })); m.scale.setScalar(.25 + rar * .05); m.position.set(x, y, z); scene.add(m); gems.push({ m, t: 0, ox: (Math.random() - .5) * 2, oz: (Math.random() - .5) * 2 }) }, build, update, H, ZPOS, VOID, npcs, player: () => player, input, bindTouch, burst, gem, placeTotem, totems, zoneAt, nearNPC, setGear, teleport, minimap, hyp, K, mapUV: (x, z) => [(x / K - MAPC.x) / MAPW + .5, (z / K - MAPC.z) / MAPW + .5], DOCKS: Object.fromEntries(Object.entries(DOCKS).map(([k, v]) => [k, [v[0] * K, v[1] * K]])), sens: 1, _pitch: v => pitch = v, setTarget, camShake: a => camShakeA = Math.max(camShakeA, a), shakeKick: () => shake = .15, camYaw: () => yaw };
 })();

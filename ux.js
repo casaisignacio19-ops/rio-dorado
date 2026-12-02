@@ -2,8 +2,8 @@
 (function () {
   const $ = id => document.getElementById(id), R = RD;
   const S = () => G._S(), fmt = n => G.fmt(n), esc = t => G.esc(t);
-  const ORDER = [1, 2, 3, 4, 5, 7, 6, 8, 10, 9, 11];
-  const ZICON = { 1: '🏞', 2: '🪨', 3: '🌊', 4: '🏖', 5: '🌿', 6: '💎', 7: '🌋', 8: '🧊', 9: '🏔', 10: '🔥', 11: '🌸' };
+  const ORDER = [1, 2, 3, 4, 5, 7, 6, 13, 8, 10, 12, 9, 11];
+  const ZICON = { 12: '🏜', 13: '💠', 1: '🏞', 2: '🪨', 3: '🌊', 4: '🏖', 5: '🌿', 6: '💎', 7: '🌋', 8: '🧊', 9: '🏔', 10: '🔥', 11: '🌸' };
   // ================= efectos =================
   const bigQ = []; let bigBusy = false;
   G.big = (title, sub, col) => { bigQ.push([title, sub, col]); if (!bigBusy) nextBig() };
@@ -55,7 +55,7 @@
     if (!s.quests.q1) { const n = G.npcById('tito'); return { t: 'Hablá con Don Tito', s: 'Tiene tu primera recompensa', x: n.x, z: n.z } }
     if (s.inv.length >= st.bag * .9) { const n = nearest('sell'); return { t: '¡Bolsa llena!', s: `Vendé al Mercader más cercano (${s.inv.length}/${st.bag})`, x: n.x, z: n.z, col: 0xff9a3a } }
     const qr = R.QUESTS.find(q => !s.quests[q.id] && (!q.req || s.quests[q.req]) && !q.special && G.questReady(q)); if (qr) { const n = G.npcById(qr.npc); return { t: `Entregá: ${qr.t}`, s: `${n.n} te espera con la recompensa`, x: n.x, z: n.z, col: 0x5fff8a } }
-    const up = [[R.PANS[s.pan + 1], 'pan'], [R.SHOVELS[s.shovel + 1], 'shovel']].filter(([it, k]) => it && !s.owned[k].includes(s[k] + 1) && !G.canBuy(it));
+    const up = [[R.PANS[s.pan + 1], 'pan'], [R.SHOVELS[s.shovel + 1], 'shovel']].filter(([it, k]) => it && it.shop !== 'pase' && !s.owned[k].includes(s[k] + 1) && !G.canBuy(it));
     if (up.length) { const [it] = up[0], n = shopNPC(it.shop); return { t: `¡Te alcanza! Comprá ${it.n}`, s: `En ${shopName(it.shop)} · $${fmt(it.p)}`, x: n.x, z: n.z, col: 0x5fff8a } }
     const bz = bestZone(); if (!s.zones[bz]) { const p = W.ZPOS[bz].dig; return { t: `Nueva zona: ${R.ZONES[bz].n}`, s: '¡Ya la podés trabajar! Ahí salen cosas mejores', x: p[0], z: p[1], col: 0x7ad8ff } }
     const nz = nextLocked(), farm = W.ZPOS[bz].dig;
@@ -66,7 +66,7 @@
     // final del juego
     const nm = Object.keys(s.museum).length; if (nm < R.M.length) { const n = G.npcById('curadora'); return { t: `Completá el museo`, s: `Cada mineral donado te da bonus para siempre`, x: n.x, z: n.z, prog: nm / R.M.length, pl: `${nm} / ${R.M.length}` } }
     return { t: 'Sos una leyenda del río', s: 'Buscá mutaciones en los eventos y encantá con Eterita', x: farm[0], z: farm[1] } }
-  const ISLE_N = { main: 'la Isla Principal', cald: 'la Isla del Volcán', snow: 'la Isla Nevada', sak: 'la Isla Sakura' };
+  const ISLE_N = { main: 'la Isla Principal', cald: 'la Isla del Volcán', snow: 'la Isla Nevada', sak: 'la Isla Sakura', des: 'la Isla del Desierto' };
   function viaBoat(o) { if (!o) return o; const p = W.player(), here = W.islandAt(p.x, p.z), there = W.islandAt(o.x, o.z); if (!here || !there || here === there) return o;
     let b = null, bd = 1e9; for (const n of W.npcs) if (n.role === 'ferry') { const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < bd && W.islandAt(n.x, n.z) === here) { bd = d; b = n } }
     return b ? { t: `⛵ Tomá el barco a ${ISLE_N[there]}`, s: o.t + ' · ' + o.s, x: b.x, z: b.z, prog: o.prog, pl: o.pl, col: 0x7ad8ff } : o }
@@ -122,13 +122,14 @@
   const BOTZ = { SrPepita: 1, Lucas_09: 1, NoobMaster: 2, 'Martu.uwu': 3, Rocky_Mineiro: 4, Zafiro_King: 5, MegaPala3000: 6, xXGoldHunterXx: 7, ElCapoDelRio: 8, Dino_Digger: 10 };
   function rankList() { const s = S(); s.created = s.created || Date.now(); const h = (Date.now() - s.created) / 36e5, i0 = Object.keys(BOTZ);
     const L = i0.map((n, i) => ({ n, v: Math.round(600 * Math.pow(4.2, BOTZ[n] - 1) * Math.pow(1 + h, 1.5) * (1 + .05 * Math.sin(Date.now() / 6e4 + i))), bot: true }));
+    for (const r of (G.realRank || [])) L.push({ n: '🌐 ' + String(r.nick || 'Jugador').slice(0, 16), v: Number(r.earned) || 0, real: true });
     L.push({ n: s.nick || 'Vos', v: s.stats.earned, me: true }); return L.sort((a, b) => b.v - a.v) }
   G.rank = () => { G.setLast(G.rank); const L = rankList(), s = S(), me = L.findIndex(x => x.me);
     if (me === 0 && !s.rank1) { s.rank1 = 1; s.shards += 500; G.save(); G.big('👑 ¡TOP 1!', 'Sos el mejor buscador del servidor · 💎 500', '#ffd23f') }
-    G.panel('Ranking', `<p class="mut">Plata ganada en total. Los otros buscadores siguen juntando aunque no juegues.${s.rank1 ? '' : ' Llegá al #1 y ganás 💎 500.'}</p><div class="list">${L.map((x, i) => `<div class="it" style="${x.me ? 'background:rgba(255,210,63,.22);border:2px solid #ffd23f' : ''}"><b style="width:28px;text-align:center;font-size:15px">${i === 0 ? '👑' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</b><div class="in"><b>${esc(x.n)}${x.me ? ' (vos)' : ''}</b></div><span class="v">$${fmt(x.v)}</span></div>`).join('')}</div>`) };
+    G.panel('Ranking', `<p class="mut">Plata ganada en total. Los 🌐 son jugadores reales (tus amigos); los demás son buscadores del servidor que siguen juntando aunque no juegues.${s.rank1 ? '' : ' Llegá al #1 y ganás 💎 500.'}</p><div class="list">${L.map((x, i) => `<div class="it" style="${x.me ? 'background:rgba(255,210,63,.22);border:2px solid #ffd23f' : ''}"><b style="width:28px;text-align:center;font-size:15px">${i === 0 ? '👑' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</b><div class="in"><b>${esc(x.n)}${x.me ? ' (vos)' : ''}</b></div><span class="v">$${fmt(x.v)}</span></div>`).join('')}</div>`) };
   // ================= arranque =================
   function init() { if (!window.W || !W.player || !W.player() || !G._S) return setTimeout(init, 200);
-    let last = performance.now(); (function tick(t) { const dt = Math.min(.05, (t - last) / 1000); last = t; try { moneyTick(dt); objTick(dt) } catch (e) { console.error(e) } requestAnimationFrame(tick) })(last) }
+    let last = performance.now(); (function tick(t) { if (t - last < 33) { requestAnimationFrame(tick); return } const dt = Math.min(.05, (t - last) / 1000); last = t; try { moneyTick(dt); objTick(dt) } catch (e) { console.error(e) } requestAnimationFrame(tick) })(last) }
   init();
   G._objective = objective;
 })();
