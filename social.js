@@ -35,7 +35,7 @@
     return `${Z.n} queda ${dirTo(p[0], p[1])}. Pide ${list(req)}${why ? ` (a vos todavía te falta: ${why.toLowerCase()})` : ' y vos ya podés'}. Lo más raro que sale ahí: ${list(best)}` }
   function placeOf(pl) { if (pl.id) { const n = G.npcById(pl.id); return n ? { n: n.n, x: n.x, z: n.z } : null } return { n: pl.n, x: pl.x * W.K, z: pl.z * W.K } }
   function nextBuy() { const s = S(), out = [];
-    const np = R.PANS.findIndex((p, i) => i > s.pan && p.shop !== 'pase' && !s.owned.pan.includes(i)), ns = R.SHOVELS.findIndex((p, i) => i > s.shovel && !s.owned.shovel.includes(i));
+    const np = R.PANS.findIndex((p, i) => i > s.pan && !['pase', 'leyenda'].includes(p.shop) && !s.owned.pan.includes(i)), ns = R.SHOVELS.findIndex((p, i) => i > s.shovel && !s.owned.shovel.includes(i));
     const shopName = k => ({ pueblo: 'la tienda del Pueblo Dorado', fortuna: 'la tienda de Fortuna', gruta: 'la tienda de la Gruta', volcan: 'la Forja del Volcán', cumbre: 'el Refugio de la Cumbre', jardin: 'la tienda del Jardín' }[k]);
     if (np >= 0) { const p = R.PANS[np]; out.push(`la ${p.n} ($${fmt(p.p)}, en ${shopName(p.shop)}${p.lv ? ', nivel ' + p.lv : ''})${s.money >= p.p ? ' que ya te alcanza' : ` (te faltan $${fmt(p.p - s.money)})`}`) }
     if (ns >= 0) { const p = R.SHOVELS[ns]; out.push(`la ${p.n} ($${fmt(p.p)}, dureza ${p.t}, en ${shopName(p.shop)})${s.money >= p.p ? ' que ya te alcanza' : ` (te faltan $${fmt(p.p - s.money)})`}`) }

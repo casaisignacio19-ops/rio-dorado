@@ -193,6 +193,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1424;font-family:'L
 #tradeBtn{position:fixed;z-index:3;right:calc(env(safe-area-inset-right) + 200px);bottom:calc(env(safe-area-inset-bottom) + 30px);width:58px;height:58px;border-radius:50%;border:3px solid #ffd23f;background:rgba(20,30,50,.75);color:#fff;font-size:22px;display:none;flex-direction:column;align-items:center;justify-content:center;line-height:1}#tradeBtn i{font:700 9px system-ui;font-style:normal}
 #reveal.small{background:radial-gradient(circle,rgba(0,0,0,.15),rgba(0,0,0,.45))}#reveal.small .rays{opacity:.15}#reveal.small .rcard{transform:scale(.7)}
 .slotrow{display:flex;gap:10px;justify-content:center;margin:10px 0}.slotp{width:78px;height:78px;border-radius:14px;border:3px dashed rgba(255,255,255,.3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(0,0,0,.3)}.slotp.on{border-style:solid}.slotp small{font-size:10px;text-align:center}
+#heatB{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 70px);display:none;width:min(220px,40vw);font-size:16px;text-align:center}#heatB .bar{height:10px;margin-top:2px}#heatF{height:100%;width:0;transition:width .2s}
+@media (max-width:700px) and (orientation:landscape){#dm{width:min(260px,40vw);left:46%}#cmini{bottom:auto !important;top:calc(env(safe-area-inset-top) + 150px) !important;width:min(230px,34vw) !important}#jump{right:calc(env(safe-area-inset-right) + 122px)}#autoBtn{right:calc(env(safe-area-inset-right) + 120px)}}
 #rot{display:none}
 @media (orientation:portrait){#mm{width:76px;height:76px}#tc{max-width:60vw;top:calc(env(safe-area-inset-top) + 200px)}#money{font-size:19px}#act{width:96px;height:96px}#jump{right:calc(env(safe-area-inset-right) + 124px)}#feed{bottom:calc(env(safe-area-inset-bottom) + 150px)}}
 </style>
@@ -214,23 +216,21 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1424;font-family:'L
 <div id="toast"></div><div id="reveal"></div><div id="big"></div><div id="flash"></div>
 <div id="panel"><div id="pw"><div id="ph"><span id="pt"></span><button id="px" onclick="G.close()">✕</button></div><div id="pb"></div></div></div>
 <div id="tut"><div class="box"><h2>Río Dorado</h2>
-<p>Sos un buscador de minerales. Así se juega:</p>
-<ol><li><b>Cavá</b> en las orillas marcadas (cartel marrón). Tocá el botón cuando la flecha esté en el verde para cavar más.</li>
-<li>Con la batea llena, <b>metete al agua</b> y mantené <b>Sacudir</b> hasta que salgan los minerales.</li>
-<li><b>Vendé</b> al Mercader ($) y comprá mejores bateas y palas en la Tienda.</li>
-<li>Las zonas nuevas piden más <b>Dureza</b> de pala y más nivel. Los "!" amarillos son misiones.</li>
-<li>Donalos al <b>Museo</b> en Fortuna, forjá joyas con la Herrera, encantá en el Altar y poné una Canaleta para juntar minerales sola.</li></ol>
-<p class="mut">Mover: lado izquierdo de la pantalla. Cámara: arrastrá a la derecha. En compu: WASD, E para la acción y mouse.</p>
-<p>Empezá hablando con <b>Don Tito</b> en el Pueblo Dorado.</p>
+<p>Sos un buscador de minerales. Son 3 pasos:</p>
+<ol><li><b>Cavá en la orilla:</b> mantené apretado <b>Cavar</b> y soltá cuando la barra llegue al <b style="color:#3ad07a">verde</b>.</li>
+<li><b>Sacudí en el agua:</b> metete al río y girá con el dedo la <b>rueda</b> que aparece a la derecha.</li>
+<li><b>Vendé</b> al Mercader ($) y mejorá tu batea y tu pala.</li></ol>
+<p class="mut">Mové con el lado izquierdo de la pantalla y la cámara arrastrando a la derecha. El cartel amarillo de arriba siempre te dice qué hacer.</p>
 <button class="btn" style="width:100%;margin-top:6px" onclick="G.tutOff()">¡A buscar oro!</button></div></div>
 <script src="three.min.js"></script>
-<script src="data.js?v=13"></script>
-<script src="world.js?v=13"></script>
-<script src="game.js?v=13"></script>
-<script src="social.js?v=13"></script>
-<script src="ux.js?v=13"></script>
-<script src="extra.js?v=13"></script>
-<script src="puzzles.js?v=13"></script>
+<script src="data.js?v=14"></script>
+<script src="world.js?v=14"></script>
+<script src="game.js?v=14"></script>
+<script src="social.js?v=14"></script>
+<script src="ux.js?v=14"></script>
+<script src="extra.js?v=14"></script>
+<script src="puzzles.js?v=14"></script>
+<script src="legend.js?v=14"></script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>

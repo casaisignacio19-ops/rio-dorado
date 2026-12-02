@@ -1,7 +1,7 @@
 // Guarda el juego en el celu para jugar sin internet.
 // Siempre busca primero la versión nueva en internet; si no hay conexión, usa la copia guardada.
-const C = 'rio-dorado-3d-v13';
-const F = ['./', './index.html', './data.js', './world.js', './game.js', './social.js', './ux.js', './extra.js', './puzzles.js', './three.min.js', './manifest.json', './icon-192.png', './icon-512.png', './clasico/', './clasico/index.html'];
+const C = 'rio-dorado-3d-v14';
+const F = ['./', './index.html', './data.js', './world.js', './game.js', './social.js', './ux.js', './extra.js', './puzzles.js', './legend.js', './three.min.js', './manifest.json', './icon-192.png', './icon-512.png', './clasico/', './clasico/index.html'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => Promise.all(F.map(u => fetch(u, { cache: 'reload' }).then(r => r.ok && c.put(u, r)).catch(() => {})))));

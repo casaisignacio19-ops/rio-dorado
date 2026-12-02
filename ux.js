@@ -53,7 +53,7 @@
   function objective() {
     const s = S(), st = G.stats(), fill = G.fill(), Z1 = W.ZPOS[1];
     if (manual) { if (s.zones[manual]) manual = null; else { const p = W.ZPOS[manual].dig; return { t: `Ir a la zona marcada`, s: G.digZoneOK(manual) ? 'Ojo: ' + G.digZoneOK(manual).toLowerCase() : 'Descubrila para poder viajar', x: p[0], z: p[1], col: 0x7ad8ff } } }
-    if (!s.stats.pans && !s.inv.length) { if (fill <= 0) return { t: 'Cavá en la orilla', s: 'Andá al cartel del Arroyo Manso y tocá Cavar cuando la flecha esté en el verde', x: Z1.dig[0], z: Z1.dig[1] };
+    if (!s.stats.pans && !s.inv.length) { if (fill <= 0) return { t: 'Cavá en la orilla', s: 'Andá al cartel del Arroyo Manso. Mantené apretado Cavar y soltá cuando la barra llegue al verde', x: Z1.dig[0], z: Z1.dig[1] };
       if (fill < st.cap) return { t: 'Llená la batea', s: `Seguí cavando (${Math.floor(fill)}/${st.cap}). Los PERFECTO seguidos dan bonus`, x: Z1.dig[0], z: Z1.dig[1], prog: fill / st.cap };
       return { t: 'Sacudí en el agua', s: 'Metete al agua y girá la rueda de la derecha con el dedo', x: Z1.pan[0], z: Z1.pan[1] } }
     if (!s.stats.sold) { const n = nearest('sell'); return { t: 'Vendé lo que sacaste', s: 'Hablá con el Mercader ($)', x: n.x, z: n.z } }
@@ -61,10 +61,10 @@
     if (s.inv.length >= st.bag) { const free = s.inv.filter(i => !i.lock).length; if (!free) { const n = G.npcById('curadora'); return { t: 'Bolsa llena de cosas bloqueadas 🔒', s: 'Desbloqueá algunas en la Bolsa, donalas al museo o usalas para forjar', x: n.x, z: n.z, col: 0xff9a3a } }
       const n = nearest('sell'); return { t: '¡Bolsa llena!', s: `Vendé al Mercader más cercano o usá el 🪄 (${s.inv.length}/${st.bag})`, x: n.x, z: n.z, col: 0xff9a3a } }
     const qr = R.QUESTS.find(q => !s.quests[q.id] && (!q.req || s.quests[q.req]) && !q.special && G.questReady(q)); if (qr) { const n = G.npcById(qr.npc); return { t: `Entregá: ${qr.t}`, s: `${n.n} te espera con la recompensa`, x: n.x, z: n.z, col: 0x5fff8a } }
-    const up = [[R.PANS[s.pan + 1], 'pan'], [R.SHOVELS[s.shovel + 1], 'shovel']].filter(([it, k]) => it && it.shop !== 'pase' && !s.owned[k].includes(s[k] + 1) && !G.canBuy(it));
+    const up = [[R.PANS[s.pan + 1], 'pan'], [R.SHOVELS[s.shovel + 1], 'shovel']].filter(([it, k]) => it && !['pase', 'leyenda'].includes(it.shop) && !s.owned[k].includes(s[k] + 1) && !G.canBuy(it));
     if (up.length) { const [it] = up[0], n = shopNPC(it.shop); return { t: `¡Te alcanza! Comprá ${it.n}`, s: `En ${shopName(it.shop)} · $${fmt(it.p)}`, x: n.x, z: n.z, col: 0x5fff8a } }
     // te alcanza la plata pero faltan minerales: decir cuáles y dónde salen
-    const needy = [[R.PANS[s.pan + 1], 'pan'], [R.SHOVELS[s.shovel + 1], 'shovel']].find(([it]) => it && it.need && it.shop !== 'pase' && s.money >= it.p && s.lv >= (it.lv || 0) && !G.hasAll(it.need));
+    const needy = [[R.PANS[s.pan + 1], 'pan'], [R.SHOVELS[s.shovel + 1], 'shovel']].find(([it]) => it && it.need && !['pase', 'leyenda'].includes(it.shop) && s.money >= it.p && s.lv >= (it.lv || 0) && !G.hasAll(it.need));
     if (needy) { const it = needy[0], miss = Object.keys(it.need).filter(n => G.count(n) < it.need[n]), m = R.byName[miss[0]], zz = m.z.filter(z => z !== 99 && !G.digZone(z)), tz = zz.length ? zz[zz.length - 1] : m.z[0], p = W.ZPOS[tz] ? W.ZPOS[tz].dig : [0, 0];
       return { t: `Conseguí ${miss.join(', ')}`, s: `Para la ${it.n}. ${m.n} sale en ${m.z.map(z => z === 99 ? 'el Vacío' : R.ZONES[z].n).join(', ')}${zz.length ? '' : ' (todavía no podés entrar)'}`, x: p[0], z: p[1], col: 0xb46aff } }
     const bz = bestZone(); if (!s.zones[bz]) { const p = W.ZPOS[bz].dig; return { t: `Nueva zona: ${R.ZONES[bz].n}`, s: '¡Ya la podés trabajar! Ahí salen cosas mejores', x: p[0], z: p[1], col: 0x7ad8ff } }

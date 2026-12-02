@@ -147,7 +147,7 @@ window.W = (function () {
     // terreno: una malla por isla (menos vértices = menos batería)
     const tmat = LITE ? new T.MeshLambertMaterial({ vertexColors: true }) : new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, flatShading: true });
     const SANDC = new T.Color(0xe6cf94), GRASS1 = new T.Color(0x5fae4a), GRASS2 = new T.Color(0x8cc95a), col = new T.Color();
-    for (const [isl, size, N] of [[MAIN, 370, 190], [CALD, 215, 100], [SNOW, 215, 100], [SAK, 190, 90], [DES, 200, 90]]) {
+    for (const [isl, size, N0] of [[MAIN, 370, 190], [CALD, 215, 100], [SNOW, 215, 100], [SAK, 190, 90], [DES, 200, 90]]) { const N = LITE ? Math.round(N0 * .68) : N0;
       const geo = new T.PlaneGeometry(size * K, size * K, N, N); geo.rotateX(-PI / 2); geo.translate(isl.x * K, 0, isl.z * K);
       const pos = geo.attributes.position, cols = new Float32Array(pos.count * 3);
       for (let i = 0; i < pos.count; i++) {
@@ -182,7 +182,10 @@ window.W = (function () {
     scene.add(player.c.g); makeTools(player.c.arms[1]);
     return { renderer, scene, camera };
   }
-  function inst(geo, m, list, cast = true) { const im = new T.InstancedMesh(geo, m, list.length), o = new T.Object3D();
+  const vegByIsle = {};
+  function inst(geo, m, list, cast = true) { const groups = {}; for (const v of list) { const isl = island(v[0] / K, v[2] / K), k = isl ? isl.k : 'main'; (groups[k] = groups[k] || []).push(v) }
+    let last = null; for (const k in groups) { last = inst1(geo, m, groups[k], cast); (vegByIsle[k] = vegByIsle[k] || []).push(last) } return last }
+  function inst1(geo, m, list, cast = true) { const im = new T.InstancedMesh(geo, m, list.length), o = new T.Object3D();
     list.forEach((v, i) => { o.position.set(v[0], v[1], v[2]); o.scale.set(v[3], v[4], v[5]); o.rotation.set(v[7] || 0, v[6] || 0, v[8] || 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix) });
     im.castShadow = cast; im.receiveShadow = true; scene.add(im); return im }
   function nearZone(x, z, r) { for (const k in ZPOS) { const p = ZPOS[k]; if (hyp(x - p.dig[0], z - p.dig[1]) < r || hyp(x - p.pan[0], z - p.pan[1]) < r) return true } return false }
@@ -271,7 +274,7 @@ window.W = (function () {
     for (const sd of [-1.7, 1.7]) { const rail = new T.Mesh(BOX, mat(0x6a4224)); rail.scale.set(.15, .8, 30 * K); rail.position.set(0, 0, 0); const g = new T.Group(); g.add(rail); rail.position.x = sd; rail.position.y = .6; g.position.copy(br.position); g.rotation.y = br.rotation.y; scene.add(g) }
     bridgeSeg = { x: bp[0] * K, z: bp[1] * K, ra, len: 15 * K }
   }
-  let bridgeSeg = null, torch = null;
+  let bridgeSeg = null, torch = null, cullT = 0;
   // gotas que caen en la cueva
   const drips = []; let dripT = 0;
   function caveFx(dt, k, p) { dripT -= dt; if (k > .5 && dripT <= 0) { dripT = .5 + Math.random() * 1.2; const m = new T.Mesh(pGeo, new T.MeshBasicMaterial({ color: 0x9ad8ff })); m.scale.set(.5, 1.6, .5); m.position.set(p.x + (Math.random() - .5) * 18, p.y + 12, p.z + (Math.random() - .5) * 18); scene.add(m); drips.push({ m, vy: 0 }) }
@@ -291,15 +294,16 @@ window.W = (function () {
       const pil = new T.Mesh(new T.CylinderGeometry(.45, .6, 2.6, 6), mat(0x8a8a94)); pil.position.y = 1.8; g.add(pil);
       const cr = new T.Mesh(OCT, SM({ color: 0x6a7a8a, emissive: 0x000000, roughness: .3 })); cr.scale.set(.55, .8, .55); cr.position.y = 3.7; g.add(cr);
       const lab = textSprite('⚑ ' + n, { size: .6, bg: 'rgba(20,60,90,.75)' }); lab.position.y = 5; g.add(lab); scene.add(g);
-      waypoints.push({ id, n, x: x * K, z: z * K, zone, isl: (island(x, z) || MAIN).k, cr, on: false }) } }
+      waypoints.push({ id, n, x: x * K, z: z * K, zone, isl: (island(x, z) || MAIN).k, cr, g, on: false }) } }
   function setWay(id, on) { const w = waypoints.find(q => q.id === id); if (!w) return; w.on = on; w.cr.material.color.setHex(on ? 0x6af0ff : 0x6a7a8a); w.cr.material.emissive.setHex(on ? 0x2aa0d0 : 0) }
   function nearWay(x, z, r = 4) { let b = null, bd = r; for (const w of waypoints) { const d = hyp(w.x - x, w.z - z); if (d < bd) { bd = d; b = w } } return b }
+  const housesG = [];
   function house(x, z, w, d, hgt, wall, roof, ry = 0) { x *= K; z *= K;
     const g = new T.Group(), h0 = H(x, z); g.position.set(x, h0, z); g.rotation.y = ry;
     const b = new T.Mesh(BOX, mat(wall)); b.scale.set(w, hgt, d); b.position.y = hgt / 2; b.castShadow = b.receiveShadow = true; g.add(b);
     const r = new T.Mesh(new T.ConeGeometry(1, 1, 4), mat(roof)); r.rotation.y = PI / 4; r.scale.set(Math.max(w, d) * .78, hgt * .6, Math.max(w, d) * .78); r.position.y = hgt + hgt * .3; r.castShadow = true; g.add(r);
     const dr = new T.Mesh(BOX, mat(0x5a3a22)); dr.scale.set(1.2, 2, .1); dr.position.set(0, 1, d / 2 + .05); g.add(dr);
-    scene.add(g); const c = Math.cos(ry), s = Math.sin(ry), hw = Math.abs(w / 2 * c) + Math.abs(d / 2 * s), hd = Math.abs(w / 2 * s) + Math.abs(d / 2 * c);
+    scene.add(g); housesG.push(g); const c = Math.cos(ry), s = Math.sin(ry), hw = Math.abs(w / 2 * c) + Math.abs(d / 2 * s), hd = Math.abs(w / 2 * s) + Math.abs(d / 2 * c);
     solids.push({ x0: x - hw, x1: x + hw, z0: z - hd, z1: z + hd }); return g }
   function stall(x, z, color, ry = 0) { const g = new T.Group(), h0 = H(x, z); g.position.set(x, h0, z); g.rotation.y = ry;
     const t = new T.Mesh(BOX, mat(0x8a5a30)); t.scale.set(3.2, 1, 1.2); t.position.set(0, .5, -1); t.castShadow = true; g.add(t);
@@ -372,7 +376,7 @@ window.W = (function () {
       const lab = textSprite(d.n, { size: .9 }); lab.position.set(d.x, H(d.x, d.z) + 3.7, d.z); scene.add(lab);
       const q = textSprite(d.role === 'quest' ? '!' : d.role === 'sell' ? '$' : d.role === 'shop' ? 'Tienda' : d.role === 'appraise' ? '⚖' : d.role === 'ferry' ? '⛵' : d.role === 'challenge' ? '⚔' : '', { bg: d.role === 'quest' ? 'rgba(255,200,40,.95)' : 'rgba(40,160,80,.9)', color: d.role === 'quest' ? '#3a2a00' : '#fff', size: .9 });
       q.position.set(d.x, H(d.x, d.z) + 4.6, d.z); q.visible = ['quest', 'sell', 'shop', 'appraise', 'ferry', 'challenge'].includes(d.role); scene.add(q);
-      npcs.push({ ...d, c, mark: q, y: H(d.x, d.z) });
+      npcs.push({ ...d, c, mark: q, lab, y: H(d.x, d.z) });
     }
     // canaleta (sluice) en el arroyo
     const sl = new T.Group(); const tr = new T.Mesh(BOX, mat(0x8a5a30)); tr.scale.set(1.4, .6, 6); sl.add(tr); sl.position.set(-48 * K, .6, 10 * K); sl.rotation.y = .5; scene.add(sl); decor.sluice = sl; sl.visible = false;
@@ -402,7 +406,7 @@ window.W = (function () {
   function bubble(target, txt, secs = 5) { for (let i = bubbles.length - 1; i >= 0; i--) if (bubbles[i].target === target) { scene.remove(bubbles[i].s); bubbles.splice(i, 1) }
     const t = txt.length > 84 ? txt.slice(0, 82).replace(/\s\S*$/, '') + '…' : txt, s = wrapSprite(t, { bg: 'rgba(255,255,255,.94)', color: '#1a2440' }); scene.add(s); bubbles.push({ target, s, until: clock + secs }) }
   function updChars(dt) { const p = player;
-    for (const ch of chars) { const far = hyp(ch.x - p.x, ch.z - p.z) > 140; ch.c.g.visible = ch.lab.visible = !far; if (far) continue;
+    for (const ch of chars) { const far = hyp(ch.x - p.x, ch.z - p.z) > 115; ch.c.g.visible = ch.lab.visible = !far; if (far) continue;
       ch.y = Math.max(H(ch.x, ch.z), waterAt(ch.x, ch.z) - 1.1); ch.c.g.position.set(ch.x, ch.y, ch.z); ch.c.g.rotation.y = ch.face; ch.lab.position.set(ch.x, ch.y + 3.4, ch.z);
       const c = ch.c; ch.pan.visible = ch.act === 'shake'; ch.tool.visible = ch.act !== 'shake';
       if (ch.act === 'walk') { animWalk(c, dt, 5); c.arms[0].rotation.z = 0 }
@@ -482,6 +486,11 @@ window.W = (function () {
     for (let i = gems.length - 1; i >= 0; i--) { const q = gems[i]; q.t += dt; q.m.rotation.y += dt * 4; q.m.position.y += dt * (2.5 - q.t * 1.6); q.m.position.x += q.ox * dt; q.m.position.z += q.oz * dt; if (q.t > 1.6) { scene.remove(q.m); q.m.material.dispose(); gems.splice(i, 1) } }
     for (let i = totems.length - 1; i >= 0; i--) { const t = totems[i]; t.top.rotation.y += dt * 2; if (Date.now() > t.until) { scene.remove(t.g); totems.splice(i, 1) } }
     updChars(dt); updRipples(dt);
+    cullT -= dt; if (cullT <= 0) { cullT = .5; const pi = (island(p.x / K, p.z / K) || MAIN).k;
+      for (const k in vegByIsle) for (const im of vegByIsle[k]) im.visible = k === pi;
+      for (const n of npcs) { const d = hyp(n.x - p.x, n.z - p.z), v = d < 115; n.c.g.visible = v; if (n.lab) n.lab.visible = v; if (n.mark) n.mark.visible = v && n.markOn !== false }
+      for (const w of waypoints) w.g.visible = hyp(w.x - p.x, w.z - p.z) < 170;
+      for (const g of housesG) g.visible = hyp(g.position.x - p.x, g.position.z - p.z) < 190 }
     for (const sg of zsigns) { const d = hyp(sg.position.x - p.x, sg.position.z - p.z); sg.material.opacity = d < 9 ? .12 : d < 14 ? (d - 9) / 5 : 1 }
     // vacío
     if (decor.void) { decor.void.visible = !!st.voidOpen; decor.void.rotation.y += dt * 1.5 }

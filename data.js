@@ -92,7 +92,8 @@ window.RD = (function () {
     ['Batea Boreal', 20e6, 50, 130, 3, 1.25, { mod: .25 }, 'gruta', 10], ['Batea Terremoto', 70e6, 70, 150, 5, 1, { size: .25 }, 'gruta', 15, { 'Esmeralda': 1, 'Diamante': 1, 'Estrellita': 1 }],
     ['Batea de Fuego', 250e6, 150, 180, 10, 1.1, { size: -.1 }, 'volcan', 20], ['Batea Glacial', 10e9, 300, 250, 15, .8, { size: .25 }, 'cumbre', 25],
     ['Batea Viva', 100e9, 400, 300, 20, 1.1, { mod: .5 }, 'jardin', 35, { 'Prisma Vivo': 1, 'Oro Radiante': 1 }],
-    ['Batea de Temporada', 0, 120, 160, 8, 1.2, { mod: .3, size: .15 }, 'pase', 0]
+    ['Batea de Temporada', 0, 120, 160, 8, 1.2, { mod: .3, size: .15 }, 'pase', 0],
+    ['Batea de la Leyenda', 0, 520, 340, 25, 1.4, { mod: .6, size: .3 }, 'leyenda', 0]
   ].map(([n, p, luck, cap, shk, spd, pas, shop, lv, need]) => ({ n, p, luck, cap, shk, spd, pas, shop, lv: lv || 0, need }));
   const SHOVELS = [
     ['Pala Oxidada', 0, 1, .8, 1, 'pueblo'], ['Pala de Hierro', 3e3, 2, .8, 1, 'pueblo'], ['Pala de Acero', 25e3, 3, .8, 2, 'pueblo'],

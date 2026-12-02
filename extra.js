@@ -97,7 +97,7 @@
   G.quitChal = () => { S().chal = null; G.save(); G.close() };
   function chalTick() { const s = S(), c = s.chal; if (!c) { $('chalB').style.display = 'none'; return } const d = CH.find(x => x.k === c.k), cur = d.cur(s) - c.base, left = c.end - now();
     $('chalB').style.display = 'block'; $('chalB').innerHTML = `⚔ ${chText(c)}: <b>${d.money ? '$' + fmt(Math.min(cur, c.goal)) : Math.min(cur, c.goal)}/${d.money ? '$' + fmt(c.goal) : c.goal}</b> · ${Math.max(0, Math.ceil(left / 1000))}s`;
-    if (cur >= c.goal) { s.chal = null; const v = lvMoney(6), sh = 40 + s.lv * 3; s.money += v; s.shards += sh; addPass(100); G.save(); G.sfx.lvl(); G.big('⚔ ¡DESAFÍO SUPERADO!', `+$${fmt(v)} · 💎 ${sh} · 🎟 100`, '#5fff8a') }
+    if (cur >= c.goal) { s.chal = null; G.chalWon && G.chalWon(); const v = lvMoney(6), sh = 40 + s.lv * 3; s.money += v; s.shards += sh; addPass(100); G.save(); G.sfx.lvl(); G.big('⚔ ¡DESAFÍO SUPERADO!', `+$${fmt(v)} · 💎 ${sh} · 🎟 100`, '#5fff8a') }
     else if (left <= 0) { s.chal = null; G.save(); G.toast('⏱ Se terminó el tiempo del desafío. ¡Probá otra vez!', '#ff9a5a') } }
   // ================= ranking real (solo en la versión de Claude) =================
   let DB = null, UID = null, writing = false; G.realRank = [];
