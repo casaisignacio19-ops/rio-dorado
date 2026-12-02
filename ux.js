@@ -34,7 +34,7 @@
     if (manual) { if (s.zones[manual]) manual = null; else { const p = W.ZPOS[manual].dig; return { t: `Ir a la zona marcada`, s: G.digZoneOK(manual) ? 'Ojo: ' + G.digZoneOK(manual).toLowerCase() : 'Descubrila para poder viajar', x: p[0], z: p[1], col: 0x7ad8ff } } }
     if (!s.stats.pans && !s.inv.length) { if (fill <= 0) return { t: 'Cavá en la orilla', s: 'Andá al cartel del Arroyo Manso y tocá Cavar cuando la flecha esté en el verde', x: Z1.dig[0], z: Z1.dig[1] };
       if (fill < st.cap) return { t: 'Llená la batea', s: `Seguí cavando (${Math.floor(fill)}/${st.cap}). Los PERFECTO seguidos dan bonus`, x: Z1.dig[0], z: Z1.dig[1], prog: fill / st.cap };
-      return { t: 'Sacudí en el agua', s: 'Metete al río y girá el dedo en círculos sobre la batea', x: Z1.pan[0], z: Z1.pan[1] } }
+      return { t: 'Sacudí en el agua', s: 'Metete al agua y girá la rueda de la derecha con el dedo', x: Z1.pan[0], z: Z1.pan[1] } }
     if (!s.stats.sold) { const n = nearest('sell'); return { t: 'Vendé lo que sacaste', s: 'Hablá con el Mercader ($)', x: n.x, z: n.z } }
     if (!s.quests.q1) { const n = G.npcById('tito'); return { t: 'Hablá con Don Tito', s: 'Tiene tu primera recompensa', x: n.x, z: n.z } }
     if (s.inv.length >= st.bag * .9) { const n = nearest('sell'); return { t: '¡Bolsa llena!', s: `Vendé al Mercader más cercano (${s.inv.length}/${st.bag})`, x: n.x, z: n.z, col: 0xff9a3a } }

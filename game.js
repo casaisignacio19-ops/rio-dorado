@@ -232,6 +232,12 @@
   G.turnIn = id => { const q = R.QUESTS.find(x => x.id === id), ok = questReady(q); if (!ok) { sfx.err(); return toast('Todavía te falta', '#ff5a5a') }
     if (!q.special && !q.goal) take(q.need); S.quests[id] = 1; const rw = q.rw; S.money += rw.money; S.shards += rw.shards; if (rw.sell) S.sellB += rw.sell; if (rw.key) S.keys[rw.key] = 1; addXP(rw.xp);
     sfx.lvl(); toast(`✅ ${q.t}: +$${fmt(rw.money)}${rw.key ? ' · ¡llave nueva!' : ''}`, '#5fd16a'); save(); reopen() };
+  // ---------- barquero ----------
+  const FERRY = [['main', 'Isla Principal', '🏝', 0, 'Pueblo Dorado, Fortuna, la playa y la Cueva de Cristal'], ['cald', 'Isla del Volcán', '🌋', 4, 'Arenas Volcánicas y el Horno de Magma'], ['snow', 'Isla Nevada', '🏔', 5, 'Río Helado y Cumbre Helada']];
+  function ferryPanel() { lastOpen = ferryPanel; const t = stats().t;
+    panel('Barquero', `<p class="say">"¡Subí que zarpamos! Te llevo a cualquier isla. Pero ojo: allá la tierra es dura, sin buena pala no vas a sacar nada."</p><div class="tgrid">${FERRY.map(([k, n, ic, need, d]) => `<div class="tz ${t >= need ? 'open' : 'lock'}"><div class="ti">${ic}</div><b>${n}</b><small>${d}${need ? `<br>Pala de dureza ${need}` : ''}</small><button ${t >= need ? '' : 'class="dis"'} onclick="G.sail('${k}',${need})">Zarpar</button></div>`).join('')}</div>`, 'wide') }
+  G.sail = (k, need) => { if (stats().t < need) { sfx.err(); return toast(`Necesitás una pala de dureza ${need} para trabajar allá`, '#ff5a5a') } const d = W.DOCKS[k], p = W.player(); G.close();
+    const f = $('flash'); f.style.transition = 'none'; f.style.background = '#000'; f.style.opacity = 1; tone(220, .6, 'sine', .15); setTimeout(() => { W.teleport(d[0] - Math.sign(d[0] - (k === 'main' ? 0 : k === 'cald' ? 330 * W.K : -20 * W.K)) * 6, d[1] - Math.sign(d[1] - (k === 'main' ? 0 : k === 'cald' ? 30 * W.K : -330 * W.K)) * 6); f.style.transition = 'opacity 1.2s'; f.style.opacity = 0; toast('⛵ ¡Llegaste!', '#7ad8ff') }, 700) };
   // ---------- tasador ----------
   function appraisePanel() { lastOpen = appraisePanel; const items = S.inv.slice().sort((a, b) => value(b) - value(a)).slice(0, 40);
     panel('Tasador', `<p class="say">"Puedo volver a tasar tus piedras. El peso puede subir o bajar. El modificador: a veces sale uno mejor, a veces se pierde. Las mutaciones de evento no las toco."</p>
@@ -261,7 +267,7 @@
   G.copyNotes = () => { const t = 'Notas para Río Dorado:\n' + (S.notes || []).map((x, i) => `${i + 1}. ${x}`).join('\n'); try { navigator.clipboard.writeText(t).then(() => toast('Copiado: pegalo en el chat con Claude'), () => prompt('Copiá esto:', t)) } catch (e) { prompt('Copiá esto:', t) } };
   // ---------- hablar ----------
   function talk(n) { sfx.click(); unlockAudio(); curNPC = n; G.onTalk && G.onTalk(n);
-    if (n.role === 'sell') return sellPanel(); if (n.role === 'appraise') return appraisePanel(); if (n.role === 'shop') return shop(n.shop); if (n.role === 'museum') return museumPanel(); if (n.role === 'craft') return craftPanel();
+    if (n.role === 'sell') return sellPanel(); if (n.role === 'appraise') return appraisePanel(); if (n.role === 'ferry') return ferryPanel(); if (n.role === 'shop') return shop(n.shop); if (n.role === 'museum') return museumPanel(); if (n.role === 'craft') return craftPanel();
     if (n.role === 'enchant') return enchPanel(); if (n.role === 'potion') return potionPanel(); if (n.role === 'shards') return shardPanel(); if (n.role === 'sluice') return sluicePanel(); if (n.role === 'quest') return questPanel(n.id) }
   // ---------- menú ----------
   G.menu = () => { sfx.click(); curNPC = null; lastOpen = G.menu; const st = stats(), e = ench();
@@ -280,14 +286,14 @@
   G.map = () => { lastOpen = G.map; let h = `<p class="mut">Tocá una zona que ya visitaste para viajar.</p><div class="mapw"><canvas id="bigmap" width="300" height="300"></canvas></div><div class="grid">`;
     for (let z = 1; z <= 11; z++) { const Z = R.ZONES[z], v = S.zones[z], why = digZoneOK(z); h += `<div class="card ${v ? '' : 'lockd'}"><b>${v ? Z.n : '???'}</b><small>Dureza ${Z.t}${Z.lv ? ' · Nivel ' + Z.lv : ''}${Z.key ? ' · 🗝' : ''}</small>${why ? `<small class="no">${why}</small>` : ''}<button ${v ? '' : 'class="dis"'} onclick="G.tp(${z})">Viajar</button></div>` }
     h += `<div class="card"><b>Pueblo Dorado</b><button onclick="G.tp(0)">Viajar</button></div><div class="card"><b>Fortuna</b><button onclick="G.tp(-1)">Viajar</button></div></div>`; panel('Mapa', h, 'wide'); drawMap($('bigmap'), true) };
-  G.tp = z => { if (z > 0 && !S.zones[z]) { sfx.err(); return toast('Primero tenés que llegar caminando', '#ff5a5a') } const p = z === 0 ? [-30 * W.K, 2 * W.K] : z === -1 ? [62 * W.K, 34 * W.K] : W.ZPOS[z].dig;
+  G.tp = z => { if (z > 0 && !S.zones[z]) { sfx.err(); return toast('Primero tenés que llegar caminando', '#ff5a5a') } const p = z === 0 ? [-36 * W.K, 36 * W.K] : z === -1 ? [42 * W.K, -6 * W.K] : W.ZPOS[z].dig;
     W.teleport(p[0] + 1, p[1] + 1); G.close(); sfx.lvl() };
-  G.opts = () => { lastOpen = G.opts; panel('Ajustes', `<div class="grid"><div class="card"><b>Gráficos</b><small>Ahora: ${S.set.q === 'alta' ? 'Alta (sombras)' : 'Rápida'}</small><button onclick="G.setQ()">Cambiar (recarga)</button></div>
+  G.opts = () => { lastOpen = G.opts; panel('Ajustes', `<div class="grid"><div class="card"><b>Gráficos y batería</b><small>Ahora: ${{ ahorro: '🔋 Ahorro (30 fps, casi no calienta)', normal: 'Normal (45 fps)', alta: 'Alta (60 fps, sombras, gasta más)' }[S.set.q]}</small><button onclick="G.setQ()">Cambiar (recarga)</button></div>
       <div class="card"><b>Sonido</b><button onclick="G.setSnd()">${S.set.snd ? 'Apagar' : 'Prender'}</button></div><div class="card"><b>Música jazz</b><button onclick="G.setMus()">${S.set.mus ? 'Apagar' : 'Prender'}</button></div><div class="card"><b>Tu nombre en el chat</b><input id="nick" maxlength="16" value="${esc(S.nick)}"><button onclick="G.setNick()">Guardar</button></div><div class="card"><b>Sensibilidad de cámara</b><small>${S.set.sens.toFixed(1)}</small><button onclick="G.sens(-.2)">−</button><button onclick="G.sens(.2)">+</button></div>
       <div class="card"><b>Código</b><input id="code" placeholder="Escribí un código"><button onclick="G.code()">Canjear</button></div>
       <div class="card"><b>Guardar partida</b><small>Copiá el código para pasarla a otro lado</small><button onclick="G.exp()">Exportar</button><button onclick="G.imp()">Importar</button></div>
       ${/github\.io$/.test(location.hostname) ? '<div class="card"><b>Río Dorado clásico (2D)</b><small>Tu partida vieja sigue ahí</small><button onclick="location.href=\'./clasico/\'">Abrir</button></div>' : ''}<div class="card"><b>Empezar de cero</b><button class="red" onclick="G.wipe()">Borrar partida</button></div></div><textarea id="sv" rows="3" placeholder="Código de partida"></textarea>`, 'wide') };
-  G.setQ = () => { S.set.q = S.set.q === 'alta' ? 'rapida' : 'alta'; save(); location.reload() };
+  G.setQ = () => { S.set.q = { ahorro: 'normal', normal: 'alta', alta: 'ahorro' }[S.set.q] || 'ahorro'; save(); location.reload() };
   G.setMus = () => { S.set.mus = S.set.mus ? 0 : 1; save(); G.music && G.music(S.set.mus); reopen() };
   G.setNick = () => { const v = ($('nick').value || '').trim().replace(/[<>]/g, '').slice(0, 16); if (v) { S.nick = v; save(); toast('Ahora te llamás ' + esc(v)) } };
   G.setSnd = () => { S.set.snd = S.set.snd ? 0 : 1; save(); reopen() };
@@ -299,8 +305,8 @@
   G.wipe = () => { if (!confirm('¿Borrar toda la partida?')) return; localStorage.removeItem(SAVE); location.reload() };
   // ---------- mapa ----------
   let mapBG = null;
-  function drawMap(cv, big) { if (!cv) return; const x = cv.getContext('2d'), w = cv.width; if (!mapBG) { const c = document.createElement('canvas'); c.width = c.height = 160; W.minimap(c); mapBG = c }
-    x.imageSmoothingEnabled = true; x.drawImage(mapBG, 0, 0, w, w); const P = (a, b) => [(a / (380 * W.K) + .5) * w, (b / (380 * W.K) + .5) * w];
+  function drawMap(cv, big) { if (!cv) return; const x = cv.getContext('2d'), w = cv.width; if (!mapBG) { const c = document.createElement('canvas'); c.width = c.height = 240; W.minimap(c); mapBG = c }
+    x.imageSmoothingEnabled = true; if (big) x.drawImage(mapBG, 0, 0, w, w); else { const M = mapBG.width, sw = M / 3.2; x.fillStyle = '#2882be'; x.fillRect(0, 0, w, w); const pu = W.mapUV(W.player().x, W.player().z); x.drawImage(mapBG, pu[0] * M - sw / 2, pu[1] * M - sw / 2, sw, sw, 0, 0, w, w) } const pl0 = W.player(), zoom = big ? 1 : 3.2, c0 = W.mapUV(pl0.x, pl0.z), P = (a, b) => { const u = W.mapUV(a, b); return [((u[0] - (big ? .5 : c0[0])) * zoom + .5) * w, ((u[1] - (big ? .5 : c0[1])) * zoom + .5) * w] };
     for (let z = 1; z <= 11; z++) { const [px, py] = P(...W.ZPOS[z].dig); x.fillStyle = S.zones[z] ? '#ffd23f' : '#777'; x.beginPath(); x.arc(px, py, big ? 5 : 2.5, 0, 7); x.fill(); if (big && S.zones[z]) { x.fillStyle = '#fff'; x.font = 'bold 10px sans-serif'; x.fillText(R.ZONES[z].n, px + 6, py + 3) } }
     for (const n of W.npcs) if (n.role === 'quest' && questsOf(n.id).length) { const [px, py] = P(n.x, n.z); x.fillStyle = '#ffcc00'; x.fillRect(px - 1.5, py - 4, 3, 5) }
     const ev = eventNow(); if (ev && ev.k === 'void') { const [px, py] = P(W.VOID.x, W.VOID.z); x.fillStyle = '#a05aff'; x.beginPath(); x.arc(px, py, 4, 0, 7); x.fill() }
@@ -312,7 +318,7 @@
   const PREV = Array.from({ length: 130 }, () => { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * .72; return { x: Math.cos(a) * r, y: Math.sin(a) * r, s: .07 + Math.random() * .08, k: Math.random(), c: Math.floor(Math.random() * 3) } });
   function drawPan(dt) {
     const cv = $('pancv'), showing = panShow > 0; let items = showing ? panShowItems : panItems; panShow = Math.max(0, panShow - dt); panKick = Math.max(0, panKick - dt * 3);
-    const vis = (showing || (spinActive && fill > 0)) && !openP; cv.style.display = vis ? 'block' : 'none'; cv.style.pointerEvents = spinActive && !showing ? 'auto' : 'none'; $('feed').style.visibility = vis ? 'hidden' : ''; $('spw').style.visibility = vis ? 'hidden' : ''; if (!vis) return;
+    const vis = (showing || (spinActive && fill > 0)) && !openP; cv.style.display = vis ? 'block' : 'none'; cv.style.pointerEvents = 'none'; $('spin').style.display = spinActive && !openP ? 'flex' : 'none'; $('act').style.visibility = spinActive && !openP ? 'hidden' : ''; $('feed').style.visibility = vis ? 'hidden' : ''; $('spw').style.visibility = vis ? 'hidden' : ''; if (!vis) return;
     const dirt = items ? items.dirt : PREV, list = items || [], gold = items && items.gold;
     const x = cv.getContext('2d'), WW = cv.width, HH = cv.height, t = performance.now() / 1000, prog = showing ? 1 : shakeP;
     const jx = Math.sin(t * 30) * panKick * 7, jy = Math.cos(t * 23) * panKick * 4, cx = WW / 2 + jx, cy = HH * .43 + jy, rx = WW * .4, ry = HH * .33;
@@ -348,7 +354,7 @@
       x.strokeStyle = rate > .8 ? '#3aff8a' : rate > .4 ? '#ffd23f' : '#ff7a3a'; x.beginPath(); x.arc(gx, gy, 28, Math.PI * .75, Math.PI * (.75 + 1.5 * rate)); x.stroke();
       x.fillStyle = '#fff'; x.font = 'bold 11px system-ui'; x.textAlign = 'center'; x.fillText(Math.round(prog * 100) + '%', gx, gy + 4);
       if (spinRate < .3 && !S.set.auto) { x.save(); x.translate(cx, cy); x.rotate(t * 3); x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 5; x.beginPath(); x.arc(0, 0, ry * .55, 0, 4.6); x.stroke(); x.beginPath(); x.moveTo(ry * .55 * Math.cos(4.6) - 10, ry * .55 * Math.sin(4.6) - 2); x.lineTo(ry * .55 * Math.cos(4.6) + 4, ry * .55 * Math.sin(4.6) - 14); x.lineTo(ry * .55 * Math.cos(4.6) + 10, ry * .55 * Math.sin(4.6) + 6); x.fillStyle = '#fff'; x.fill(); x.restore();
-        x.font = 'bold 16px system-ui'; x.lineWidth = 4; x.strokeStyle = '#000'; x.strokeText('Girá el dedo en círculos', cx, cy + ry + 30); x.fillStyle = '#fff'; x.fillText('Girá el dedo en círculos', cx, cy + ry + 30) } }
+        x.font = 'bold 16px system-ui'; x.lineWidth = 4; x.strokeStyle = '#000'; x.strokeText('Girá la rueda de la derecha ↻', cx, cy + ry + 30); x.fillStyle = '#fff'; x.fillText('Girá la rueda de la derecha ↻', cx, cy + ry + 30) } }
     // nombres al terminar
     if (showing) { const top = list.slice().sort((a, b) => b.m.r - a.m.r || value(b.it) - value(a.it)).slice(0, 3); x.font = 'bold 15px system-ui'; x.textAlign = 'center';
       top.forEach((q, i) => { const tx = (q.it.mod ? q.it.m + ' ' + q.it.mod : q.it.m), y = cy + ry + 26 + i * 18; x.lineWidth = 4; x.strokeStyle = '#000'; x.strokeText(tx, cx, y); x.fillStyle = R.RAR[q.m.r].c; x.fillText(tx, cx, y) }) }
@@ -360,10 +366,10 @@
     const p = W.player(), st = stats(), z = W.zoneAt(p.x, p.z), n = openP ? null : W.nearNPC(p.x, p.z), ev = eventNow();
     const inVoid = ev && ev.k === 'void' && W.hyp(p.x - W.VOID.x, p.z - W.VOID.z) < 7;
     const zoneHere = z.dig || z.pan; if (zoneHere && zoneHere !== lastZone) { if (!S.zones[zoneHere]) { S.zones[zoneHere] = 1; const Z = R.ZONES[zoneHere], rm = Math.round(300 * Math.pow(3.2, Z.t)); S.money += rm; S.shards += 10; G.big ? G.big(`📍 ${Z.n.toUpperCase()}`, `¡Zona nueva! +$${fmt(rm)} · 💎 10 · ya podés viajar acá`, '#7ad8ff') : toast(`📍 Descubriste ${Z.n}`); sfx.lvl(); save() } $('zn').textContent = R.ZONES[zoneHere].n } lastZone = zoneHere || lastZone;
-    if (!zoneHere && !inVoid) $('zn').textContent = W.hyp(p.x + 30 * W.K, p.z - 6 * W.K) < 40 ? 'Pueblo Dorado' : W.hyp(p.x - 62 * W.K, p.z - 34 * W.K) < 40 ? 'Fortuna' : ''; if (inVoid) $('zn').textContent = 'Grieta del Vacío';
+    if (!zoneHere && !inVoid) $('zn').textContent = W.hyp(p.x + 38 * W.K, p.z - 36 * W.K) < 30 * W.K ? 'Pueblo Dorado' : W.hyp(p.x - 42 * W.K, p.z + 6 * W.K) < 28 * W.K ? 'Fortuna' : ''; if (inVoid) $('zn').textContent = 'Grieta del Vacío';
     // acción contextual
     let act = '', sub = '';
-    if (n) { act = 'talk'; sub = n.n } else if ((z.pan || inVoid) && fill > 0) { act = 'shake'; sub = S.set.auto ? 'Sacudiendo solo…' : '¡Girá el dedo sobre la batea!' } else if (z.dig) { act = 'dig'; sub = fill >= st.cap ? 'Batea llena: andá al agua' : S.set.auto ? 'Cavando solo…' : 'Mantené apretado y soltá en el verde' } else if (z.pan && fill <= 0) { sub = 'Primero cavá en la orilla' }
+    if (n) { act = 'talk'; sub = n.n } else if ((z.pan || inVoid) && fill > 0) { act = 'shake'; sub = S.set.auto ? 'Sacudiendo solo…' : 'Girá la rueda con el dedo ↻' } else if (z.dig) { act = 'dig'; sub = fill >= st.cap ? 'Batea llena: andá al agua' : S.set.auto ? 'Cavando solo…' : 'Mantené apretado y soltá en el verde' } else if (z.pan && fill <= 0) { sub = 'Primero cavá en la orilla' }
     const ab = $('act'); ab.dataset.a = act; ab.className = act ? 'on ' + act : ''; $('actl').textContent = act === 'talk' ? 'Hablar' : act === 'shake' ? '🌀 Girá' : act === 'dig' ? 'Cavar' : ''; $('hint').textContent = sub;
     // medidor de cavar
     const dm = $('dm'); shakeErrT -= dt;
@@ -390,20 +396,21 @@
   }
   // ---------- entrada ----------
   function press(down, key) { const a = $('act').dataset.a;
-    if (down) { unlockAudio(); if (a === 'dig') { if (digCheck() && !S.set.auto) { digHold = true; digV = 0 } } else if (a === 'talk') { const p = W.player(), n = W.nearNPC(p.x, p.z); n && talk(n) } else if (a === 'shake') { if (key) holding = true; else toast('🌀 Girá el dedo en círculos sobre la batea', '#7ad8ff') } }
+    if (down) { unlockAudio(); if (a === 'dig') { if (digCheck() && !S.set.auto) { digHold = true; digV = 0 } } else if (a === 'talk') { const p = W.player(), n = W.nearNPC(p.x, p.z); n && talk(n) } else if (a === 'shake') { if (key) holding = true; else toast('🌀 Girá la rueda con el dedo', '#7ad8ff') } }
     else { holding = false; if (digHold === true) { const q = qualOf(digV); digHold = false; strike(q); digV = 0 } } }
   G.toggleAuto = () => { S.set.auto = !S.set.auto; save(); sfx.click(); toast(S.set.auto ? '🤖 AUTO prendido: cava y sacude solo (sin PERFECTO)' : 'AUTO apagado', '#7ad8ff') };
   // giro del dedo sobre la batea
-  function bindSpin() { const cv = $('pancv'); let id = null, prevA = 0, prevT = 0;
-    const ang = e => { const r = cv.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height * .42), e.clientX - (r.left + r.width / 2)) };
+  function bindSpin() { const cv = $('spin'); let id = null, prevA = 0, prevT = 0;
+    const ang = e => { const r = cv.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) };
     cv.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); unlockAudio(); id = e.pointerId; prevA = ang(e); prevT = performance.now(); try { cv.setPointerCapture(id) } catch (_) { } });
     cv.addEventListener('pointermove', e => { if (e.pointerId !== id || !spinActive) return; e.preventDefault(); const a = ang(e), t = performance.now(), dtt = Math.max(.001, (t - prevT) / 1000); let d = a - prevA; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-      const st = stats(), maxV = 4 * Math.PI * st.shkSpd, credit = Math.min(Math.abs(d), maxV * dtt); spinRate = Math.max(spinRate * .7, Math.abs(d) / dtt / (2 * Math.PI)); panRot += d * .7; prevA = a; prevT = t; shakeTurns(credit / (2 * Math.PI)) });
+      const st = stats(), maxV = 4 * Math.PI * st.shkSpd, credit = Math.min(Math.abs(d), maxV * dtt); spinRate = Math.max(spinRate * .7, Math.abs(d) / dtt / (2 * Math.PI)); panRot += d * .7; prevA = a; prevT = t; $('knobS').style.transform = `rotate(${a + Math.PI / 2}rad)`; shakeTurns(credit / (2 * Math.PI)) });
     const up = e => { if (e.pointerId === id) id = null }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up) }
   // ---------- arranque ----------
   function start() {
+    if (!S.set.qv) { S.set.qv = 1; S.set.q = 'ahorro' } if (!['ahorro', 'normal', 'alta'].includes(S.set.q)) S.set.q = 'ahorro';
     W.sens = S.set.sens; W.build($('world'), S.set.q); W.onThunder = () => { if (!AC || !S.set.snd) return; noiseHit(1.6, .5, 220); noiseHit(.9, .3, 600) }; updGear(); W.bindTouch($('touch'), $('joy'), $('knob'));
-    if (S.pos && S.mapv === 2) W.teleport(S.pos[0], S.pos[1]); S.mapv = 2;
+    if (S.pos && S.mapv === 3) W.teleport(S.pos[0], S.pos[1]); S.mapv = 3;
     const ab = $('act'); ab.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); press(true) }); ab.addEventListener('pointerup', () => press(false)); ab.addEventListener('pointercancel', () => press(false)); ab.addEventListener('pointerleave', () => press(false));
     $('jump').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); W.input.jump = true });
     addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; if ((e.key === 'e' || e.key === 'E') && !e.repeat) press(true, true); if (e.key === 'Escape') G.close(); if (e.key === 'Tab') { e.preventDefault(); G.menu() } });
@@ -414,7 +421,8 @@
     const day = Math.floor(now() / 864e5); if (S.daily !== day) { const first = !S.daily; S.daily = day; if (!first) { const v = Math.round(500 * Math.pow(S.lv, 2)); S.money += v; S.shards += 20; setTimeout(() => toast(`🎁 Premio diario: $${fmt(v)} y 💎 20`, '#ffd23f'), 3500) } }
     if (!S.quests.q1 && S.stats.pans === 0) setTimeout(() => { $('tut').classList.add('on') }, 600);
     let last = performance.now(), saveT = 0;
-    function loop(t) { const dt = Math.min(.05, (t - last) / 1000); last = t; try { W.update(dt, live()); hud(dt) } catch (e) { console.error(e) } saveT += dt; if (saveT > 15) { saveT = 0; sluiceTick(); S.stats.play += 15; save() } requestAnimationFrame(loop) }
+    const FPS = { ahorro: 30, normal: 45, alta: 60 }[S.set.q] || 30; let acc = 0;
+    function loop(t) { const raw = (t - last) / 1000; acc += raw; last = t; if (acc < 1 / FPS - .002) { requestAnimationFrame(loop); return } const dt = Math.min(.05, acc); acc = 0; try { W.update(dt, live()); hud(dt) } catch (e) { console.error(e) } saveT += dt; if (saveT > 15) { saveT = 0; sluiceTick(); S.stats.play += 15; save() } requestAnimationFrame(loop) }
     requestAnimationFrame(loop); save();
   }
   G.tutOff = () => { $('tut').classList.remove('on'); unlockAudio(); sfx.click() };

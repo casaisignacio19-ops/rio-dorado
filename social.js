@@ -9,14 +9,15 @@
   const ZONE_AL = { 1: ['arroyo manso', 'arroyo'], 2: ['depositos del arroyo', 'depositos', 'deposito'], 3: ['rio fortuna'], 4: ['playa del ocaso', 'playa', 'ocaso'], 5: ['delta fortuna', 'delta'],
     6: ['gruta cristal', 'gruta', 'cristal'], 7: ['arenas volcanicas', 'arenas', 'volcanicas', 'volcan'], 8: ['rio helado', 'helado'], 9: ['cumbre helada', 'cumbre', 'montana', 'nieve'], 10: ['horno de magma', 'horno', 'magma', 'lava'], 11: ['jardin perdido', 'jardin'] };
   const PLACES = [
-    { k: ['pueblo dorado', 'pueblo'], n: 'Pueblo Dorado', x: -30, z: 4, d: 'el pueblo donde empezás: Mercader, Tendero, Mecánico, Herrera y Don Tito' },
-    { k: ['fortuna'], n: 'Fortuna', x: 64, z: 34, d: 'el pueblo grande: Museo, Altar de Encantar, Alquimista, Vendedor de Esquirlas y otra tienda' },
+    { k: ['pueblo dorado', 'pueblo'], n: 'Pueblo Dorado', x: -38, z: 36, d: 'el pueblo donde empezás: Mercader, Tendero, Mecánico, Herrera y Don Tito' },
+    { k: ['fortuna'], n: 'Fortuna', x: 42, z: -6, d: 'el pueblo grande: Museo, Altar de Encantar, Alquimista, Vendedor de Esquirlas y otra tienda' },
     { k: ['museo', 'curadora'], id: 'curadora', d: 'ahí donás un mineral de cada tipo y te da bonus para siempre' },
     { k: ['altar', 'encantar', 'encantamiento', 'encanto'], id: 'altar', d: 'encanta tu batea si ofrecés una Prismita o una Eterita' },
     { k: ['herrera', 'herrero', 'forja', 'forjar', 'craftear', 'crafteo', 'joya', 'anillo', 'collar', 'amuleto'], id: 'herrero', d: 'forja anillos, collares y amuletos con minerales; si son más pesados sale con más estrellas' },
     { k: ['alquimista', 'pocion', 'pociones'], id: 'alquimista', d: 'vende pociones de suerte, capacidad, fuerza y venta que duran unos minutos' },
     { k: ['esquirla', 'esquirlas', 'totem', 'totems'], id: 'esquirlas', d: 'cambia esquirlas 💎 por tótems que duplican suerte o fuerza en un área' },
     { k: ['tasador', 'tasar', 'tasacion'], id: 'tasador', d: 'vuelve a tasar tus minerales: les cambia el peso o el modificador, a veces para mejor y a veces para peor' },
+    { k: ['barquero', 'barco', 'isla', 'islas', 'ferry'], id: 'barquero', d: 'te lleva en barco a la Isla del Volcán (pala de dureza 4) y a la Isla Nevada (dureza 5). Está en el muelle de la playa' },
     { k: ['mecanico', 'canaleta', 'canaletas', 'sluice'], id: 'mecanico', d: 'vende canaletas que juntan minerales solas, aunque cierres el juego' },
     { k: ['tendero', 'tienda', 'batea', 'bateas', 'pala', 'palas', 'bolsa', 'mochila'], id: 'tendero', d: 'la tienda del pueblo: bateas, palas y bolsas. Hay más tiendas en Fortuna, la Gruta, el Volcán, la Cumbre y el Jardín' },
     { k: ['mercader', 'vender', 'vendo'], id: 'mercader', d: 'te compra los minerales. Hay mercaderes en cada zona grande' },

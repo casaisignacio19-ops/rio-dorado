@@ -111,7 +111,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1424;font-family:'L
 .nform{display:flex;gap:5px;margin-top:6px}.nform input{flex:1;min-width:0;font-size:16px !important;font-family:system-ui !important}
 #tc{z-index:3}
 @media (orientation:portrait){#chat{left:8px;right:8px;width:auto;top:calc(env(safe-area-inset-top) + 160px)}#cmini{left:10px;top:calc(env(safe-area-inset-top) + 170px);width:60vw}}
-#pancv{position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:0;width:min(560px,96vw,calc(80vh * 440 / 330));height:auto;aspect-ratio:440/330;display:none;touch-action:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+#pancv{position:fixed;z-index:4;left:50%;transform:translateX(-58%);bottom:0;width:min(460px,80vw,calc(70vh * 440 / 330));height:auto;aspect-ratio:440/330;display:none;touch-action:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
 @media (orientation:portrait){#pancv{width:96vw;bottom:calc(env(safe-area-inset-bottom) + 130px)}}
 
 /* ===== HUD compacto ===== */
@@ -168,6 +168,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1424;font-family:'L
 #dfill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:11px;background:rgba(255,255,255,.35)}
 #autoBtn{position:fixed;z-index:3;right:calc(env(safe-area-inset-right) + 132px);bottom:calc(env(safe-area-inset-bottom) + 92px);width:58px;height:34px;border-radius:12px;border:2px solid rgba(255,255,255,.5);background:rgba(20,30,50,.6);color:#fff;font:800 13px system-ui}
 #autoBtn.on{background:linear-gradient(#5fd16a,#2fa84a);border-color:#bfffb0;box-shadow:0 0 12px #5fd16a}
+#spin{position:fixed;z-index:5;right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 10px);width:150px;height:150px;border-radius:50%;display:none;align-items:center;justify-content:center;touch-action:none;background:radial-gradient(circle,rgba(40,120,200,.35) 30%,rgba(20,40,70,.55) 70%);border:4px solid rgba(255,255,255,.75);box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#spin span{font-size:38px;color:rgba(255,255,255,.55);pointer-events:none;animation:spinh 2s linear infinite}@keyframes spinh{to{transform:rotate(360deg)}}
+#ringS{position:absolute;inset:14px;border-radius:50%;border:3px dashed rgba(255,255,255,.35);pointer-events:none}
+#knobS{position:absolute;inset:0;pointer-events:none}#knobS i{position:absolute;left:50%;top:6px;width:42px;height:42px;margin-left:-21px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#9ad8ff);box-shadow:0 2px 8px rgba(0,0,0,.5)}
 #rot{display:none}
 @media (orientation:portrait){#mm{width:76px;height:76px}#tc{max-width:60vw;top:calc(env(safe-area-inset-top) + 200px)}#money{font-size:19px}#act{width:96px;height:96px}#jump{right:calc(env(safe-area-inset-right) + 124px)}#feed{bottom:calc(env(safe-area-inset-bottom) + 150px)}}
 </style>
@@ -184,7 +188,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1424;font-family:'L
 <canvas id="pancv" width="440" height="330"></canvas>
 <div id="dm"><div id="dfill"></div><div id="dp"></div><div id="dq"></div></div>
 <div class="hud" id="br"><div id="hint"></div><button id="act"><span id="actl"></span></button></div>
-<button id="jump">⤒</button><button id="autoBtn">AUTO</button>
+<div id="spin"><div id="ringS"></div><div id="knobS"><i></i></div><span>↻</span></div><button id="jump">⤒</button><button id="autoBtn">AUTO</button>
 <div id="feed"></div>
 <div id="toast"></div><div id="big"></div><div id="flash"></div>
 <div id="panel"><div id="pw"><div id="ph"><span id="pt"></span><button id="px" onclick="G.close()">✕</button></div><div id="pb"></div></div></div>
@@ -199,11 +203,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1424;font-family:'L
 <p>Empezá hablando con <b>Don Tito</b> en el Pueblo Dorado.</p>
 <button class="btn" style="width:100%;margin-top:6px" onclick="G.tutOff()">¡A buscar oro!</button></div></div>
 <script src="three.min.js"></script>
-<script src="data.js?v=6"></script>
-<script src="world.js?v=6"></script>
-<script src="game.js?v=6"></script>
-<script src="social.js?v=6"></script>
-<script src="ux.js?v=6"></script>
+<script src="data.js?v=7"></script>
+<script src="world.js?v=7"></script>
+<script src="game.js?v=7"></script>
+<script src="social.js?v=7"></script>
+<script src="ux.js?v=7"></script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>
