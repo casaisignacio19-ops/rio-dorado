@@ -541,7 +541,7 @@
     let last = performance.now(), saveT = 0;
     const FPS = { ahorro: 30, normal: 45, alta: 60 }[S.set.q] || 30; let acc = 0;
     function loop(t) { const raw = (t - last) / 1000; acc += raw; last = t; if (acc < 1 / FPS - .002) { requestAnimationFrame(loop); return } const dt = Math.min(.05, acc); acc = 0; try { W.update(dt, live()); hud(dt) } catch (e) { console.error(e) } saveT += dt; if (saveT > 15) { saveT = 0; sluiceTick(); S.stats.play += 15; save() } requestAnimationFrame(loop) }
-    requestAnimationFrame(loop); save();
+    requestAnimationFrame(loop); save(); setTimeout(() => { const ld = document.getElementById('loading'); if (ld) { ld.classList.add('out'); setTimeout(() => ld.remove(), 500) } }, 300);
   }
   G.tutOff = () => { $('tut').classList.remove('on'); unlockAudio(); sfx.click() };
   G.buffInfo = () => { const l = Object.keys(S.pot).filter(k => S.pot[k] > now()).map(k => { const p = R.POTIONS.find(x => x.id === k), m = Math.ceil((S.pot[k] - now()) / 60000); return `${p.ic || '🧪'} ${p.n}: ${m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'}` }); toast(l.length ? l.join('<br>') : 'No tenés pociones ni hechizos activos', '#c070ff') };

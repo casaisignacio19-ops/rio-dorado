@@ -1,6 +1,6 @@
 // Guarda el juego en el celu para jugar sin internet.
 // Siempre busca primero la versión nueva en internet; si no hay conexión, usa la copia guardada.
-const C = 'rio-dorado-3d-v26';
+const C = 'rio-dorado-3d-v27';
 const F = ['./', './index.html', './data.js', './world.js', './game.js', './social.js', './ux.js', './extra.js', './puzzles.js', './legend.js', './dopa.js', './cine.js', './three.min.js', './manifest.json', './icon-192.png', './icon-512.png', './clasico/', './clasico/index.html'];
 
 self.addEventListener('install', e => {
@@ -15,9 +15,17 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || !req.url.startsWith(self.location.origin) || req.url.includes('version.json')) return;
-  e.respondWith(
-    fetch(req, { cache: 'no-cache' })
-      .then(r => { if (r && r.ok) { const cp = r.clone(); caches.open(C).then(c => c.put(req, cp)) } return r })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then(h => h || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
-  );
+  const isPage = req.mode === 'navigate' || /\/(index\.html)?(\?.*)?$/.test(new URL(req.url).pathname);
+  const save = r => { if (r && r.ok) { const cp = r.clone(); caches.open(C).then(c => c.put(req, cp)) } return r };
+  if (isPage) {
+    // la página: internet con límite de 2,5 s; si tarda (mala señal), la copia guardada
+    const net = fetch(req, { cache: 'no-cache' }).then(save);
+    const cached = caches.match(req, { ignoreSearch: true }).then(h => h || caches.match('./index.html'));
+    e.respondWith(new Promise(ok => { let done = false; const go = r => { if (!done && r) { done = true; ok(r) } };
+      net.then(go).catch(() => cached.then(h => h ? go(h) : null));
+      setTimeout(() => cached.then(h => go(h)), 2500); net.catch(() => {}); }));
+    return;
+  }
+  // scripts e imágenes: primero la copia guardada (arranca al instante); si no está, internet
+  e.respondWith(caches.match(req).then(h => h || fetch(req).then(save).catch(() => caches.match(req, { ignoreSearch: true }))));
 });

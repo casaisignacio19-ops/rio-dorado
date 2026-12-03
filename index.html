@@ -25,6 +25,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1a2a40">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a2a40">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes">
 <style>
 @font-face{font-family:'Lilita One';src:local('Lilita One')}
@@ -274,9 +277,12 @@ body.cine > *:not(#world):not(#cine):not(#flash){opacity:0!important;pointer-eve
 #cine .vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 40%,rgba(10,5,30,.75) 100%)}#cineCred.on{background:rgba(0,0,0,.5)}
 #fiestaC{position:fixed;z-index:12;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 96px);background:linear-gradient(90deg,#8a1a6a,#c89a10);border:2px solid #ffd23f;border-radius:12px;padding:3px 10px;font:800 12px system-ui,sans-serif;white-space:nowrap}#fiestaC button{margin-left:6px;font-size:11px;padding:2px 8px}
 #cineTitle em{color:#ffe9a8;font:italic clamp(14px,2.4vw,20px) Georgia,serif;letter-spacing:3px}
+#loading{position:fixed;inset:0;z-index:100;background:linear-gradient(#0a1a2a,#1a3a2a);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#ffd23f;font-family:system-ui,sans-serif;transition:opacity .5s}#loading.out{opacity:0;pointer-events:none}#loading b{font-size:30px;letter-spacing:2px}#loading small{color:#cde;font-size:13px;text-align:center;max-width:80vw}
+.ldr{width:44px;height:44px;border:4px solid rgba(255,210,63,.25);border-top-color:#ffd23f;border-radius:50%;animation:ldr .9s linear infinite}@keyframes ldr{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
+<div id="loading"><b>Río Dorado</b><div class="ldr"></div><small id="ldTxt">Cargando…</small></div>
 <div id="world"></div>
 <div id="touch"></div>
 <div id="joy"><div id="knob"></div></div><div id="joyhint"></div>
@@ -299,18 +305,19 @@ body.cine > *:not(#world):not(#cine):not(#flash){opacity:0!important;pointer-eve
 <li><b>Vendé</b> al Mercader ($) y mejorá tu batea y tu pala.</li></ol>
 <p class="mut">Mové con el lado izquierdo de la pantalla y la cámara arrastrando a la derecha. El cartel amarillo de arriba siempre te dice qué hacer.</p>
 <button class="btn" style="width:100%;margin-top:6px" onclick="G.tutOff()">¡A buscar oro!</button></div></div>
+<script>setTimeout(function(){var l=document.getElementById("loading");if(l&&!l.classList.contains("out")){document.getElementById("ldTxt").innerHTML="Está tardando más de lo normal…<br><br><button onclick=\"location.reload()\" style=\"font-size:16px;padding:8px 16px;border-radius:10px\">Tocá para recargar</button>"}},12000);window.addEventListener("error",function(e){var t=document.getElementById("ldTxt");if(t&&!document.getElementById("loading").classList.contains("out"))t.innerHTML="Hubo un error al cargar.<br><br><button onclick=\"location.reload()\" style=\"font-size:16px;padding:8px 16px;border-radius:10px\">Tocá para recargar</button>"});</script>
 <script src="three.min.js"></script>
-<script src="data.js?v=26"></script>
-<script src="world.js?v=26"></script>
-<script src="game.js?v=26"></script>
-<script src="social.js?v=26"></script>
-<script src="ux.js?v=26"></script>
-<script src="extra.js?v=26"></script>
-<script src="puzzles.js?v=26"></script>
-<script src="legend.js?v=26"></script>
-<script src="dopa.js?v=26"></script>
-<script src="cine.js?v=26"></script>
+<script src="data.js?v=27"></script>
+<script src="world.js?v=27"></script>
+<script src="game.js?v=27"></script>
+<script src="social.js?v=27"></script>
+<script src="ux.js?v=27"></script>
+<script src="extra.js?v=27"></script>
+<script src="puzzles.js?v=27"></script>
+<script src="legend.js?v=27"></script>
+<script src="dopa.js?v=27"></script>
+<script src="cine.js?v=27"></script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
-<script>window.RD_VER=26;(function(){function chk(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j.v>window.RD_VER){var k='rdUpd'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1);try{window.G&&G.save&&G.save()}catch(e){}var go=function(){location.reload()};if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(function(g){g?g.update().then(go,go):go()},go);else go()}}).catch(function(){})}chk();document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,120000)})();</script>
+<script>window.RD_VER=27;(function(){function chk(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j.v>window.RD_VER){var k='rdUpd'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1);try{window.G&&G.save&&G.save()}catch(e){}var go=function(){location.reload()};if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(function(g){g?g.update().then(go,go):go()},go);else go()}}).catch(function(){})}chk();document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,120000)})();</script>
 </body>
 </html>
