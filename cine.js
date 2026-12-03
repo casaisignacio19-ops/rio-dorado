@@ -8,7 +8,8 @@
   const DB = () => new Promise((ok, no) => { const r = indexedDB.open('rd3d_media', 1); r.onupgradeneeded = () => r.result.createObjectStore('m'); r.onsuccess = () => ok(r.result); r.onerror = no });
   const put = (k, v) => DB().then(d => new Promise(ok => { const t = d.transaction('m', 'readwrite'); t.objectStore('m').put(v, k); t.oncomplete = ok }));
   const get = k => DB().then(d => new Promise(ok => { const q = d.transaction('m').objectStore('m').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null) })).catch(() => null);
-  G.setCineMusic = inp => { const f = inp.files && inp.files[0]; if (!f) return; put('cine', f).then(() => { S().cineMusic = f.name.slice(0, 40); G.save(); G.toast('🎵 Canción guardada para la cinemática', '#7ad8ff'); G.reopen() }) };
+  G.setCineMusic = inp => { const f = inp.files && inp.files[0]; if (!f) return; if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|wav|aac|ogg|flac|opus)$/i.test(f.name)) { inp.value = ''; return G.toast('Ese archivo no es una canción. Elegí un .mp3, .m4a o .wav', '#ff9a5a') }
+    const test = new Audio(URL.createObjectURL(f)); test.onerror = () => G.toast('El celu no puede reproducir ese archivo. Probá con .mp3 o .m4a', '#ff9a5a'); put('cine', f).then(() => { S().cineMusic = f.name.slice(0, 40); G.save(); G.toast('🎵 Canción guardada para la cinemática', '#7ad8ff'); G.reopen() }) };
   G.clearCineMusic = () => { put('cine', null).then(() => { delete S().cineMusic; G.save(); G.reopen() }) };
 
   // ===== música original =====
