@@ -101,7 +101,7 @@
   const chatLog = [];
   function chatAdd(who, txt, col, sys) { chatLog.push({ who, txt, col, sys }); if (chatLog.length > 60) chatLog.shift(); renderChat(); if (!chatOpen && !sys) { $('chatDot').style.display = 'block' } }
   function renderChat() { const html = chatLog.slice(-40).map(l => `<div class="cl${l.sys ? ' sys' : ''}">${l.who ? `<b style="color:${l.col || '#8fd0ff'}">${esc(l.who)}:</b> ` : ''}${esc(l.txt)}</div>`).join('');
-    $('clog').innerHTML = html; $('clog').scrollTop = 1e6; const cm = $('cmini'); cm.classList.remove('hide'); clearTimeout(cm._t); cm._t = setTimeout(() => cm.classList.add('hide'), 7000); cm.innerHTML = chatLog.slice(-2).map(l => `<div class="cl">${l.who ? `<b style="color:${l.col || '#8fd0ff'}">${esc(l.who)}:</b> ` : ''}${esc(l.txt)}</div>`).join('') }
+    $('clog').innerHTML = html; $('clog').scrollTop = 1e6; const cm = $('cmini'); cm.classList.remove('hide'); clearTimeout(cm._t); cm._t = setTimeout(() => cm.classList.add('hide'), 5000); cm.innerHTML = chatLog.slice(-2).map(l => `<div class="cl">${l.who ? `<b style="color:${l.col || '#8fd0ff'}">${esc(l.who)}:</b> ` : ''}${esc(l.txt)}</div>`).join('') }
   function botSay(b, t, delay = 0) { setTimeout(() => { chatAdd(b.name, t); W.bubble(b.ch, t); b.hist.push({ role: 'assistant', content: t }); b.hist = b.hist.slice(-8) }, delay) }
   let chatOpen = false, pend = null, chatT = 14, busy = false;
   function nearestBot() { const p = W.player(); return bots.slice().sort((a, b) => Math.hypot(a.ch.x - p.x, a.ch.z - p.z) - Math.hypot(b.ch.x - p.x, b.ch.z - p.z))[0] }

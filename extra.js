@@ -81,7 +81,7 @@
       <div class="tarr">⇄</div><div><h4>Recibís</h4><div class="it"><i class="gm" style="background:${m.c};box-shadow:0 0 10px ${m.c}"></i><div class="in"><b style="color:${R.RAR[m.r].c}">${esc(o.give.m)}${o.give.mod ? ' ' + o.give.mod : ''}</b><small>${R.RAR[m.r].n} · ${G.kgf(o.give.kg)}</small></div><span class="v">$${fmt(gv)}</span></div></div></div>
       <button class="big" onclick="G.acceptTrade('${esc(c.name)}')">🤝 Aceptar</button><button class="big dis" onclick="G.newTrade('${esc(c.name)}')">Otra oferta</button>`) }
   G.acceptTrade = name => { const c = W.chars.find(x => x.name === name), o = offers[name], s = S(); if (!o) return; const want = o.want.map(id => s.inv.find(i => i.id === id)); if (want.some(x => !x)) { delete offers[name]; return tradePanel(c) }
-    want.forEach(i => s.inv.splice(s.inv.indexOf(i), 1)); o.give.id = s.nid++; o.give.lock = R.byName[o.give.m].r >= 4; s.inv.push(o.give); s.found[o.give.m] = 1; delete offers[name]; G.save(); G.sfx.lvl(); W.bubble(c, pick(['trato hecho!', 'gracias!!', 'buen cambio jaja'])); G.big('🤝 ¡CAMBIO HECHO!', `Recibiste ${o.give.m}`, '#5fd16a'); addPass(15); tradePanel(c) };
+    want.forEach(i => s.inv.splice(s.inv.indexOf(i), 1)); o.give.id = s.nid++; o.give.lock = G.autoLock(o.give.m); s.inv.push(o.give); s.found[o.give.m] = 1; delete offers[name]; G.save(); G.sfx.lvl(); W.bubble(c, pick(['trato hecho!', 'gracias!!', 'buen cambio jaja'])); G.big('🤝 ¡CAMBIO HECHO!', `Recibiste ${o.give.m}`, '#5fd16a'); addPass(15); tradePanel(c) };
   G.newTrade = name => { delete offers[name]; tradePanel(W.chars.find(x => x.name === name)) };
   // ================= desafíos =================
   const CH = [

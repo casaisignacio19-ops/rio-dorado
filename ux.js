@@ -8,7 +8,7 @@
   const bigQ = []; let bigBusy = false;
   G.big = (title, sub, col) => { bigQ.push([title, sub, col]); if (!bigBusy) nextBig() };
   function nextBig() { if (G.isOpen && G.isOpen() && bigQ.length) { bigBusy = true; setTimeout(nextBig, 400); return } const b = bigQ.shift(); if (!b) { bigBusy = false; return } bigBusy = true; const el = $('big'); el.innerHTML = `<b style="color:${b[2]};text-shadow:0 0 18px ${b[2]},0 4px 0 #000">${b[0]}</b>${b[1] ? `<small>${b[1]}</small>` : ''}`;
-    el.className = ''; void el.offsetWidth; el.className = 'on'; setTimeout(() => { el.className = 'out'; setTimeout(nextBig, 260) }, 2100) }
+    el.className = ''; void el.offsetWidth; el.className = 'on'; setTimeout(() => { if (el.className === 'on') el.className = 'out'; setTimeout(nextBig, 260) }, 1700) }
   function flash(col, a = .55) { const f = $('flash'); f.style.background = `radial-gradient(circle, ${col}00 20%, ${col})`; f.style.opacity = a; f.style.transition = 'none'; void f.offsetWidth; f.style.transition = 'opacity 1s'; f.style.opacity = 0 }
   function floatTxt(txt, col, x, y) { const d = document.createElement('div'); d.className = 'float'; d.textContent = txt; d.style.color = col; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 1300) }
   G.onSell = (v, n) => { const r = $('money').getBoundingClientRect(); floatTxt('+$' + fmt(v), '#5fff8a', r.left + 10, r.bottom); const steps = Math.min(8, 2 + Math.floor(Math.log10(Math.max(10, v))));
@@ -58,8 +58,8 @@
       return { t: 'Sacudí en el agua', s: 'Metete al agua y girá la rueda de la derecha con el dedo', x: Z1.pan[0], z: Z1.pan[1] } }
     if (!s.stats.sold) { const n = nearest('sell'); return { t: 'Vendé lo que sacaste', s: 'Hablá con el Mercader ($)', x: n.x, z: n.z } }
     if (!s.quests.q1) { const n = G.npcById('tito'); return { t: 'Hablá con Don Tito', s: 'Tiene tu primera recompensa', x: n.x, z: n.z } }
-    if (s.inv.length >= st.bag) { const free = s.inv.filter(i => !i.lock).length; if (!free) { const n = G.npcById('curadora'); return { t: 'Bolsa llena de cosas bloqueadas 🔒', s: 'Desbloqueá algunas en la Bolsa, donalas al museo o usalas para forjar', x: n.x, z: n.z, col: 0xff9a3a } }
-      const n = nearest('sell'); return { t: '¡Bolsa llena!', s: `Vendé al Mercader más cercano o usá el 🪄 (${s.inv.length}/${st.bag})`, x: n.x, z: n.z, col: 0xff9a3a } }
+    if (s.inv.length >= st.bag) { const free = s.inv.filter(i => !i.lock).length; if (!free) { const n = G.npcById('curadora'); return { t: 'Bolsa llena de cosas bloqueadas 🔒', s: 'Guardalas en el 📦 Cofre (Menú → Cofre), donalas al museo o usalas para forjar', x: n.x, z: n.z, col: 0xff9a3a } }
+      const n = nearest('sell'); return { t: '¡Bolsa llena!', s: `Vendé al Mercader, usá el 🪄 o guardá en el 📦 Cofre (${s.inv.length}/${st.bag})`, x: n.x, z: n.z, col: 0xff9a3a } }
     const qr = R.QUESTS.find(q => !s.quests[q.id] && (!q.req || s.quests[q.req]) && !q.special && G.questReady(q)); if (qr) { const n = G.npcById(qr.npc); return { t: `Entregá: ${qr.t}`, s: `${n.n} te espera con la recompensa`, x: n.x, z: n.z, col: 0x5fff8a } }
     const up = [[R.PANS[s.pan + 1], 'pan'], [R.SHOVELS[s.shovel + 1], 'shovel']].filter(([it, k]) => it && !['pase', 'leyenda'].includes(it.shop) && !s.owned[k].includes(s[k] + 1) && !G.canBuy(it));
     if (up.length) { const [it] = up[0], n = shopNPC(it.shop); return { t: `¡Te alcanza! Comprá ${it.n}`, s: `En ${shopName(it.shop)} · $${fmt(it.p)}`, x: n.x, z: n.z, col: 0x5fff8a } }
@@ -72,7 +72,8 @@
     if (nz) { const Z = R.ZONES[nz], r = req(nz);
       if (r && r.k === 't') { const sh = r.sh, why = G.canBuy(sh); return { t: `Juntá para la ${sh.n}`, s: `Dureza ${sh.t} → abre ${Z.n}. Se compra en ${shopName(sh.shop)}${sh.lv && s.lv < sh.lv ? ` (nivel ${sh.lv})` : ''}${sh.need ? ' + minerales' : ''}. Trabajá en ${R.ZONES[bz].n}`, x: farm[0], z: farm[1], prog: Math.min(1, s.money / sh.p), pl: `$${fmt(s.money)} / $${fmt(sh.p)}` } }
       if (r && r.k === 'lv') { const tot = Z.lv - 1, cur = s.lv - 1 + s.xp / G.xpNeed(s.lv); return { t: `Llegá a nivel ${Z.lv}`, s: `Abre ${Z.n}. Ganás XP encontrando minerales (los raros dan mucha) y con misiones. Trabajá en ${R.ZONES[bz].n}`, x: farm[0], z: farm[1], prog: cur / tot, pl: `Nivel ${s.lv} / ${Z.lv}` } }
-      if (r && r.k === 'key') { const q = r.q, n = G.npcById(q.npc); return { t: `Conseguí la llave: ${q.t}`, s: `${n.n} te la da si le llevás lo que pide. Abre ${Z.n}`, x: n.x, z: n.z } } }
+      if (r && r.k === 'key') { const q = r.q, n = G.npcById(q.npc), tot = Object.values(q.need || {}).reduce((a, b) => a + b, 0), got = Object.keys(q.need || {}).reduce((a, k) => a + Math.min(q.need[k], G.qGot(q, k) + G.count(k)), 0);
+        return { t: `Conseguí la llave: ${q.t}`, s: G.canPart(q) ? `Podés entregarle a ${n.n} lo que ya tenés y seguir de a poco. Abre ${Z.n}` : `${n.n} te la da si le llevás lo que pide. Abre ${Z.n}`, x: n.x, z: n.z, prog: tot ? got / tot : null, pl: tot ? `${got} / ${tot}` : null } } }
     // final del juego
     const nm = Object.keys(s.museum).length; if (nm < R.M.length) { const n = G.npcById('curadora'); return { t: `Completá el museo`, s: `Cada mineral donado te da bonus para siempre`, x: n.x, z: n.z, prog: nm / R.M.length, pl: `${nm} / ${R.M.length}` } }
     return { t: 'Sos una leyenda del río', s: 'Buscá mutaciones en los eventos y encantá con Eterita', x: farm[0], z: farm[1] } }
@@ -80,8 +81,8 @@
   function viaBoat(o) { if (!o) return o; const p = W.player(), here = W.islandAt(p.x, p.z), there = W.islandAt(o.x, o.z); if (!here || !there || here === there) return o;
     let b = null, bd = 1e9; for (const n of W.npcs) if (n.role === 'ferry') { const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < bd && W.islandAt(n.x, n.z) === here) { bd = d; b = n } }
     return b ? { t: `⛵ Tomá el barco a ${ISLE_N[there]}`, s: o.t + ' · ' + o.s, x: b.x, z: b.z, prog: o.prog, pl: o.pl, col: 0x7ad8ff } : o }
-  let obj = null, objT = 0, lastObjT = '';
-  function objTick(dt) { objT -= dt; if (objT <= 0) { objT = .5; obj = viaBoat(objective()); if (obj.t !== lastObjT) { if (lastObjT) { G.tone(784, .1, 'triangle', .12); G.tone(1175, .18, 'triangle', .12, 0, .1); $('obj').classList.remove('new'); void $('obj').offsetWidth; $('obj').classList.add('new') } lastObjT = obj.t }
+  let obj = null, objT = 0, lastObjT = '', objMiniT = 0;
+  function objTick(dt) { objT -= dt; if (objT <= 0) { objT = .5; obj = viaBoat(objective()); if (obj.t !== lastObjT) { if (lastObjT) { G.tone(784, .1, 'triangle', .12); G.tone(1175, .18, 'triangle', .12, 0, .1); $('obj').classList.remove('new'); void $('obj').offsetWidth; $('obj').classList.add('new') } lastObjT = obj.t; $('obj').classList.remove('mini'); clearTimeout(objMiniT); objMiniT = setTimeout(() => $('obj').classList.add('mini'), 9000) }
       $('ot').textContent = obj.t; $('os').textContent = obj.s; $('opw').style.display = obj.prog != null ? 'block' : 'none'; if (obj.prog != null) { $('opb').style.width = Math.max(2, obj.prog * 100) + '%'; $('opl').textContent = obj.pl || Math.round(obj.prog * 100) + '%' } W.setTarget(obj.x, obj.z, obj.col || 0xffd23f) }
     if (!obj) return; const p = W.player(), dx = obj.x - p.x, dz = obj.z - p.z, d = Math.hypot(dx, dz), yaw = W.camYaw(), fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx;
     const ang = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz); $('oarr').style.transform = `rotate(${ang}rad)`; $('odist').textContent = d < 8 ? '¡acá!' : Math.round(d) + ' m'; $('oarr').style.opacity = d < 8 ? .3 : 1 }
