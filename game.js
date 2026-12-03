@@ -60,6 +60,7 @@
   function roll(z, luck, st) {
     const t = table(z), L = Math.random() < .15 ? Math.sqrt(luck) : luck, x = 1 - Math.pow(Math.random(), 1 / Math.max(1, L));
     let m = t[t.length - 1].m; for (const e of t) if (x < e.c) { m = e.m; break }
+    const qb = z !== 99 && Math.random() < .3 ? questPick(z) : null; if (qb) m = qb;
     const kg = Math.max(.01, .18 * Math.exp(gauss() * .7) * (1 + st.size) * (.6 + Math.sqrt(st.cap) / 12) * (m.r >= 4 ? .8 : 1));
     let mod = null; const ev = eventNow();
     if (z === 99 && Math.random() < .25) mod = 'del Vacío';
@@ -85,6 +86,10 @@
   function itemRow(it, btns = '') { const m = R.byName[it.m], r = R.RAR[m.r]; return `<div class="it"><i class="gm" style="background:${m.c};box-shadow:0 0 8px ${m.c}"></i><div class="in"><b style="color:${r.c}">${esc(it.mod ? it.m + ' ' + it.mod : it.m)}</b><small>${r.n} · ${kgf(it.kg)}${it.mod ? ' · <span style="color:' + R.MODS.find(q => q.n === it.mod).c + '">x' + modX(it.mod) + '</span>' : ''}</small></div><span class="v">$${fmt(value(it))}</span>${btns}</div>` }
   function count(name) { return S.inv.filter(i => i.m === name).length }
   function take(need) { const used = []; for (const n in need) { const pool = S.inv.filter(i => i.m === n).sort((a, b) => (a.lock - b.lock) || (a.kg - b.kg)); for (let k = 0; k < need[n]; k++) { const it = pool[k]; used.push(it); S.inv.splice(S.inv.indexOf(it), 1) } } return used }
+  // las misiones activas ayudan: lo común/raro que te falta sale más seguido en las zonas donde existe
+  function questPick(z) { const w = []; let tot = 0; for (const q of R.QUESTS) { if (S.quests[q.id] || q.goal || q.special || (q.req && !S.quests[q.req]) || !q.need) continue;
+      for (const n in q.need) { const m = R.byName[n]; if (!m || m.r > 2 || !m.z.includes(z)) continue; const left = q.need[n] - qGot(q, n) - avail(n); if (left > 0) { w.push([m, left]); tot += left } } }
+    if (!tot) return null; let r = Math.random() * tot; for (const [m, k] of w) { r -= k; if (r <= 0) return m } return w[0][0] }
   function autoLock(n) { const m = R.byName[n]; return !!(m && (m.r >= S.lockR || S.lockM[n])) }
   const CHEST = [[50, 0], [100, 50e3], [200, 2e6], [400, 60e6], [800, 2e9]], chestCap = () => CHEST[Math.min(S.chestLv, CHEST.length - 1)][0];
   // misiones de a poco: lo entregado queda guardado en S.qprog
