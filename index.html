@@ -13,6 +13,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1a2a40">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a2a40">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes">
 <style>
 @font-face{font-family:'Lilita One';src:local('Lilita One')}
@@ -217,6 +220,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1424;font-family:'L
 #hint{opacity:.85}
 #big b{font-size:clamp(26px,5.5vw,42px)!important}
 #autoBtn.ghost{width:auto;min-width:58px;padding:0 7px;font-size:10px;font-weight:800;background:rgba(60,120,200,.8);border-color:#9ae8ff}
+
+/* HUD más chico en celular horizontal (v19) */
+#buffs{pointer-events:auto;flex-wrap:nowrap!important;font-size:10px!important;max-width:40vw}#buffs span{padding:1px 6px!important;white-space:nowrap;background:rgba(120,60,200,.55)!important}
+@media (max-height:440px) and (orientation:landscape){
+#mcard{padding:2px 8px 4px!important}#money{font-size:17px!important}#mrow{font-size:11px}
+#tl{width:min(200px,28vw)!important}#obj{padding:3px 6px!important;border-width:1.5px!important}#ot{font-size:11.5px!important}#os{font-size:10px!important}#odist{font-size:9px}#oarr{font-size:14px}
+#mm{width:70px!important;height:70px!important}.ib{width:38px!important;height:40px!important;font-size:16px!important;border-radius:10px!important}.ib i{font-size:8px!important}
+#zn{font-size:14px!important}#ev{font-size:10px!important}
+#act{width:84px!important;height:84px!important;font-size:16px!important}#jump{width:50px!important;height:50px!important}#autoBtn{height:30px!important;font-size:12px!important}
+}
 </style>
 </head>
 <body>
@@ -225,7 +238,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1424;font-family:'L
 <div id="joy"><div id="knob"></div></div><div id="joyhint"></div>
 <div class="hud" id="tl"><div id="mcard"><div id="money">$0</div><div id="mrow"><span id="shards">💎 0</span><span id="lvl">Nv 1</span><div id="xpw"><div id="xpb"></div></div></div></div>
 <div id="obj" onclick="G.route()"><div id="oac"><div id="oarr">▲</div><small id="odist"></small></div><div id="otx"><b id="ot"></b><small id="os"></small><div id="opw"><div id="opb"></div><span id="opl"></span></div></div></div></div>
-<div class="hud" id="tc"><div id="zn"></div><div id="ev" onclick="G.evInfo()"></div><div id="buffs"></div></div>
+<div class="hud" id="tc"><div id="zn"></div><div id="ev" onclick="G.evInfo()"></div><div id="buffs" onclick="G.buffInfo()"></div></div>
 <div class="hud" id="tr"><canvas id="mm" width="84" height="84" onclick="G.map()"></canvas><div id="icons"><button class="ib" id="spellBtn" onclick="G.castSell()">🪄<i id="spellN">Vender</i></button><button class="ib" onclick="G.equipo()">⚒<i>Equipo</i></button><button class="ib" onclick="G.inv()">🎒<i id="bag">0/30</i></button><button class="ib" id="ibmenu" onclick="G.menu()">☰<i>Más</i></button></div></div>
 <div id="spw" class="hud"><div id="pfl">Batea</div><div class="bar"><div id="pf"></div></div><div class="bar" style="margin-top:3px;height:8px"><div id="sp"></div></div></div>
 <canvas id="pancv" width="440" height="330"></canvas>
@@ -243,14 +256,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1424;font-family:'L
 <p class="mut">Mové con el lado izquierdo de la pantalla y la cámara arrastrando a la derecha. El cartel amarillo de arriba siempre te dice qué hacer.</p>
 <button class="btn" style="width:100%;margin-top:6px" onclick="G.tutOff()">¡A buscar oro!</button></div></div>
 <script src="three.min.js"></script>
-<script src="data.js?v=18"></script>
-<script src="world.js?v=18"></script>
-<script src="game.js?v=18"></script>
-<script src="social.js?v=18"></script>
-<script src="ux.js?v=18"></script>
-<script src="extra.js?v=18"></script>
-<script src="puzzles.js?v=18"></script>
-<script src="legend.js?v=18"></script>
+<script src="data.js?v=19"></script>
+<script src="world.js?v=19"></script>
+<script src="game.js?v=19"></script>
+<script src="social.js?v=19"></script>
+<script src="ux.js?v=19"></script>
+<script src="extra.js?v=19"></script>
+<script src="puzzles.js?v=19"></script>
+<script src="legend.js?v=19"></script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>

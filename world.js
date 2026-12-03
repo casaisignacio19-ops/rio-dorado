@@ -96,7 +96,8 @@ window.W = (function () {
     if (o.bg !== false) { g.fillStyle = o.bg || 'rgba(10,14,30,.72)'; g.beginPath(); g.roundRect(2, 2, w - 4, 68, 18); g.fill() }
     g.fillStyle = o.color || '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.55)'; g.strokeText(txt, w / 2, 38); g.fillText(txt, w / 2, 38);
     const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthWrite: false, transparent: true }));
-    const k = (o.size || 1) * .018; s.scale.set(w * k, 72 * k, 1); s.renderOrder = 5; return s }
+    const k = (o.size || 1) * .018; s.scale.set(w * k, 72 * k, 1); s.userData.bw = w * k; s.userData.bh = 72 * k; allLabels.push(s); s.renderOrder = 5; return s }
+  const allLabels = [], _lv = new T.Vector3();
   // ---------- personajes estilo bloque ----------
   function blocky(o) {
     const g = new T.Group(), sk = mat(o.skin || 0xf2c49a), sh = mat(o.shirt), pa = mat(o.pants || 0x34425e);
@@ -140,7 +141,7 @@ window.W = (function () {
     Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 200 }); sun.shadow.bias = -.0005; scene.add(sun, sun.target);
     // cielo
     skyU = { top: { value: new T.Color(0x4a8ad8) }, bot: { value: new T.Color(0xcfe6f8) } };
-    const sky = new T.Mesh(new T.SphereGeometry(600, 24, 12), new T.ShaderMaterial({ uniforms: skyU, side: T.BackSide, depthWrite: false, fog: false,
+    const sky = new T.Mesh(new T.SphereGeometry(380, 24, 12), new T.ShaderMaterial({ uniforms: skyU, side: T.BackSide, depthWrite: false, fog: false,
       vertexShader: 'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
       fragmentShader: 'uniform vec3 top;uniform vec3 bot;varying vec3 vP;void main(){float h=clamp(vP.y*1.4+.12,0.,1.);gl_FragColor=vec4(mix(bot,top,pow(h,.7)),1.);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}' }));
     sky.renderOrder = -10; scene.add(sky); decor.sky = sky;
@@ -442,7 +443,7 @@ window.W = (function () {
     let joyId = null, lookId = null, jx0 = 0, jy0 = 0, lx = 0, ly = 0;
     el.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && e.clientX < innerWidth * .42 && joyId === null) { joyId = e.pointerId; jx0 = e.clientX; jy0 = e.clientY; joyEl.style.left = jx0 + 'px'; joyEl.style.top = jy0 + 'px'; joyEl.style.display = 'block' } else if (lookId === null) { lookId = e.pointerId; lx = e.clientX; ly = e.clientY } try { el.setPointerCapture(e.pointerId) } catch (_) { } });
     el.addEventListener('pointermove', e => { if (e.pointerId === joyId) { let dx = e.clientX - jx0, dy = e.clientY - jy0; const l = hyp(dx, dy), m = 46; if (l > m) { dx = dx / l * m; dy = dy / l * m } input.jx = dx / m; input.jy = dy / m; knobEl.style.transform = `translate(${dx}px,${dy}px)` }
-      else if (e.pointerId === lookId) { yaw -= (e.clientX - lx) * .006 * W.sens; pitch = clamp(pitch + (e.clientY - ly) * .004 * W.sens, .1, 1.25); lx = e.clientX; ly = e.clientY } });
+      else if (e.pointerId === lookId) { yaw -= (e.clientX - lx) * .006 * W.sens; pitch = clamp(pitch + (e.clientY - ly) * .004 * W.sens, -.85, 1.3); lx = e.clientX; ly = e.clientY } });
     const up = e => { if (e.pointerId === joyId) { joyId = null; input.jx = input.jy = 0; joyEl.style.display = 'none'; knobEl.style.transform = '' } if (e.pointerId === lookId) lookId = null };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', e => { camDist = clamp(camDist + e.deltaY * .01, 5, 22) }, { passive: true });
@@ -472,9 +473,9 @@ window.W = (function () {
     if (panM.visible && p.act !== 'shake') { panM.position.set(.64, 1.25, .75); c.arms[0].rotation.x = c.arms[1].rotation.x = -1.2 }
     panDirt.visible = st.panFill > 0; panDirt.scale.y = .3 + st.panFill * 2;
     // cámara
-    const inCave = curBio === 'cave' || curBio === 'secret'; effD = lerp(effD, inCave ? Math.min(camDist, 6.5) : camDist, Math.min(1, dt * 4)); const ep = inCave ? Math.min(pitch, .35) : pitch;
+    const inCave = curBio === 'cave' || curBio === 'secret'; effD = lerp(effD, inCave ? Math.min(camDist, 6.5) : camDist, Math.min(1, dt * 4)); const ep = Math.max(.04, inCave ? Math.min(pitch, .35) : pitch), lookUp = pitch < .1 ? (.1 - pitch) * effD * 2.4 : 0;
     const hx = p.x, hy = p.y + 2.4, hz = p.z, cp = Math.cos(ep); let cx = hx + Math.sin(yaw) * effD * cp, cy = hy + effD * Math.sin(ep), cz = hz + Math.cos(yaw) * effD * cp;
-    for (let k = 1; k <= 4; k++) { const f = k / 4, sx = lerp(hx, cx, f), sz = lerp(hz, cz, f), sy = lerp(hy, cy, f), gh = H(sx, sz) + 1; if (sy < gh) cy += (gh - sy) / f } cy = Math.max(cy, H(cx, cz) + 1.2, waterAt(cx, cz) + .6); camera.position.lerp(new T.Vector3(cx, cy, cz), Math.min(1, dt * 10)); camera.lookAt(hx, hy, hz); if (camShakeA > 0) { camShakeA = Math.max(0, camShakeA - dt * 2); camera.position.x += (Math.random() - .5) * camShakeA; camera.position.y += (Math.random() - .5) * camShakeA } updBeacon();
+    for (let k = 1; k <= 4; k++) { const f = k / 4, sx = lerp(hx, cx, f), sz = lerp(hz, cz, f), sy = lerp(hy, cy, f), gh = H(sx, sz) + 1; if (sy < gh) cy += (gh - sy) / f } cy = Math.max(cy, H(cx, cz) + 1.2, waterAt(cx, cz) + .6); camera.position.lerp(new T.Vector3(cx, cy, cz), Math.min(1, dt * 10)); camera.lookAt(hx, hy + lookUp, hz); for (const sp of allLabels) { if (!sp.visible || !sp.parent) continue; sp.getWorldPosition(_lv); const d = camera.position.distanceTo(_lv), f = Math.max(.32, Math.min(1, d / 20)); sp.scale.set(sp.userData.bw * f, sp.userData.bh * f, 1) } if (camShakeA > 0) { camShakeA = Math.max(0, camShakeA - dt * 2); camera.position.x += (Math.random() - .5) * camShakeA; camera.position.y += (Math.random() - .5) * camShakeA } updBeacon();
     // NPCs miran al jugador
     for (const n of npcs) { if (!n.c.legs) continue; const d = hyp(n.x - p.x, n.z - p.z); if (d < 14) { const tgt = Math.atan2(p.x - n.x, p.z - n.z); n.c.g.rotation.y += (tgt - n.c.g.rotation.y) * Math.min(1, dt * 4) } n.c.head.position.y = 2.45 + Math.sin(clock * 2 + n.c.ph) * .02 }
     for (const w of waypoints) if (w.on) w.cr.rotation.y += dt * 1.5;
