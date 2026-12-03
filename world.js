@@ -97,7 +97,7 @@ window.W = (function () {
     g.fillStyle = o.color || '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.55)'; g.strokeText(txt, w / 2, 38); g.fillText(txt, w / 2, 38);
     const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthWrite: false, transparent: true }));
     const k = (o.size || 1) * .018; s.scale.set(w * k, 72 * k, 1); s.userData.bw = w * k; s.userData.bh = 72 * k; allLabels.push(s); s.renderOrder = 5; return s }
-  const allLabels = [], _lv = new T.Vector3();
+  let afkT = 0; const allLabels = [], _lv = new T.Vector3();
   // ---------- personajes estilo bloque ----------
   function blocky(o) {
     const g = new T.Group(), sk = mat(o.skin || 0xf2c49a), sh = mat(o.shirt), pa = mat(o.pants || 0x34425e);
@@ -512,7 +512,7 @@ window.W = (function () {
     renderer.toneMappingExposure = .82 + (1 - day) * .3 * (1 - evMix * evNight) - evMix * evNight * .25 + flash * .8;
     const caveK = (curBio === 'cave' || curBio === 'secret') ? bioAmt : 0; if (caveK > .01) { sun.intensity *= 1 - .9 * caveK; hemi.intensity = lerp(hemi.intensity, LITE ? .32 : .12, caveK); hemi.color.setHex(0xa090ff); scene.fog.near = lerp(70, 6, caveK) } else scene.fog.near = 70;
     if (torch) { torch.intensity = 1.6 * caveK; torch.position.set(p.x, p.y + 3, p.z) } caveFx(dt, caveK, p);
-    renderer.render(scene, camera);
+    afkT += dt; if (!W.afk || afkT > 1) { afkT = 0; renderer.render(scene, camera) }
   }
   // ---------- marcador de objetivo (columna de luz) y temblor de cámara ----------
   let beacon = null, camShakeA = 0;

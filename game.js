@@ -38,11 +38,11 @@
   function stats() {
     const pan = R.PANS[S.pan], sh = R.SHOVELS[S.shovel], e = ench() ? ench().fx : {}, g = gearFx(), mu = museumBonus(), po = potFx(), ev = eventNow();
     const st = {}; S.up = S.up || { pan: {}, shovel: {} }; const pu = 1 + .1 * (S.up.pan[S.pan] || 0), su = 1 + .12 * (S.up.shovel[S.shovel] || 0);
-    st.luck = (pan.luck * pu + (e.luck || 0) + (g.luck || 0)) * (1 + (mu.luck || 0)) * (1 + (po.luckP || 0)) * (totemAt('luck') ? 2 : 1) * (ev && ev.luck || 1) * (ev && ev.coldLuck && [8, 9].includes(lastZone) ? ev.coldLuck : 1) * (S.admin > now() ? 10 : 1);
+    st.luck = (pan.luck * pu + (e.luck || 0) + (g.luck || 0)) * (1 + (mu.luck || 0)) * (1 + (po.luckP || 0)) * (totemAt('luck') ? 2 : 1) * (ev && ev.luck || 1) * (ev && ev.coldLuck && [8, 9].includes(lastZone) ? ev.coldLuck : 1) * (S.admin > now() ? 10 : 1) * (G.luckX ? G.luckX() : 1);
     st.cap = Math.round((pan.cap * pu + (e.cap || 0) + (g.cap || 0)) * (1 + (mu.cap || 0)) * (1 + (po.capP || 0) + (ev && ev.cap || 0)));
     st.shk = (pan.shk * pu + (e.shk || 0) + (g.shk || 0)) * (1 + (mu.shakeStr || 0));
     st.shkSpd = pan.spd * (1 + (e.shakeSpdP || 0) + (mu.shakeSpd || 0)) * (1 + (po.shkSpdP || 0));
-    st.digStr = (sh.str * su + (g.digStr || 0)) * (1 + (mu.digStr || 0)) * (1 + (po.strP || 0)) * (totemAt('str') ? 2 : 1);
+    st.digStr = (sh.str * su + (g.digStr || 0)) * (1 + (mu.digStr || 0)) * (1 + (po.strP || 0)) * (totemAt('str') ? 2 : 1) * (G.strX ? G.strX() : 1);
     st.digSpd = sh.spd * (1 + (mu.digSpd || 0));
     st.size = (pan.pas.size || 0) + (e.size || 0) + (g.size || 0) + (mu.size || 0) + (ev && ev.size || 0);
     st.mod = ((pan.pas.mod || 0) + (e.mod || 0) + (g.mod || 0) + (mu.mod || 0) + 1) * (po.modX || 1) - 1;
@@ -113,7 +113,7 @@
   function strike(q) {
     const z = digCheck(), st = stats(); if (!z) return; streak = q === 1.5 ? streak + 1 : 0; if (q === 1.5) S.stats.perfects = (S.stats.perfects || 0) + 1; S.stats.bestStreak = Math.max(S.stats.bestStreak || 0, streak); if (streak >= 2) tone(660 + Math.min(streak, 12) * 70, .12, 'triangle', .14);
     const dmod = G.digHook ? G.digHook(z, q) : null; if (dmod && dmod.block) { newGreen(); return }
-    newGreen(); fill = Math.min(st.cap, Math.round((fill + st.digStr * q * (1 + Math.min(streak, 10) * .1) * (dmod ? dmod.mult : 1)) * 100) / 100); if (fill > st.cap - .02) fill = st.cap; panZone = z; sfx.dig(q); const p = W.player(); W.player().act = 'dig'; W.player().actT = 0;
+    newGreen(); const crit = G.digCrit ? G.digCrit(q) : 1; fill = Math.min(st.cap, Math.round((fill + st.digStr * q * crit * (1 + Math.min(streak, 10) * .1) * (dmod ? dmod.mult : 1)) * 100) / 100); G.onStrike && G.onStrike(z, q, crit); if (fill > st.cap - .02) fill = st.cap; panZone = z; sfx.dig(q); const p = W.player(); W.player().act = 'dig'; W.player().actT = 0;
     const dc = R.ZONES[z].lava ? 0x3a2a24 : [8, 9].includes(z) ? 0xdfe8ef : 0x8a6a4a; W.burst(p.x + Math.sin(p.face) * 1.2, p.y + .3, p.z + Math.cos(p.face) * 1.2, dc, 14, 4, 6); W.burst(p.x + Math.sin(p.face) * 1.2, p.y + .2, p.z + Math.cos(p.face) * 1.2, 0xc8b89a, 6, 1.5, 1.5);
     $('dq').textContent = q === 1.5 ? (streak >= 2 ? `¡PERFECTO x${streak}! +${Math.min(streak, 10) * 10}%` : '¡PERFECTO!') : q === 1 ? 'Bien' : 'Flojo'; $('dq').className = ''; void $('dq').offsetWidth; $('dq').className = 'q' + (q * 10 | 0) + ' pop'; setTimeout(() => $('dq').textContent = '', 500);
     if (fill >= st.cap) toast('¡Batea llena! Metete al agua y sacudí', '#7ad8ff');
@@ -132,7 +132,7 @@
   }
   function shakeOnce() { shakeTurns(.18) }
   // minerales que van a salir de esta batea (se ven aparecer mientras sacudís)
-  function rollPan(z) { const st = stats(), ev = eventNow(), gold = Math.random() < .05; const plm = G.panLuck ? G.panLuck() : 1; let n = Math.max(1, Math.round(Math.sqrt(fill) * 1.25 * rnd(.85, 1.2))); if (ev && ev.k === 'rapids' && (z === 3 || z === 5)) n *= 2; if (gold) { n = Math.ceil(n * 2); G.big && G.big('✨ ¡BATEA DORADA!', 'El doble de minerales y suerte x2', '#ffd23f'); sfx.lvl() }
+  function rollPan(z) { const st = stats(), ev = eventNow(), gold = Math.random() < .05; const plm = (G.panLuck ? G.panLuck() : 1) * (G.fireLuck ? G.fireLuck() : 1); let n = Math.max(1, Math.round(Math.sqrt(fill) * 1.25 * rnd(.85, 1.2) * (G.panNX ? G.panNX() : 1))); if (ev && ev.k === 'rapids' && (z === 3 || z === 5)) n *= 2; if (gold) { n = Math.ceil(n * 2); G.big && G.big('✨ ¡BATEA DORADA!', 'El doble de minerales y suerte x2', '#ffd23f'); sfx.lvl() }
     const out = []; out.gold = gold; for (let i = 0; i < n; i++) { const it = roll(z, st.luck * (gold ? 2 : 1) * plm, st), m = R.byName[it.m], a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * .62;
       out.push({ it, m, x: Math.cos(a) * r, y: Math.sin(a) * r, rot: Math.random() * 6.3, sz: Math.min(1.9, .55 + m.r * .12 + Math.sqrt(it.kg) * .5), thr: Math.min(.9, .12 + m.r * .1 + Math.random() * .25) }) }
     out.dirt = Array.from({ length: 130 }, () => { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * .72; return { x: Math.cos(a) * r, y: Math.sin(a) * r, s: .07 + Math.random() * .08, k: Math.random(), c: Math.floor(Math.random() * 3) } }); return out }
@@ -148,7 +148,7 @@
       if (i < 6 || m.r >= 2) W.gem(parseInt(m.c.slice(1), 16), m.r);
       if (m.r >= 4) { toast(`✨ ¡${R.RAR[m.r].n.toUpperCase()}! ${esc(it.m)}${it.mod ? ' ' + it.mod : ''}`, R.RAR[m.r].c); const p = W.player(); W.burst(p.x, p.y + 2, p.z, parseInt(m.c.slice(1), 16), 40, 7, 9) }
       if (m.r >= 4 && G.onFind) G.onFind(it, m); if (!S.stats.best || value(it) > S.stats.best.v) S.stats.best = { m: it.m, mod: it.mod, kg: it.kg, v: value(it) } }
-    if (ev && ev.k === 'meteor') S.shards += 1 + Math.floor(Math.random() * 3);
+    if (ev && ev.k === 'meteor') S.shards += 1 + Math.floor(Math.random() * 3); G.onPan && G.onPan(z, items);
     const nm = items.filter(q => q.it.mod && q.it.mod !== 'del Vacío' && !(R.MODS.find(m => m.n === q.it.mod) || {}).w).length; if (nm) { S.stats.mut = (S.stats.mut || 0) + nm; feed(`🌌 ¡Mutación ${ev ? ev.mut : ''}!`, ev ? ev.col : '#fff') }
     const maxR = best ? rarOf(best) : 0; sfx.find(maxR); addXP(xp); G.onPan && G.onPan(items, best);
     if (lost) { S.money += overV; S.stats.earned += overV } feed(`🪙 ${n} minerales${lost ? ` · <span style="color:#ffd23f">${lost} no entraban: se vendieron solos (+$${fmt(overV)})</span>` : ''}`, '#ffd23f');
@@ -527,7 +527,7 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) { awayStart(); save() } else setTimeout(awayResume, 300) }); addEventListener('pagehide', () => { awayStart(); save() }); setTimeout(awayResume, 2500);
     // canaleta offline + diario
     sluiceTick(); const off = now() - (S.last || now()); if (S.sluice >= 0 && off > 2 * MIN && S.sl.n) setTimeout(() => toast(`Tu canaleta juntó ${S.sl.n} minerales mientras no estabas. Pasá por el Mecánico.`, '#7ad8ff'), 1500);
-    const day = Math.floor(now() / 864e5); if (S.daily !== day) { const first = !S.daily; S.daily = day; if (!first) { const v = Math.round(500 * Math.pow(S.lv, 2)); S.money += v; S.shards += 20; setTimeout(() => toast(`🎁 Premio diario: $${fmt(v)} y 💎 20`, '#ffd23f'), 3500) } }
+    const day = Math.floor(now() / 864e5); if (false) { const first = !S.daily; S.daily = day; if (!first) { const v = Math.round(500 * Math.pow(S.lv, 2)); S.money += v; S.shards += 20; setTimeout(() => toast(`🎁 Premio diario: $${fmt(v)} y 💎 20`, '#ffd23f'), 3500) } }
     if (!S.quests.q1 && S.stats.pans === 0) setTimeout(() => { $('tut').classList.add('on') }, 600);
     let last = performance.now(), saveT = 0;
     const FPS = { ahorro: 30, normal: 45, alta: 60 }[S.set.q] || 30; let acc = 0;
@@ -537,7 +537,7 @@
   G.tutOff = () => { $('tut').classList.remove('on'); unlockAudio(); sfx.click() };
   G.buffInfo = () => { const l = Object.keys(S.pot).filter(k => S.pot[k] > now()).map(k => { const p = R.POTIONS.find(x => x.id === k), m = Math.ceil((S.pot[k] - now()) / 60000); return `${p.ic || '🧪'} ${p.n}: ${m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'}` }); toast(l.length ? l.join('<br>') : 'No tenés pociones ni hechizos activos', '#c070ff') };
   G.forceUpdate = () => { save(); toast('Actualizando…', '#7ad8ff'); const go = () => location.reload(); try { navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(r => r ? r.update().finally(go) : go()).catch(go) } catch (e) { go() } };
-  G._S = () => S; G.autoLock = autoLock; G.canPart = canPart; G.qGot = qGot; G.chestCap = chestCap; G._fill = v => { fill = v }; G._stats = () => stats(); G.questReady = q => questReady(q); G.roll = roll; G.rarOf = rarOf; G.doSell = doSell; G.take = take; G.addXPp = x => addXP(x); G.fadeTo = fadeTo; G.reopen = () => reopen(); G.digZone = z => digZoneOK(z); G.panel = panel; G.setLast = f => lastOpen = f; G.value = value; G.gearFx = gearFx; G.isEq = isEq; G.NPC_SHOP = NPC_SHOP; G.xpNeed = xpNeed; G.ench = ench; G.canBuy = canBuy; G.esc = esc; G.kgf = kgf; G.hasAll = hasAll; G.fill = () => fill; G.statName = statName; G.fmtStat = fmtStat; G.talkTo = n => talk(n); G.curNPC = () => curNPC; G.tone = tone; G.save = save; G.toast = toast; G.feed = feed; G.sfx = sfx; G.stats = stats; G.eventNow = eventNow; G.questsOf = questsOf; G.fmt = fmt; G.count = count; G.unlock = unlockAudio; G.audio = () => AC && { AC, MG }; G.isOpen = () => !!openP; G.npcById = npcById; G.digZoneOK = digZoneOK; G.museumBonus = museumBonus;
+  G._S = () => S; G.streak = () => streak; G.panZone = () => panZone; G.autoLock = autoLock; G.canPart = canPart; G.qGot = qGot; G.chestCap = chestCap; G._fill = v => { fill = v }; G._stats = () => stats(); G.questReady = q => questReady(q); G.roll = roll; G.rarOf = rarOf; G.doSell = doSell; G.take = take; G.addXPp = x => addXP(x); G.fadeTo = fadeTo; G.reopen = () => reopen(); G.digZone = z => digZoneOK(z); G.panel = panel; G.setLast = f => lastOpen = f; G.value = value; G.gearFx = gearFx; G.isEq = isEq; G.NPC_SHOP = NPC_SHOP; G.xpNeed = xpNeed; G.ench = ench; G.canBuy = canBuy; G.esc = esc; G.kgf = kgf; G.hasAll = hasAll; G.fill = () => fill; G.statName = statName; G.fmtStat = fmtStat; G.talkTo = n => talk(n); G.curNPC = () => curNPC; G.tone = tone; G.save = save; G.toast = toast; G.feed = feed; G.sfx = sfx; G.stats = stats; G.eventNow = eventNow; G.questsOf = questsOf; G.fmt = fmt; G.count = count; G.unlock = unlockAudio; G.audio = () => AC && { AC, MG }; G.isOpen = () => !!openP; G.npcById = npcById; G.digZoneOK = digZoneOK; G.museumBonus = museumBonus;
   G.adminAbuse = () => { if (now() < S.adminCD) return Math.ceil((S.adminCD - now()) / MIN); S.adminCD = now() + 60 * MIN; S.admin = now() + 10 * MIN; save(); sfx.lvl(); [0, 300, 600, 900].forEach((d, i) => setTimeout(() => [523, 659, 784, 1047].forEach((f, k) => tone(f * (1 + i * .12), .25, 'triangle', .15, 0, k * .06)), d)); G.big && G.big('👑 ¡ADMIN ABUSE!', '10 minutos: suerte x10, venta x2, mutaciones de todos los eventos, meteoritos y aurora', '#ffd23f'); const f = $('flash'); f.style.transition = 'none'; f.style.background = 'radial-gradient(circle,#fff0,#ffd23f)'; f.style.opacity = .8; setTimeout(() => { f.style.transition = 'opacity 1.5s'; f.style.opacity = 0 }, 50); return 0 };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

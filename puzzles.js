@@ -2,7 +2,7 @@
 (function () {
   const T = THREE, S = () => G._S(), esc = t => G.esc(t), fmt = n => G.fmt(n);
   const objs = []; let door = null, chest = null;
-  G.nearObj = p => { let b = null, bd = 1e9; for (const o of objs) { if (o.hide && o.hide()) continue; const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < o.r && d < bd) { bd = d; b = o } } return b };
+  G.addObj = o => objs.push(o); G.nearObj = p => { let b = null, bd = 1e9; for (const o of objs) { if (o.hide && o.hide()) continue; const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < o.r && d < bd) { bd = d; b = o } } return b };
   // ================= Puerta de Cristal (Caverna Secreta) =================
   const ORDER = ['Malaquita', 'Azurita', 'Amatista']; let slots = [];
   function buildDoor() { const K = W.K, x = -114 * K, z = -64.9 * K, y = W.H(x, z), sc = W.scene(), g = new T.Group();

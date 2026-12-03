@@ -51,7 +51,7 @@
   function req(z) { const Z = R.ZONES[z], s = S(), st = G.stats(); if (Z.t > st.t) return { k: 't', sh: R.SHOVELS.find(x => x.t >= Z.t) }; if (s.lv < Z.lv) return { k: 'lv' }; if (Z.key && !s.keys[Z.key]) return { k: 'key', q: R.QUESTS.find(q => q.rw.key === Z.key) }; return null }
   let manual = null;
   function objective() {
-    const s = S(), st = G.stats(), fill = G.fill(), Z1 = W.ZPOS[1];
+    const s = S(), st = G.stats(), fill = G.fill(), Z1 = W.ZPOS[1]; if (G.extraObj) { const eo = G.extraObj(); if (eo) return eo }
     if (manual) { if (s.zones[manual]) manual = null; else { const p = W.ZPOS[manual].dig; return { t: `Ir a la zona marcada`, s: G.digZoneOK(manual) ? 'Ojo: ' + G.digZoneOK(manual).toLowerCase() : 'Descubrila para poder viajar', x: p[0], z: p[1], col: 0x7ad8ff } } }
     if (!s.stats.pans && !s.inv.length) { if (fill <= 0) return { t: 'Cavá en la orilla', s: 'Andá al cartel del Arroyo Manso. Mantené apretado Cavar y soltá cuando la barra llegue al verde', x: Z1.dig[0], z: Z1.dig[1] };
       if (fill < st.cap) return { t: 'Llená la batea', s: `Seguí cavando (${Math.floor(fill)}/${st.cap}). Los PERFECTO seguidos dan bonus`, x: Z1.dig[0], z: Z1.dig[1], prog: fill / st.cap };
