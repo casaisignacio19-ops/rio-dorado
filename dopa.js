@@ -35,7 +35,7 @@
     for (let i = 0; i < 12; i++) setTimeout(() => tone(523 * Math.pow(2, [0, 4, 7, 12, 16, 19][i % 6] / 12), .12, 'square', .12), i * 70); W.camShake(1); coins(40) }
   function coins(n) { for (let i = 0; i < n; i++) setTimeout(() => { const d = document.createElement('div'); d.className = 'rcoin'; d.textContent = pick(['🪙', '💰', '✨', '🪙']); d.style.left = rnd(0, 100) + 'vw'; d.style.animationDuration = rnd(1.2, 2.4) + 's'; document.body.appendChild(d); setTimeout(() => d.remove(), 2600) }, i * 45) }
   function vetaTick() { const c = chip('vetaC'); if (vetaOn()) { c.style.display = 'block'; c.innerHTML = `🌟 VETA MADRE · ${Math.ceil((vetaEnd - now()) / 1000)}s`; if (Math.random() < .05) coins(3) } else { c.style.display = 'none'; document.body.classList.remove('veta') } }
-  G.onPan = (z, items) => { const d = st(); items.forEach(q => d.rc[q.m.r] = (d.rc[q.m.r] || 0) + 1); if (!vetaOn() && Math.random() < (S().set.auto && G.stats().autoPilot ? .004 : .009)) setTimeout(startVeta, 1600) };
+  G.onPanZ = (z, items) => { const d = st(); items.forEach(q => d.rc[q.m.r] = (d.rc[q.m.r] || 0) + 1); if (!vetaOn() && Math.random() < (S().set.auto && G.stats().autoPilot ? .004 : .009)) setTimeout(startVeta, 1600) };
 
   // ================= 👹 Gólem de Oro (jefe) =================
   let boss = null, nextBoss = now() + rnd(4, 7) * 60000;

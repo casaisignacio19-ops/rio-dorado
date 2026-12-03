@@ -353,6 +353,8 @@ window.W = (function () {
     { id: 'mercader9', n: 'Mercader del Jardín', x: -228, z: 240, shirt: 0x2f7a4a, hat: 'cowboy', hatC: 0xd86a9a, role: 'sell' },
     { id: 'barquero5', n: 'Barquero', x: 262, z: -282, shirt: 0x2a4a7a, hat: 'cap', hatC: 0xf0f0f0, beard: 0x8a6a4a, role: 'ferry' },
     { id: 'mercader10', n: 'Mercader del Oasis', x: 312, z: -300, shirt: 0xe8c890, hat: 'bandana', hatC: 0xffffff, role: 'sell' },
+    { id: 'recolectora', n: 'Recolectora del Oasis', x: 336, z: -278, shirt: 0xd09040, hat: 'hood', hatC: 0xf0e0b0, role: 'quest' },
+    { id: 'jardinero', n: 'Jardinero Sakura', x: -226, z: 201, shirt: 0xf08ac0, hat: 'cowboy', hatC: 0x3a7a3a, role: 'quest' },
     { id: 'nomada', n: 'Nómade del Desierto', x: 348, z: -296, shirt: 0xc8a060, hat: 'hood', hatC: 0xe0d0a0, role: 'quest' },
     { id: 'retador', n: 'Retador', x: 56, z: -20, shirt: 0xd02a2a, hat: 'bandana', hatC: 0x1a1a1a, role: 'challenge' },
     { id: 'tendero6', n: 'Tienda del Jardín', x: -264, z: 204, shirt: 0x3aa06a, hat: 'cap', role: 'shop', shop: 'jardin' }

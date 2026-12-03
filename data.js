@@ -129,8 +129,13 @@ window.RD = (function () {
     ['Collar de Mithril', 'collar', { 'Mithril': 1, 'Cuarzo Glacial': 20 }, { cap: 80, luck: 30 }],
     ['Amuleto de Ópalo', 'amuleto', { 'Ópalo': 2, 'Zafiro': 5 }, { luck: 12, mod: .15 }],
     ['Brazalete de Lapis', 'amuleto', { 'Lapislázuli': 15, 'Esmeralda': 3 }, { luck: 20, speed: .15 }],
-    ['Corona Antigua', 'amuleto', { 'Hueso de Dragón': 1, 'Uranio': 1, 'Ojo de Gato': 2 }, { luck: 50, cap: 30 }]
-  ].map(([n, slot, need, fx]) => ({ n, slot, need, fx }));
+    ['Corona Antigua', 'amuleto', { 'Hueso de Dragón': 1, 'Uranio': 1, 'Ojo de Gato': 2 }, { luck: 50, cap: 30 }],
+    // las 4 mejores: se desbloquean con Pergaminos de Forja (misiones de recolección del Jardín y del Oasis)
+    ['Anillo del Sol Fósil', 'anillo', { 'Sol Fósil': 1, 'Escarabajo de Ámbar': 3, 'Ojo de Tigre': 12 }, { luck: 90, mod: .2 }, 1],
+    ['Collar de Raíz Viva', 'collar', { 'Corazón de Raíz': 1, 'Cobalto': 10, 'Ámbar': 25 }, { cap: 160, luck: 50 }, 1],
+    ['Amuleto del Oasis Eterno', 'amuleto', { 'Corona de Arena': 1, 'Rosa del Desierto': 6, 'Turquesa': 30 }, { luck: 110, speed: .2 }, 1],
+    ['Anillo del Jardín Radiante', 'anillo', { 'Oro Radiante': 1, 'Cobalto': 8, 'Musgo de Luz': 40 }, { luck: 70, digStr: 8, shk: 8 }, 1]
+  ].map(([n, slot, need, fx, elite]) => ({ n, slot, need, fx, elite }));
 
   // Misiones
   const QUESTS = [
@@ -164,6 +169,11 @@ window.RD = (function () {
     { id: 'o2', npc: 'coleccionista', t: 'Tocado por el cielo', d: 'Durante los eventos salen mutaciones únicas. Conseguí un mineral con mutación de evento.', goal: { type: 'mut', n: 1 }, req: 'o1', rw: { money: 500e3, xp: 40e3, shards: 300 } },
     { id: 'o3', npc: 'coleccionista', t: 'Primer millón', d: 'Ganá $1M vendiendo minerales. Ahí vas a ser alguien.', goal: { type: 'earn', n: 1e6 }, req: 'o2', rw: { money: 0, xp: 60e3, shards: 500 } },
     { id: 'o4', npc: 'coleccionista', t: 'La gran colección', d: 'Encontrá 40 minerales distintos. Pocos lo logran.', goal: { type: 'found', n: 40 }, req: 'o3', rw: { money: 20e6, xp: 500e3, shards: 1500 } },
+    // misiones de recolección: no se entrega nada, solo hay que sacarlo de la batea mientras la misión está activa
+    { id: 'r1', npc: 'recolectora', t: 'Arena para vidrio', d: 'Sacá de tus bateas 60 Arena Vítrea y 20 Turquesa. Quedátelos, yo solo quiero ver que sabés trabajar el desierto.', col: { 'Arena Vítrea': 60, 'Turquesa': 20 }, rw: { money: 8e9, xp: 2e6, shards: 800, scroll: 1 } },
+    { id: 'r2', npc: 'recolectora', req: 'r1', t: 'Tesoros bajo la arena', d: 'Ahora lo difícil: sacá 12 Ojo de Tigre, 4 Rosa del Desierto y 1 Escarabajo de Ámbar.', col: { 'Ojo de Tigre': 12, 'Rosa del Desierto': 4, 'Escarabajo de Ámbar': 1 }, rw: { money: 30e9, xp: 6e6, shards: 1500, scroll: 1 } },
+    { id: 'h1', npc: 'jardinero', t: 'Luz entre los cerezos', d: 'Sacá de tus bateas 50 Musgo de Luz y 15 Ámbar. No me los des: el jardín los necesita en el agua.', col: { 'Musgo de Luz': 50, 'Ámbar': 15 }, rw: { money: 40e9, xp: 8e6, shards: 1000, scroll: 1 } },
+    { id: 'h2', npc: 'jardinero', req: 'h1', t: 'Raíces profundas', d: 'Lo último: sacá 10 Cobalto y 30 Ámbar más.', col: { 'Cobalto': 10, 'Ámbar': 30 }, rw: { money: 120e9, xp: 2e7, shards: 2500, scroll: 1 } },
     { id: 'd1', npc: 'nomada', t: 'Agua para el oasis', d: 'El oasis se seca. Traeme 30 Arena Vítrea y 10 Turquesa para hacer un filtro.', need: { 'Arena Vítrea': 30, 'Turquesa': 10 }, rw: { money: 8e6, xp: 300e3, shards: 600 } },
     { id: 'd2', npc: 'nomada', t: 'La corona perdida', d: 'Dicen que bajo la arena hay una Rosa del Desierto que brilla de noche. Traeme 3.', need: { 'Rosa del Desierto': 3 }, req: 'd1', rw: { money: 40e6, xp: 800e3, shards: 1500 } },
     { id: 'j1', npc: 'botanica', t: 'La semilla de luz', d: 'Traeme un Prisma Vivo.', need: { 'Prisma Vivo': 1 }, rw: { money: 50e6, xp: 200e3, shards: 1000 } }

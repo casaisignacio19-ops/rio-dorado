@@ -60,7 +60,7 @@
     if (!s.quests.q1) { const n = G.npcById('tito'); return { t: 'Hablá con Don Tito', s: 'Tiene tu primera recompensa', x: n.x, z: n.z } }
     if (s.inv.length >= st.bag) { const free = s.inv.filter(i => !i.lock).length; if (!free) { const n = G.npcById('curadora'); return { t: 'Bolsa llena de cosas bloqueadas 🔒', s: 'Guardalas en el 📦 Cofre (Menú → Cofre), donalas al museo o usalas para forjar', x: n.x, z: n.z, col: 0xff9a3a } }
       const n = nearest('sell'); return { t: '¡Bolsa llena!', s: `Vendé al Mercader, usá el 🪄 o guardá en el 📦 Cofre (${s.inv.length}/${st.bag})`, x: n.x, z: n.z, col: 0xff9a3a } }
-    const qr = R.QUESTS.find(q => !s.quests[q.id] && (!q.req || s.quests[q.req]) && !q.special && G.questReady(q)); if (qr) { const n = G.npcById(qr.npc); return { t: `Entregá: ${qr.t}`, s: `${n.n} te espera con la recompensa`, x: n.x, z: n.z, col: 0x5fff8a } }
+    const qr = R.QUESTS.find(q => !s.quests[q.id] && (!q.req || s.quests[q.req]) && !q.special && G.questReady(q)); if (qr) { const n = G.npcById(qr.npc); return { t: `${qr.col ? "Reclamá" : "Entregá"}: ${qr.t}`, s: `${n.n} te espera con la recompensa`, x: n.x, z: n.z, col: 0x5fff8a } }
     const up = [[R.PANS[s.pan + 1], 'pan'], [R.SHOVELS[s.shovel + 1], 'shovel']].filter(([it, k]) => it && !['pase', 'leyenda'].includes(it.shop) && !s.owned[k].includes(s[k] + 1) && !G.canBuy(it));
     if (up.length) { const [it] = up[0], n = shopNPC(it.shop); return { t: `¡Te alcanza! Comprá ${it.n}`, s: `En ${shopName(it.shop)} · $${fmt(it.p)}`, x: n.x, z: n.z, col: 0x5fff8a } }
     // te alcanza la plata pero faltan minerales: decir cuáles y dónde salen
