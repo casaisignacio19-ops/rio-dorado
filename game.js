@@ -73,7 +73,7 @@
   const value = it => R.byName[it.m].v * it.kg * modX(it.mod) * (1 + stats().sell);
   const rarOf = it => R.byName[it.m].r;
   // ---------- estado de juego en vivo ----------
-  const G = window.G = {}; let autoGoT = null, apZone = 0, apSellT = 0, apStuck = 0, apLast = null, apWarn = 0; let combo = 0, comboT = 0, digHold = false, digV = 0, spinActive = false, spinRate = 0, panRot = 0, stepT = 0, streak = 0, lastEv = null, panItems = null, panZoneR = 0, panShow = 0, panKick = 0, fill = 0, shakeP = 0, shakeCd = 0, holding = false, digPh = 0, panZone = 0, msg = '', lastZone = 0;
+  const G = window.G = {}; let lastApPan = 0, autoGoT = null, apZone = 0, apSellT = 0, apStuck = 0, apLast = null, apWarn = 0; let combo = 0, comboT = 0, digHold = false, digV = 0, spinActive = false, spinRate = 0, panRot = 0, stepT = 0, streak = 0, lastEv = null, panItems = null, panZoneR = 0, panShow = 0, panKick = 0, fill = 0, shakeP = 0, shakeCd = 0, holding = false, digPh = 0, panZone = 0, msg = '', lastZone = 0;
   const ADMIN_EV = { k: 'admin', n: '👑 ADMIN ABUSE', d: 'Suerte x10, venta x2 y mutaciones de todos los eventos', top: 0x2a0a60, bot: 0xff9ae8, night: true, wx: 'meteors', admin: true, col: '#c89a10' };
   const curEv = () => S.admin > now() ? Object.assign({ end: S.admin }, ADMIN_EV) : eventNow();
   const live = () => ({ panFill: fill / Math.max(1, stats().cap), keys: S.keys, sluice: S.sluice, voidOpen: eventNow() && eventNow().k === 'void', event: curEv(), frozen: !!openP, speedMult: stats().speed, autoGo: autoGoT });
@@ -139,7 +139,7 @@
   function finishPan(z) {
     const st = stats(), ev = eventNow(); const items = panItems || rollPan(z), n = items.length; const cbn = Math.min(15, Math.floor(combo));
     if (cbn >= 3) { const boost = 1 + cbn * .08; let up = 0; for (const q of items) { const alt = roll(z, st.luck * boost, st); if (value(alt) > value(q.it)) { q.it = alt; q.m = R.byName[alt.m]; up++ } } feed(`🌀 Combo x${cbn}: suerte +${Math.round((boost - 1) * 100)}%${up ? ` · ${up} mejoraron` : ''}`, '#ff9aff') } combo = 0; panShow = 1.8; panShowItems = items; panItems = null;
-    fill = 0; shakeP = 0; S.stats.pans++; let xp = 0, best = null, lost = 0, overV = 0;
+    fill = 0; shakeP = 0; S.stats.pans++; if (S.set.auto && st.autoPilot) { const tn = now(); if (lastApPan && tn - lastApPan > 1500 && tn - lastApPan < 60000) S.apSpp = S.apSpp ? S.apSpp * .8 + (tn - lastApPan) * .2 : tn - lastApPan; lastApPan = tn } let xp = 0, best = null, lost = 0, overV = 0;
     for (let i = 0; i < n; i++) { const it = items[i].it, m = items[i].m; xp += 4 * Math.pow(3, m.r);
       if (!S.found[it.m]) { S.found[it.m] = 1; feed(`📖 Nuevo: <b style="color:${R.RAR[m.r].c}">${esc(it.m)}</b>`, R.RAR[m.r].c); const nf = Object.keys(S.found).length; if (nf % 5 === 0) { const rw = Math.round(400 * Math.pow(nf, 1.8)); S.money += rw; S.shards += 20; setTimeout(() => G.big && G.big(`📖 ${nf} MINERALES`, `Colección: +$${fmt(rw)} · 💎 20`, '#ffd23f'), 1600) } }
       if (m.r >= 3) S.shards += m.r * 2;
@@ -290,6 +290,23 @@
     const p = W.player(); W.burst(p.x, p.y + 1.5, p.z, 0xc070ff, 40, 7, 9); W.burst(p.x, p.y + 1.5, p.z, 0xffd23f, 30, 6, 8); tone(523, .15, 'triangle', .2); tone(784, .2, 'triangle', .2, 0, .12); tone(1047, .3, 'triangle', .2, 0, .24);
     if (quiet === true) feed(`🪄 Venta automática: ${list.length} minerales`, '#c070ff'); else G.big && G.big('🪄 ¡VENTA MÁGICA!', `${list.length} minerales vendidos sin moverte`, '#c070ff'); doSell(list) };
   const sellReady = () => S.sellScrolls > 0 || (S.sellSpell && (S.sellCD || 0) <= now());
+  // ---------- el Fantasma sigue trabajando aunque el celu congele el juego ----------
+  function awayStart() { const st = stats(); S.away = S.set.auto && st.autoPilot && apZone ? { t: now(), z: apZone, end: S.pot.hauto || 0 } : null }
+  function awayResume() { const a = S.away; S.away = null; lastApPan = 0; if (!a) return; const tEnd = Math.min(now(), a.end), el = tEnd - a.t; if (el < 20000) return;
+    const st = stats(), spp = Math.max(3000, S.apSpp || 9000), nPer = Math.max(1, Math.round(Math.sqrt(st.cap) * 1.25)); let pans = Math.min(2000, Math.floor(el / spp)); if (!pans) return;
+    let got = 0, sold = 0, soldV = 0, xp = 0, sells = 0, stop = false, shards = 0; const best = [], nf = [];
+    const sellNow = tt => { const list = S.inv.filter(i => !i.lock); if (!list.length) return false; if (S.sellSpell && (S.sellCD || 0) <= tt) S.sellCD = tt + 3 * MIN; else if (S.sellScrolls > 0) S.sellScrolls--; else return false;
+      let v = 0; list.forEach(i => { v += value(i); S.inv.splice(S.inv.indexOf(i), 1) }); soldV += v; sold += list.length; sells++; xp += Math.sqrt(v) / 3; return true };
+    let done = 0; for (; done < pans && !stop; done++) { const tt = a.t + done * spp;
+      for (let k = 0; k < nPer; k++) { const it = roll(a.z, st.luck, st), m = R.byName[it.m]; xp += 4 * Math.pow(3, m.r); if (m.r >= 3) shards += m.r * 2; if (!S.found[it.m]) { S.found[it.m] = 1; nf.push(it.m) }
+        if (S.inv.length >= st.bag && !(S.set.autoSell && sellNow(tt))) { stop = true; break } S.inv.push(it); got++; best.push(it); if (!S.stats.best || value(it) > S.stats.best.v) S.stats.best = { m: it.m, mod: it.mod, kg: it.kg, v: value(it) } } }
+    S.stats.pans += done; S.money += soldV; S.stats.sold += sold; S.stats.earned += soldV; S.shards += shards; addXP(Math.round(xp));
+    const top = best.sort((x, y) => value(y) - value(x)).slice(0, 4), mins = Math.round(el / MIN);
+    const h = `<p class="say">"Mientras mirabas otra cosa, tu Buscador Fantasma siguió trabajando en ${R.ZONES[a.z].n}."</p><div class="bon"><span>⏱ ${mins >= 60 ? Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min' : mins + ' min'}</span><span>🌀 ${done} bateas</span><span>💎 +${shards}</span><span>🎒 ${S.inv.length}/${st.bag}</span></div>
+      ${sold ? `<div class="bon"><span>🪄 Vendió ${sold} minerales (${sells} veces): +$${fmt(soldV)}</span></div>` : ''}${nf.length ? `<div class="bon"><span>📖 Nuevos: ${nf.map(esc).join(', ')}</span></div>` : ''}
+      <h4>Lo mejor que encontró</h4><div class="list">${top.map(i => itemRow(i)).join('') || '<p class="mut">Nada guardado.</p>'}</div>${stop ? '<p class="no">🎒 Se llenó la bolsa y paró. Prendé la 🪄 venta automática y tené pergaminos para que siga.</p>' : ''}`;
+    sfx.lvl(); G.big && G.big('💤 MIENTRAS NO ESTABAS', `${done} bateas · +$${fmt(soldV)}`, '#9ae8ff'); setTimeout(() => { if (!openP) { lastOpen = null; panel('💤 Mientras no estabas', h, 'wide') } }, 1900); save() }
+  G._away = (ms) => { S.away = { t: now() - ms, z: apZone || 1, end: now() + 1e6 }; awayResume() };
   G.toggleAutoSell = () => { S.set.autoSell = !S.set.autoSell; sfx.click(); toast(S.set.autoSell ? '🪄 Venta automática: cuando se llene la bolsa uso tus hechizos/pergaminos' : 'Venta automática apagada', '#c070ff'); save(); reopen() };
   // ---------- Buscador Fantasma (piloto automático) ----------
   function autoPilot(dt, st, z, inVoid) {
@@ -507,7 +524,7 @@
     $('jump').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); W.input.jump = true });
     addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; if ((e.key === 'e' || e.key === 'E') && !e.repeat) press(true, true); if (e.key === 'Escape') G.close(); if (e.key === 'Tab') { e.preventDefault(); G.menu() } });
     addEventListener('keyup', e => { if (e.key === 'e' || e.key === 'E') press(false, true) }); bindSpin(); newGreen(); $('autoBtn').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); G.toggleAuto() });
-    document.addEventListener('visibilitychange', () => document.hidden && save()); addEventListener('pagehide', save);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { awayStart(); save() } else setTimeout(awayResume, 300) }); addEventListener('pagehide', () => { awayStart(); save() }); setTimeout(awayResume, 2500);
     // canaleta offline + diario
     sluiceTick(); const off = now() - (S.last || now()); if (S.sluice >= 0 && off > 2 * MIN && S.sl.n) setTimeout(() => toast(`Tu canaleta juntó ${S.sl.n} minerales mientras no estabas. Pasá por el Mecánico.`, '#7ad8ff'), 1500);
     const day = Math.floor(now() / 864e5); if (S.daily !== day) { const first = !S.daily; S.daily = day; if (!first) { const v = Math.round(500 * Math.pow(S.lv, 2)); S.money += v; S.shards += 20; setTimeout(() => toast(`🎁 Premio diario: $${fmt(v)} y 💎 20`, '#ffd23f'), 3500) } }
