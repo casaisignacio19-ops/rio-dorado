@@ -38,7 +38,7 @@
   function stats() {
     const pan = R.PANS[S.pan], sh = R.SHOVELS[S.shovel], e = ench() ? ench().fx : {}, g = gearFx(), mu = museumBonus(), po = potFx(), ev = eventNow();
     const st = {}; S.up = S.up || { pan: {}, shovel: {} }; const pu = 1 + .1 * (S.up.pan[S.pan] || 0), su = 1 + .12 * (S.up.shovel[S.shovel] || 0);
-    st.luck = (pan.luck * pu + (e.luck || 0) + (g.luck || 0)) * (1 + (mu.luck || 0)) * (1 + (po.luckP || 0)) * (totemAt('luck') ? 2 : 1) * (ev && ev.luck || 1) * (ev && ev.coldLuck && [8, 9].includes(lastZone) ? ev.coldLuck : 1) * (S.admin > now() ? 10 : 1) * (G.luckX ? G.luckX() : 1);
+    st.luck = (S.secretDone ? 1.25 : 1) * (pan.luck * pu + (e.luck || 0) + (g.luck || 0)) * (1 + (mu.luck || 0)) * (1 + (po.luckP || 0)) * (totemAt('luck') ? 2 : 1) * (ev && ev.luck || 1) * (ev && ev.coldLuck && [8, 9].includes(lastZone) ? ev.coldLuck : 1) * (S.admin > now() ? 10 : 1) * (G.luckX ? G.luckX() : 1);
     st.cap = Math.round((pan.cap * pu + (e.cap || 0) + (g.cap || 0)) * (1 + (mu.cap || 0)) * (1 + (po.capP || 0) + (ev && ev.cap || 0)));
     st.shk = (pan.shk * pu + (e.shk || 0) + (g.shk || 0)) * (1 + (mu.shakeStr || 0));
     st.shkSpd = pan.spd * (1 + (e.shakeSpdP || 0) + (mu.shakeSpd || 0)) * (1 + (po.shkSpdP || 0));
@@ -81,7 +81,7 @@
   let toastT = 0; function toast(t, c) { const el = $('toast'); el.innerHTML = t; el.style.borderColor = c || '#ffd23f'; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600) }
   function feed(html, c) { const el = document.createElement('div'); el.className = 'fi'; el.style.borderLeftColor = c || '#fff'; el.innerHTML = html; $('feed').prepend(el); setTimeout(() => el.classList.add('out'), 3200); setTimeout(() => el.remove(), 3800); while ($('feed').children.length > 3) $('feed').lastChild.remove() }
   let openP = null, curNPC = null;
-  function panel(title, html, cls = '') { openP = title; const bg = $('big'); if (bg.className === 'on') bg.className = 'out'; $('toast').classList.remove('on'); if (curNPC && G.npcChatHTML) html += G.npcChatHTML(curNPC); $('pt').textContent = title; $('pb').innerHTML = html; $('panel').className = 'on ' + cls; $('pb').scrollTop = 0 }
+  function panel(title, html, cls = '') { const keep = openP && openP.replace(/[\d.,KMB]+/g, '') === title.replace(/[\d.,KMB]+/g, '') && $('panel').classList.contains('on') ? $('pb').scrollTop : 0; openP = title; const bg = $('big'); if (bg.className === 'on') bg.className = 'out'; $('toast').classList.remove('on'); if (curNPC && G.npcChatHTML) html += G.npcChatHTML(curNPC); $('pt').textContent = title; $('pb').innerHTML = html; $('panel').className = 'on ' + cls; $('pb').scrollTop = keep }
   G.close = () => { openP = null; curNPC = null; $('panel').className = ''; sfx.click() };
   function itemRow(it, btns = '') { const m = R.byName[it.m], r = R.RAR[m.r]; return `<div class="it"><i class="gm" style="background:${m.c};box-shadow:0 0 8px ${m.c}"></i><div class="in"><b style="color:${r.c}">${esc(it.mod ? it.m + ' ' + it.mod : it.m)}</b><small>${r.n} · ${kgf(it.kg)}${it.mod ? ' · <span style="color:' + R.MODS.find(q => q.n === it.mod).c + '">x' + modX(it.mod) + '</span>' : ''}</small></div><span class="v">$${fmt(value(it))}</span>${btns}</div>` }
   function count(name) { return S.inv.filter(i => i.m === name).length }
@@ -402,8 +402,13 @@
   G.setNick = () => { const v = ($('nick').value || '').trim().replace(/[<>]/g, '').slice(0, 16); if (v) { S.nick = v; save(); toast('Ahora te llamás ' + esc(v)) } };
   G.setSnd = () => { S.set.snd = S.set.snd ? 0 : 1; save(); reopen() };
   G.sens = d => { S.set.sens = Math.max(.4, Math.min(2.4, S.set.sens + d)); W.sens = S.set.sens; save(); reopen() };
-  G.code = () => { const c = ($('code').value || '').trim().toUpperCase(), C = { RIODORADO: { money: 1000, shards: 25 }, PEPITA: { money: 2500, shards: 50 }, METEORO: { shards: 100 } }[c];
-    if (!C) { sfx.err(); return toast('Código inválido', '#ff5a5a') } if (S.codes[c]) return toast('Ya lo usaste', '#ff9a5a'); S.codes[c] = 1; S.money += C.money || 0; S.shards += C.shards || 0; sfx.lvl(); toast(`Código canjeado: ${C.money ? '$' + fmt(C.money) + ' ' : ''}💎 ${C.shards}`); save() };
+  G.code = () => { const c = ($('code').value || '').trim().toUpperCase().replace(/\s+/g, ''), lv2 = S.lv * S.lv, pot = (id, min) => () => { S.pot[id] = Math.max(now(), S.pot[id] || 0) + min * MIN; if (id === 'hauto') S.set.auto = true },
+      C = { RIODORADO: { money: 1000, shards: 25 }, PEPITA: { money: 2500, shards: 50 }, METEORO: { shards: 100 },
+        CAVAR: { money: 3000 * lv2, t: 'plata' }, ESQUIRLAS: { shards: 500 }, PERGAMINOS: { t: '🪄 x10 Pergaminos de Venta', f: () => S.sellScrolls = (S.sellScrolls || 0) + 10 },
+        FANTASMA: { t: '🤖 Buscador Fantasma 20 min', f: pot('hauto', 20) }, TREBOL: { t: '🍀 Trébol Arcano 15 min', f: pot('hluck', 15) }, MIDAS: { t: '💰 Toque de Midas 15 min', f: pot('hmidas', 15) },
+        GOLEM: { shards: 300, money: 5000 * lv2 }, LLUVIADEORO: { money: 10000 * lv2, shards: 200 } }[c];
+    if (!C && G.secretCode && G.secretCode(c)) return; if (!C) { sfx.err(); return toast('Código inválido', '#ff5a5a') } if (S.codes[c]) return toast('Ya lo usaste', '#ff9a5a'); S.codes[c] = 1; S.money += C.money || 0; S.shards += C.shards || 0; C.f && C.f(); sfx.lvl();
+    G.big && G.big('🎁 ¡CÓDIGO CANJEADO!', [C.money ? '$' + fmt(C.money) : '', C.shards ? '💎 ' + C.shards : '', C.f ? C.t : ''].filter(Boolean).join(' · '), '#ffd23f'); save() };
   G.exp = () => { save(); const t = 'RD3D' + btoa(unescape(encodeURIComponent(JSON.stringify(S)))); $('sv').value = t; $('sv').select(); try { navigator.clipboard.writeText(t); toast('Copiado') } catch (e) { } };
   G.imp = () => { try { const t = $('sv').value.trim(); if (!t.startsWith('RD3D')) throw 0; const o = JSON.parse(decodeURIComponent(escape(atob(t.slice(4))))); S = Object.assign(fresh(), o); localStorage.setItem(SAVE, JSON.stringify(S)); location.reload() } catch (e) { sfx.err(); toast('Código de partida inválido', '#ff5a5a') } };
   G.wipe = () => { if (!confirm('¿Borrar toda la partida?')) return; localStorage.removeItem(SAVE); location.reload() };

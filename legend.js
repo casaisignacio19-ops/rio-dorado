@@ -43,16 +43,26 @@
     { id: 'cumbre', n: 'Fragmento de la Cumbre', d: 'Llegá a la Cumbre Helada', ok: s => !!s.zones[9] },
     { id: 'islas', n: 'Fragmento del Viajero', d: 'Pisá las 5 islas', ok: s => ['cald', 'snow', 'sak', 'des'].every(k => s.isles && s.isles[k]), p: s => `${1 + ['cald', 'snow', 'sak', 'des'].filter(k => s.isles && s.isles[k]).length}/5` }];
   const fragCount = s => FRAG.filter(f => f.ok(s)).length;
-  G.legend = () => { G.setLast(G.legend); const s = S(), n = fragCount(s), done = s.legendDone;
+  // ===== el Código del Río: 7 letras al azar, distintas para cada partida. Nadie más las sabe. =====
+  function secret(s) { if (!s.secret || s.secret.length !== 7) { const A = 'ABCDEFGHJKLMNPRSTUVWXYZ'; let c = ''; for (let i = 0; i < 7; i++) c += A[Math.floor(Math.random() * A.length)]; const pos = [0, 1, 2, 3, 4, 5, 6].sort(() => Math.random() - .5); s.secret = c; s.secretPos = pos; G.save() } return s.secret }
+  const letterOf = (s, i) => { const p = s.secretPos[i]; return `Letra ${p + 1}: <b style="color:#ffd23f;font-size:16px">${secret(s)[p]}</b>` };
+  G.secretCode = c => { const s = S(); if (!s.secret || c !== s.secret) return false; if (s.secretDone) { G.toast('Ya liberaste el Código del Río', '#ff9a5a'); return true }
+    if (!s.legendDone) { G.sfx.err(); G.toast('🔒 El código es correcto… pero primero armá la Corona de la Leyenda', '#ff9a5a'); return true }
+    s.secretDone = 1; s.shards += 10000; const ex = R.M.filter(m => m.r === 6), m = ex[Math.floor(Math.random() * ex.length)], it = { id: s.nid++, m: m.n, kg: 1.5, mod: null, lock: true }; s.inv.push(it); s.found[m.n] = 1; G.save(); G.close && G.close();
+    W.camShake(1.5); [0, 300, 600, 900, 1200, 1500].forEach((d, i) => setTimeout(() => { [523, 659, 784, 1047].forEach((f, k) => G.tone(f * (1 + i * .08), .35, 'triangle', .17, 0, k * .06)); const p = W.player(); W.burst(p.x, p.y + 2, p.z, [0xffd23f, 0xff4f7a, 0x7ad8ff, 0xffffff][i % 4], 60, 10, 12) }, d));
+    G.big('🌊 ¡EL RÍO TE ELIGIÓ!', `Guardián del Río Dorado · suerte +25% para siempre · 💎 10.000 · ${m.n}`, '#ffffff'); return true };
+  G.legend = () => { G.setLast(G.legend); const s = S(), n = fragCount(s), done = s.legendDone; secret(s);
     G.panel('👑 Leyenda del Río Dorado', `<p class="say"><i>"Hace mucho, la Corona del Río se partió en siete pedazos que el agua escondió por todas las islas. Quien la vuelva a armar será la leyenda de este río."</i></p>
       <div class="bar" style="height:16px;margin:6px 0"><div style="height:100%;width:${n / 7 * 100}%;background:linear-gradient(90deg,#ffd23f,#ff8a2a)"></div></div><p><b>${n} de 7 fragmentos</b>${done ? ' · 👑 ¡Sos la Leyenda del Río!' : ''}</p>
       <div class="list">${FRAG.map(f => { const ok = f.ok(s); return `<div class="it" style="${ok ? 'border:2px solid #ffd23f' : ''}"><b style="font-size:22px;width:30px;text-align:center">${ok ? '🔶' : '◇'}</b><div class="in"><b style="white-space:normal">${f.n}</b><small style="white-space:normal">${f.d}</small></div><span class="v">${ok ? '✔' : f.p ? f.p(s) : ''}</span></div>` }).join('')}</div>
-      ${n >= 7 && !done ? '<button class="big" onclick="G.forgeCrown()">👑 Armar la Corona</button>' : ''}`) };
+      ${n >= 7 && !done ? '<button class="big" onclick="G.forgeCrown()">👑 Armar la Corona</button>' : ''}
+      <h4>🔤 El Código del Río</h4><p class="mut">${s.secretDone ? '🌊 Lo liberaste: sos el Guardián del Río Dorado (suerte +25% para siempre).' : 'Cada fragmento esconde una letra. Cuando tengas las 7 y la Corona armada, escribí el código en Ajustes → Código. Es distinto para cada buscador: nadie te lo puede decir.'}</p>
+      <div class="bon">${FRAG.map((f, i) => `<span>${f.ok(s) ? letterOf(s, i) : '🔒 ?'}</span>`).join('')}</div>`) };
   G.forgeCrown = () => { const s = S(); if (fragCount(s) < 7 || s.legendDone) return; s.legendDone = 1; const id = R.PANS.findIndex(p => p.shop === 'leyenda'); if (id >= 0 && !s.owned.pan.includes(id)) s.owned.pan.push(id); s.shards += 5000; G.save(); G.close();
     W.camShake(1.2); [0, 400, 800, 1200].forEach((d, i) => setTimeout(() => [523, 659, 784, 1047, 1319].forEach((f, k) => G.tone(f * (1 + i * .06), .3, 'triangle', .16, 0, k * .07)), d));
     G.big('👑 ¡SOS LA LEYENDA DEL RÍO!', 'Armaste la Corona. Ganaste la Batea de la Leyenda y 💎 5000', '#ffd23f') };
   let lastFrag = -1;
-  function legendTick() { const s = S(), n = fragCount(s); if (lastFrag >= 0 && n > lastFrag) { G.sfx.lvl(); G.big('🔶 ¡FRAGMENTO DE LA CORONA!', `${n} de 7 · mirá la Leyenda en Premios`, '#ffd23f') } lastFrag = n }
+  function legendTick() { const s = S(), n = fragCount(s); if (lastFrag >= 0 && n > lastFrag) { G.sfx.lvl(); G.big('🔶 ¡FRAGMENTO DE LA CORONA!', `${n} de 7 · ¡y una letra del Código del Río! Mirá la Leyenda en Premios`, '#ffd23f') } lastFrag = n }
   // ================= botón Premios (Ruleta + Pase + Leyenda) =================
   G.premios = () => { G.setLast(G.premios); const s = S(), wheel = s.wheelDay !== Math.floor((now() - 3 * 36e5) / 864e5), pl = Math.min(30, Math.floor(((s.pass || {}).xp || 0) / 150)), pc = Object.keys((s.pass || {}).got || {}).length;
     G.panel('🏆 Premios', `<div class="tgrid"><div class="tz ${wheel ? 'open' : ''}"><div class="ti">🎁</div><b>Ruleta diaria</b><small>${wheel ? '¡Lista para girar!' : 'Volvé mañana'}</small><button onclick="G.wheel()">Abrir</button></div>
