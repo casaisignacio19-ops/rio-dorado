@@ -61,8 +61,27 @@
     s.doors = s.doors || {}; s.doors.chest = 1; code = []; const v = Math.round(3000 * Math.pow(s.lv, 2.2)); s.money += v; s.shards += 600; s.totems.tluck += 3; G.save(); G.close();
     const t0 = performance.now(); (function fr(t) { const k = Math.min(1, (t - t0) / 800); chest.lid.rotation.x = -1.2 * k; if (k < 1) requestAnimationFrame(fr) })(t0);
     G.sfx.lvl(); G.big('🧰 ¡EL TESORO DEL FARO!', `+$${fmt(v)} · 💎 600 · 3 Tótems de Suerte`, '#ffd23f'); G.addPass && G.addPass(150) };
+
+  // ================= Teleférico de la Cumbre =================
+  function landAt(x, z, hmin) { for (let r = 0; r < 18; r += 1.5) for (let a = 0; a < 6.28; a += .5) { const X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, h = W.H(X, Z), ok = [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([u, v]) => Math.abs(W.H(X + u * 1.5, Z + v * 1.5) - h) < 1); if (h > hmin && ok) return [X, Z] } return [x, z] }
+  function station(x, z, label) { const T3 = T, g = new T3.Group(), y = W.H(x, z);
+    const base = new T3.Mesh(new T3.BoxGeometry(4, .5, 4), W.mat(0x6a5a4a)); base.position.y = .25; g.add(base);
+    [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]].forEach(([a, b]) => { const p = new T3.Mesh(new T3.BoxGeometry(.3, 4.5, .3), W.mat(0x5a3a2a)); p.position.set(a, 2.5, b); g.add(p) });
+    const roof = new T3.Mesh(new T3.ConeGeometry(3.4, 1.6, 4), W.mat(0xc04a3a)); roof.position.y = 5.5; roof.rotation.y = .785; g.add(roof);
+    const cab = new T3.Mesh(new T3.BoxGeometry(1.8, 1.6, 1.4), W.mat(0xd04a3a)); cab.position.set(0, 2.2, 0); g.add(cab);
+    const win = new T3.Mesh(new T3.BoxGeometry(1.85, .6, 1.2), W.mat(0xbfe8ff)); win.position.set(0, 2.5, 0); g.add(win);
+    const lab = W.textSprite(label, { size: .62, bg: 'rgba(40,70,110,.85)' }); lab.position.y = 7.4; g.add(lab);
+    g.position.set(x, y, z); W.scene().add(g); return { x, y, z } }
+  function buildLift() { const K = W.K, z9 = W.ZPOS[9].dig, top0 = landAt(z9[0] + 9 * K, z9[1] + 6 * K, W.H(z9[0], z9[1]) - 3), bot0 = landAt(-22 * K, -250 * K, 1.5);
+    const bot = station(bot0[0], bot0[1], '🚡 Teleférico a la Cumbre'), top = station(top0[0], top0[1], '🚡 Bajar al Río Helado');
+    const a = new T.Vector3(bot.x, bot.y + 5.2, bot.z), b = new T.Vector3(top.x, top.y + 5.2, top.z), cable = new T.Line(new T.BufferGeometry().setFromPoints([a, b]), new T.LineBasicMaterial({ color: 0x222222 })); W.scene().add(cable);
+    const go = (to, msg) => () => { const s = S(); if (to === top && !s.keys.cumbre) { G.sfx.err(); return G.toast('🚡 Cerrado. La Exploradora tiene la llave: hacé su misión "Camino a la cumbre"', '#ff9a5a') }
+      G.close && G.close(); G.fadeTo(() => { W.teleport(to.x + 2.6, to.z + 2.6); if (to === top) { s.ways = s.ways || {}; if (!s.ways.z9) { s.ways.z9 = 1; W.setWay('z9', true) } } G.toast(msg, '#7ad8ff'); G.save() }) };
+    objs.push({ x: bot.x, z: bot.z, r: 4.5, label: '🚡 Subir', sub: 'Teleférico a la Cumbre Helada', fn: go(top, '🏔 ¡Llegaste a la Cumbre Helada!') });
+    objs.push({ x: top.x, z: top.z, r: 4.5, label: '🚡 Bajar', sub: 'Volver al Río Helado', fn: go(bot, 'Volviste al Río Helado') });
+    G.liftPos = () => bot }
   // sonido de gotas en la cueva
   W.onDrip = d => { if (d < 14) G.tone(1400 + Math.random() * 900, .08, 'sine', .05 * (1 - d / 14)) };
-  function init() { if (!window.W || !W.player || !W.player() || !G._S || !W.scene) return setTimeout(init, 300); buildDoor(); buildChest() }
+  function init() { if (!window.W || !W.player || !W.player() || !G._S || !W.scene) return setTimeout(init, 300); buildDoor(); buildChest(); buildLift() }
   init();
 })();
