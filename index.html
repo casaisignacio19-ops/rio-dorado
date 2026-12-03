@@ -307,17 +307,17 @@ body.cine > *:not(#world):not(#cine):not(#flash){opacity:0!important;pointer-eve
 <button class="btn" style="width:100%;margin-top:6px" onclick="G.tutOff()">¡A buscar oro!</button></div></div>
 <script>setTimeout(function(){var l=document.getElementById("loading");if(l&&!l.classList.contains("out")){document.getElementById("ldTxt").innerHTML="Está tardando más de lo normal…<br><br><button onclick=\"location.reload()\" style=\"font-size:16px;padding:8px 16px;border-radius:10px\">Tocá para recargar</button>"}},12000);window.addEventListener("error",function(e){var t=document.getElementById("ldTxt");if(t&&!document.getElementById("loading").classList.contains("out"))t.innerHTML="Hubo un error al cargar.<br><br><button onclick=\"location.reload()\" style=\"font-size:16px;padding:8px 16px;border-radius:10px\">Tocá para recargar</button>"});</script>
 <script src="three.min.js"></script>
-<script src="data.js?v=28"></script>
-<script src="world.js?v=28"></script>
-<script src="game.js?v=28"></script>
-<script src="social.js?v=28"></script>
-<script src="ux.js?v=28"></script>
-<script src="extra.js?v=28"></script>
-<script src="puzzles.js?v=28"></script>
-<script src="legend.js?v=28"></script>
-<script src="dopa.js?v=28"></script>
-<script src="cine.js?v=28"></script>
+<script src="data.js?v=29"></script>
+<script src="world.js?v=29"></script>
+<script src="game.js?v=29"></script>
+<script src="social.js?v=29"></script>
+<script src="ux.js?v=29"></script>
+<script src="extra.js?v=29"></script>
+<script src="puzzles.js?v=29"></script>
+<script src="legend.js?v=29"></script>
+<script src="dopa.js?v=29"></script>
+<script src="cine.js?v=29"></script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
-<script>window.RD_VER=28;(function(){function chk(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j.v>window.RD_VER){var k='rdUpd'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1);try{window.G&&G.save&&G.save()}catch(e){}var go=function(){location.reload()};if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(function(g){g?g.update().then(go,go):go()},go);else go()}}).catch(function(){})}chk();document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,120000)})();</script>
+<script>window.RD_VER=29;(function(){function chk(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j.v>window.RD_VER){var k='rdUpd'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1);try{window.G&&G.save&&G.save()}catch(e){}var go=function(){location.reload()};if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(function(g){g?g.update().then(go,go):go()},go);else go()}}).catch(function(){})}chk();document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,120000)})();</script>
 </body>
 </html>

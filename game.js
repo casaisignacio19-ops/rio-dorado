@@ -89,6 +89,8 @@
   // las misiones activas ayudan: lo común/raro que te falta sale más seguido en las zonas donde existe
   function questPick(z) { const w = []; let tot = 0; for (const q of R.QUESTS) { if (S.quests[q.id] || q.goal || q.special || (q.req && !S.quests[q.req]) || !q.need) continue;
       for (const n in q.need) { const m = R.byName[n]; if (!m || m.r > 2 || !m.z.includes(z)) continue; const left = q.need[n] - qGot(q, n) - avail(n); if (left > 0) { w.push([m, left]); tot += left } } }
+    // también lo que pide la Puerta de Cristal (si todavía no la abriste y no lo tenés)
+    if (!(S.doors && S.doors.secret)) for (const n of ['Malaquita', 'Azurita', 'Amatista']) { const m = R.byName[n]; if (m.z.includes(z) && !avail(n)) { w.push([m, 3]); tot += 3 } }
     if (!tot) return null; let r = Math.random() * tot; for (const [m, k] of w) { r -= k; if (r <= 0) return m } return w[0][0] }
   function autoLock(n) { const m = R.byName[n]; return !!(m && (m.r >= S.lockR || S.lockM[n])) }
   const CHEST = [[50, 0], [100, 50e3], [200, 2e6], [400, 60e6], [800, 2e9]], chestCap = () => CHEST[Math.min(S.chestLv, CHEST.length - 1)][0];
