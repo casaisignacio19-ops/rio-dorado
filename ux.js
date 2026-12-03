@@ -135,6 +135,7 @@
     const L = i0.map((n, i) => ({ n, v: Math.round(600 * Math.pow(4.2, BOTZ[n] - 1) * Math.pow(1 + h, 1.5) * (1 + .05 * Math.sin(Date.now() / 6e4 + i))), bot: true }));
     for (const r of (G.realRank || [])) L.push({ n: '🌐 ' + String(r.nick || 'Jugador').slice(0, 16), v: Number(r.earned) || 0, real: true });
     L.push({ n: s.nick || 'Vos', v: s.stats.earned, me: true }); return L.sort((a, b) => b.v - a.v) }
+  G.myRank = () => rankList().findIndex(x => x.me) + 1;
   G.rank = () => { G.setLast(G.rank); const L = rankList(), s = S(), me = L.findIndex(x => x.me);
     if (me === 0 && !s.rank1) { s.rank1 = 1; s.shards += 500; G.save(); G.big('👑 ¡TOP 1!', 'Sos el mejor buscador del servidor · 💎 500', '#ffd23f') }
     G.panel('Ranking', `<p class="mut">Plata ganada en total. Los 🌐 son jugadores reales (tus amigos); los demás son buscadores del servidor que siguen juntando aunque no juegues.${s.rank1 ? '' : ' Llegá al #1 y ganás 💎 500.'}</p><div class="list">${L.map((x, i) => `<div class="it" style="${x.me ? 'background:rgba(255,210,63,.22);border:2px solid #ffd23f' : ''}"><b style="width:28px;text-align:center;font-size:15px">${i === 0 ? '👑' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</b><div class="in"><b>${esc(x.n)}${x.me ? ' (vos)' : ''}</b></div><span class="v">$${fmt(x.v)}</span></div>`).join('')}</div>`) };

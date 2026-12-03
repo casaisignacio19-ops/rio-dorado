@@ -90,7 +90,7 @@
   let bots = [];
   function spawnBots() { bots = BOTDEF.map((d, i) => { const zp = W.ZPOS[d.z], o = [rnd(-3, 3), rnd(-3, 3)], ch = W.addChar({ ...d, x: zp.dig[0] + o[0], z: zp.dig[1] + o[1] });
     return { ...d, ch, state: 'dig', t: rnd(1, 5), off: o, pan: PANBY(d.z), hist: [] } }) }
-  function botTick(dt) { for (const b of bots) { const zp = W.ZPOS[b.z]; b.t -= dt;
+  function botTick(dt) { if (G.fiesta) return; for (const b of bots) { const zp = W.ZPOS[b.z]; b.t -= dt;
     if (b.state === 'dig') { b.ch.act = 'dig'; if (b.t <= 0) { b.state = 'toPan'; b.tgt = [zp.pan[0] + rnd(-3, 3), zp.pan[1] + rnd(-3, 3)] } }
     else if (b.state === 'toPan') { if (W.walkChar(b.ch, dt, b.tgt[0], b.tgt[1], 4.5)) { b.state = 'shake'; b.t = rnd(4, 8) } }
     else if (b.state === 'shake') { b.ch.act = 'shake'; if (b.t <= 0) { const p = W.player(); if (Math.hypot(p.x - b.ch.x, p.z - b.ch.z) < 40) { const ms = R.M.filter(m => m.z.includes(b.z)), m = Math.random() < .12 ? pick(ms.filter(m => m.r >= 2)) || pick(ms) : pick(ms.filter(m => m.r <= 1)) || pick(ms); W.gemAt(b.ch.x, b.ch.y + 1.6, b.ch.z, parseInt(m.c.slice(1), 16), m.r); if (m.r >= 3 && Math.random() < .6) botSay(b, pick([`${low(m.n)}!!! por fin`, `me salió ${low(m.n)} jaja`, `${low(m.n)} de ${(rnd(.1, .9)).toFixed(2)} kg, nada mal`])) }
