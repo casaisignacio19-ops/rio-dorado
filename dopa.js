@@ -56,7 +56,7 @@
     W.burst(b.x, W.H(b.x, b.z) + 3, b.z, 0xffd23f, 80, 10, 12); W.camShake(1.2); coins(35); [0, 4, 7, 12, 16].forEach((s2, i) => tone(392 * Math.pow(2, s2 / 12), .3, 'triangle', .18, 0, i * .1));
     G.big('🏆 ¡GÓLEM DERROTADO!', `Tu parte: ${Math.round(share * 100)}% · +$${fmt(money)} · 💎 ${shards}`, '#ffd23f');
     setTimeout(() => { if (!G.isOpen()) G.panel('🏆 Botín del Gólem', `<div class="bon"><span>Le pegaste el ${Math.round(share * 100)}%</span><span>+$${fmt(money)}</span><span>💎 +${shards}</span></div><div class="list">${loot.map(i => `<div class="it"><i class="gm" style="background:${R.byName[i.m].c}"></i><div class="in"><b style="color:${R.RAR[R.byName[i.m].r].c}">${esc(i.m)}</b><small>${R.RAR[R.byName[i.m].r].n}</small></div></div>`).join('')}</div>`) }, 2000); G.save() }
-  function bossTick(dt) { if (!boss) { if (now() > nextBoss && !G.isOpen()) { nextBoss = now() + rnd(9, 13) * 60000; spawnBoss() } $('bossB').style.display = 'none'; return }
+  function bossTick(dt) { if (!boss) { if (now() > nextBoss && !G.isOpen() && !W.afk) { nextBoss = now() + rnd(9, 13) * 60000; spawnBoss() } $('bossB').style.display = 'none'; return }
     boss.t += dt; const g = boss.g, p = W.player(); g.rotation.y = Math.atan2(p.x - boss.x, p.z - boss.z); g.position.y = W.H(boss.x, boss.z) + Math.abs(Math.sin(boss.t * 2)) * .3; boss.aL.rotation.x = Math.sin(boss.t * 3) * .6; boss.aR.rotation.x = -Math.sin(boss.t * 3) * .6;
     if (boss.hitT > 0) { boss.hitT -= dt; g.position.x = boss.x + (Math.random() - .5) * .4 } else g.position.x = boss.x;
     boss.hp -= boss.max / 220 * dt; if (Math.random() < dt * .25) { const bs = G._bots ? G._bots() : []; const b = bs.length && pick(bs); b && b.ch && W.bubble(b.ch, pick(['vamos con el gólem!!', 'le pego desde acá', 'dale que se escapa', 'que tanque es'])) } if (boss.hp <= 0) return bossDie();
@@ -66,7 +66,7 @@
   // ================= 🧲 lluvia de minerales =================
   let rain = null, nextRain = now() + rnd(6, 9) * 60000; const OCT = new T.OctahedronGeometry(.45);
   function startRain() { const p = W.player(), z = W.zoneAt(p.x, p.z).dig || G.panZone() || visitedBest(); rain = { gems: [], end: now() + 25000, z, got: 0, spawned: 0 }; G.big('🧲 ¡LLUVIA DE MINERALES!', 'Caen minerales del cielo: corré a juntarlos', '#7ad8ff'); tone(880, .3, 'triangle', .15) }
-  function rainTick(dt) { if (!rain) { if (now() > nextRain && !G.isOpen()) { nextRain = now() + rnd(8, 12) * 60000; startRain() } chip('rainC').style.display = 'none'; return }
+  function rainTick(dt) { if (!rain) { if (now() > nextRain && !G.isOpen() && !W.afk) { nextRain = now() + rnd(8, 12) * 60000; startRain() } chip('rainC').style.display = 'none'; return }
     const p = W.player(), c = chip('rainC'); c.style.display = 'block'; c.innerHTML = `🧲 Lluvia · juntaste ${rain.got} · ${Math.max(0, Math.ceil((rain.end - now()) / 1000))}s`;
     if (now() < rain.end - 6000 && rain.spawned < 30 && Math.random() < dt * 2) { const it = G.roll(rain.z, G.stats().luck * 2, G.stats()), m = R.byName[it.m], col = parseInt(m.c.slice(1), 16), x = p.x + rnd(-16, 16), zz = p.z + rnd(-16, 16), h = W.H(x, zz);
       if (h > -.5) { const mesh = new T.Mesh(OCT, new T.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: .5 })); mesh.scale.setScalar(1 + m.r * .15); mesh.position.set(x, h + 25, zz); W.scene().add(mesh); rain.gems.push({ mesh, it, m, g: h + .6, t: 0 }); rain.spawned++ } }
@@ -128,10 +128,11 @@
 
   // ================= 😴 modo AFK =================
   let afk = null;
-  G.afkOn = () => { if (G.isOpen()) G.close(); const s = S(); afk = { m0: s.money, p0: s.stats.pans, t0: now(), found: [] }; W.afk = true; $('afk').classList.add('on'); G.toast('😴 Modo AFK: tocá la pantalla para volver', '#7ad8ff') };
+  G.afkOn = () => { if (G.isOpen()) G.close(); const s = S(); afk = { m0: s.money, p0: s.stats.pans, t0: now(), away: [] }; W.afk = true; $('afk').classList.add('on'); G.toast('😴 Modo AFK: tocá la pantalla para volver', '#7ad8ff') };
+  G.afkAway = r => { if (!afk) return; afk.away.unshift(r); afk.away.length = Math.min(afk.away.length, 3); G.tone(784, .15, 'triangle', .1); G.tone(1175, .2, 'triangle', .1, 0, .12) };
   G.afkOff = () => { afk = null; W.afk = false; $('afk').classList.remove('on') };
   function afkTick() { if (!afk) return; const s = S(), mins = Math.floor((now() - afk.t0) / 60000), bag = `${s.inv.length}/${G.stats().bag}`;
-    $('afkTxt').innerHTML = `<b>$${fmt(s.money)}</b><span>+$${fmt(s.money - afk.m0)} · ${s.stats.pans - afk.p0} bateas · ${mins} min</span><span>🎒 ${bag} · 🪄 ${s.sellScrolls || 0}${G.stats().autoPilot ? ' · 🤖 Fantasma ' + Math.ceil(((s.pot.hauto || 0) - now()) / 60000) + ' min' : ' · ⚠ sin Fantasma'}</span>${s.stats.best ? `<small>Mejor de siempre: ${esc(s.stats.best.m)}</small>` : ''}` }
+    $('afkTxt').innerHTML = `<b>$${fmt(s.money)}</b><span>+$${fmt(s.money - afk.m0)} · ${s.stats.pans - afk.p0} bateas · ${mins} min</span><span>🎒 ${bag} · 🪄 ${s.sellScrolls || 0}${G.stats().autoPilot ? ' · 🤖 Fantasma ' + Math.ceil(((s.pot.hauto || 0) - now()) / 60000) + ' min' : ' · ⚠ sin Fantasma'}</span>${afk.away.map(r => `<div class="afkAw">💤 Mientras no estabas (${r.mins >= 60 ? Math.floor(r.mins / 60) + ' h ' + r.mins % 60 + ' min' : r.mins + ' min'}): <b>${r.done} bateas</b> · +$${fmt(r.soldV)}${r.top[0] ? ` · lo mejor: <i style="color:${R.RAR[R.byName[r.top[0].m].r].c}">${esc(r.top[0].m)}</i>` : ''}${r.stop ? ' · ⚠ se llenó la bolsa' : ''}</div>`).join('')}` }
 
   // ================= HUD + loop =================
   function init() { if (!window.W || !W.player || !W.player() || !G._S || !W.scene || !G.addObj || !$('premBtn')) return setTimeout(init, 300);
@@ -148,7 +149,7 @@
       pb.insertAdjacentHTML('afterbegin', `<div class="tz ${ready ? 'open' : ''}"><div class="ti">🔥</div><b>Racha diaria</b><small>${ready ? '¡Premio listo!' : 'Día ' + d.ds + ' · volvé mañana'}</small><button onclick="G.daily()">Abrir</button></div>`);
       pb.insertAdjacentHTML('beforeend', `<div class="tz open"><div class="ti">🏅</div><b>Logros</b><small>${Object.keys(d.ach).length}/${A.length}</small><button onclick="G.achPanel()">Abrir</button></div><div class="tz open"><div class="ti">🎰</div><b>Tragamonedas</b><small>Está en el Pueblo Dorado</small><button onclick="G.slots()">Jugar</button></div><div class="tz open"><div class="ti">😴</div><b>Modo AFK</b><small>Pantalla oscura que casi no gasta batería</small><button onclick="G.afkOn()">Activar</button></div>`) }; $('premBtn').onclick = () => G.premios();
     // primer ingreso del día: abrir la racha
-    setTimeout(() => { if (st().dd !== today() && !G.isOpen() && S().stats.pans > 0) G.daily() }, 4500);
+    setTimeout(() => { if (st().dd !== today() && !G.isOpen() && !W.afk && S().stats.pans > 0) G.daily() }, 4500);
     // objetivo: el jefe y la lluvia mandan
     G.extraObj = () => { if (boss) return { t: '👹 ¡Pegale al Gólem de Oro!', s: `Cavá cerca de él en ${R.ZONES[boss.zone].n}. Cuanto más le pegás, mejor botín`, x: boss.x, z: boss.z, col: 0xff3a3a, prog: boss.hp / boss.max, pl: `Vida ${Math.round(boss.hp / boss.max * 100)}%` }; return null };
     let last = performance.now(); (function tick() { const t = performance.now(), dt = Math.min(.1, (t - last) / 1000); last = t; try { fireTick(); vetaTick(); bossTick(dt); rainTick(dt); achTick(dt); afkTick() } catch (e) { console.error(e) } requestAnimationFrame(tick) })();

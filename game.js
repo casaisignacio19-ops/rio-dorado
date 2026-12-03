@@ -305,7 +305,7 @@
     const h = `<p class="say">"Mientras mirabas otra cosa, tu Buscador Fantasma siguió trabajando en ${R.ZONES[a.z].n}."</p><div class="bon"><span>⏱ ${mins >= 60 ? Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min' : mins + ' min'}</span><span>🌀 ${done} bateas</span><span>💎 +${shards}</span><span>🎒 ${S.inv.length}/${st.bag}</span></div>
       ${sold ? `<div class="bon"><span>🪄 Vendió ${sold} minerales (${sells} veces): +$${fmt(soldV)}</span></div>` : ''}${nf.length ? `<div class="bon"><span>📖 Nuevos: ${nf.map(esc).join(', ')}</span></div>` : ''}
       <h4>Lo mejor que encontró</h4><div class="list">${top.map(i => itemRow(i)).join('') || '<p class="mut">Nada guardado.</p>'}</div>${stop ? '<p class="no">🎒 Se llenó la bolsa y paró. Prendé la 🪄 venta automática y tené pergaminos para que siga.</p>' : ''}`;
-    sfx.lvl(); G.big && G.big('💤 MIENTRAS NO ESTABAS', `${done} bateas · +$${fmt(soldV)}`, '#9ae8ff'); setTimeout(() => { if (!openP) { lastOpen = null; panel('💤 Mientras no estabas', h, 'wide') } }, 1900); save() }
+    if (W.afk && G.afkAway) { G.afkAway({ mins, done, soldV, top, stop }); save(); return } sfx.lvl(); G.big && G.big('💤 MIENTRAS NO ESTABAS', `${done} bateas · +$${fmt(soldV)}`, '#9ae8ff'); setTimeout(() => { if (!openP) { lastOpen = null; panel('💤 Mientras no estabas', h, 'wide') } }, 1900); save() }
   G._away = (ms) => { S.away = { t: now() - ms, z: apZone || 1, end: now() + 1e6 }; awayResume() };
   G.toggleAutoSell = () => { S.set.autoSell = !S.set.autoSell; sfx.click(); toast(S.set.autoSell ? '🪄 Venta automática: cuando se llene la bolsa uso tus hechizos/pergaminos' : 'Venta automática apagada', '#c070ff'); save(); reopen() };
   // ---------- Buscador Fantasma (piloto automático) ----------
