@@ -256,14 +256,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1424;font-family:'L
 <p class="mut">Mové con el lado izquierdo de la pantalla y la cámara arrastrando a la derecha. El cartel amarillo de arriba siempre te dice qué hacer.</p>
 <button class="btn" style="width:100%;margin-top:6px" onclick="G.tutOff()">¡A buscar oro!</button></div></div>
 <script src="three.min.js"></script>
-<script src="data.js?v=19"></script>
-<script src="world.js?v=19"></script>
-<script src="game.js?v=19"></script>
-<script src="social.js?v=19"></script>
-<script src="ux.js?v=19"></script>
-<script src="extra.js?v=19"></script>
-<script src="puzzles.js?v=19"></script>
-<script src="legend.js?v=19"></script>
+<script src="data.js?v=20"></script>
+<script src="world.js?v=20"></script>
+<script src="game.js?v=20"></script>
+<script src="social.js?v=20"></script>
+<script src="ux.js?v=20"></script>
+<script src="extra.js?v=20"></script>
+<script src="puzzles.js?v=20"></script>
+<script src="legend.js?v=20"></script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script>window.RD_VER=20;(function(){function chk(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j.v>window.RD_VER){var k='rdUpd'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1);try{window.G&&G.save&&G.save()}catch(e){}var go=function(){location.reload()};if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(function(g){g?g.update().then(go,go):go()},go);else go()}}).catch(function(){})}chk();document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,120000)})();</script>
 </body>
 </html>

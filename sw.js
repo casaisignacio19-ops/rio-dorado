@@ -1,6 +1,6 @@
 // Guarda el juego en el celu para jugar sin internet.
 // Siempre busca primero la versión nueva en internet; si no hay conexión, usa la copia guardada.
-const C = 'rio-dorado-3d-v19';
+const C = 'rio-dorado-3d-v20';
 const F = ['./', './index.html', './data.js', './world.js', './game.js', './social.js', './ux.js', './extra.js', './puzzles.js', './legend.js', './three.min.js', './manifest.json', './icon-192.png', './icon-512.png', './clasico/', './clasico/index.html'];
 
 self.addEventListener('install', e => {
@@ -14,7 +14,7 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || !req.url.startsWith(self.location.origin)) return;
+  if (req.method !== 'GET' || !req.url.startsWith(self.location.origin) || req.url.includes('version.json')) return;
   e.respondWith(
     fetch(req, { cache: 'no-cache' })
       .then(r => { if (r && r.ok) { const cp = r.clone(); caches.open(C).then(c => c.put(req, cp)) } return r })
