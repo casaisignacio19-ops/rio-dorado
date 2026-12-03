@@ -453,7 +453,7 @@ window.W = (function () {
     clock += dt; const p = player, c = p.c;
     // movimiento
     let mx = input.jx, mz = input.jy; const kx = (Kb.d || Kb.arrowright ? 1 : 0) - (Kb.a || Kb.arrowleft ? 1 : 0), kz = (Kb.s || Kb.arrowdown ? 1 : 0) - (Kb.w || Kb.arrowup ? 1 : 0); if (kx || kz) { mx = kx; mz = kz }
-    if (st.frozen) { mx = 0; mz = 0 }
+    if (st.frozen) { mx = 0; mz = 0 } else if (hyp(mx, mz) <= .08 && st.autoGo) { const dx = st.autoGo.x - p.x, dz = st.autoGo.z - p.z, d = hyp(dx, dz); if (d > 1) { const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx; mx = (dx * rx + dz * rz) / d; mz = -(dx * fx + dz * fz) / d } }
     const mag = Math.min(1, hyp(mx, mz)); let v = 0;
     if (mag > .08) { const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, vx = fx * -mz + rx * mx, vz = fz * -mz + rz * mx, l = hyp(vx, vz) || 1;
       v = (mag > .92 || Kb.shift ? 15 : 9) * mag * (st.speedMult || 1); const nx = p.x + vx / l * v * dt, nz = p.z + vz / l * v * dt;

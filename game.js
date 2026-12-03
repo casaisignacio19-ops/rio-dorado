@@ -41,14 +41,14 @@
     st.luck = (pan.luck * pu + (e.luck || 0) + (g.luck || 0)) * (1 + (mu.luck || 0)) * (1 + (po.luckP || 0)) * (totemAt('luck') ? 2 : 1) * (ev && ev.luck || 1) * (ev && ev.coldLuck && [8, 9].includes(lastZone) ? ev.coldLuck : 1) * (S.admin > now() ? 10 : 1);
     st.cap = Math.round((pan.cap * pu + (e.cap || 0) + (g.cap || 0)) * (1 + (mu.cap || 0)) * (1 + (po.capP || 0) + (ev && ev.cap || 0)));
     st.shk = (pan.shk * pu + (e.shk || 0) + (g.shk || 0)) * (1 + (mu.shakeStr || 0));
-    st.shkSpd = pan.spd * (1 + (e.shakeSpdP || 0) + (mu.shakeSpd || 0));
+    st.shkSpd = pan.spd * (1 + (e.shakeSpdP || 0) + (mu.shakeSpd || 0)) * (1 + (po.shkSpdP || 0));
     st.digStr = (sh.str * su + (g.digStr || 0)) * (1 + (mu.digStr || 0)) * (1 + (po.strP || 0)) * (totemAt('str') ? 2 : 1);
     st.digSpd = sh.spd * (1 + (mu.digSpd || 0));
     st.size = (pan.pas.size || 0) + (e.size || 0) + (g.size || 0) + (mu.size || 0) + (ev && ev.size || 0);
-    st.mod = (pan.pas.mod || 0) + (e.mod || 0) + (g.mod || 0) + (mu.mod || 0);
+    st.mod = ((pan.pas.mod || 0) + (e.mod || 0) + (g.mod || 0) + (mu.mod || 0) + 1) * (po.modX || 1) - 1;
     st.sell = (S.admin > now() ? 1 : 0) + (e.sell || 0) + S.sellB + (mu.sell || 0) + (po.sellP || 0) + (ev && ev.sell || 0);
-    st.speed = 1 + (g.speed || 0) + (mu.speed || 0);
-    st.t = sh.t; st.bag = R.BAGS[S.bag].c;
+    st.speed = (1 + (g.speed || 0) + (mu.speed || 0)) * (1 + (po.speedP || 0)); st.perfect = !!po.perfect; st.autoPilot = !!po.auto;
+    st.t = sh.t; st.bag = Math.round(R.BAGS[S.bag].c * (1 + (po.bagP || 0)));
     return st;
   }
   // ---------- eventos (cada 15 min, duran 6) ----------
@@ -73,10 +73,10 @@
   const value = it => R.byName[it.m].v * it.kg * modX(it.mod) * (1 + stats().sell);
   const rarOf = it => R.byName[it.m].r;
   // ---------- estado de juego en vivo ----------
-  const G = window.G = {}; let combo = 0, comboT = 0, digHold = false, digV = 0, spinActive = false, spinRate = 0, panRot = 0, stepT = 0, streak = 0, lastEv = null, panItems = null, panZoneR = 0, panShow = 0, panKick = 0, fill = 0, shakeP = 0, shakeCd = 0, holding = false, digPh = 0, panZone = 0, msg = '', lastZone = 0;
+  const G = window.G = {}; let autoGoT = null, apZone = 0, apSellT = 0, apStuck = 0, apLast = null, apWarn = 0; let combo = 0, comboT = 0, digHold = false, digV = 0, spinActive = false, spinRate = 0, panRot = 0, stepT = 0, streak = 0, lastEv = null, panItems = null, panZoneR = 0, panShow = 0, panKick = 0, fill = 0, shakeP = 0, shakeCd = 0, holding = false, digPh = 0, panZone = 0, msg = '', lastZone = 0;
   const ADMIN_EV = { k: 'admin', n: '👑 ADMIN ABUSE', d: 'Suerte x10, venta x2 y mutaciones de todos los eventos', top: 0x2a0a60, bot: 0xff9ae8, night: true, wx: 'meteors', admin: true, col: '#c89a10' };
   const curEv = () => S.admin > now() ? Object.assign({ end: S.admin }, ADMIN_EV) : eventNow();
-  const live = () => ({ panFill: fill / Math.max(1, stats().cap), keys: S.keys, sluice: S.sluice, voidOpen: eventNow() && eventNow().k === 'void', event: curEv(), frozen: !!openP, speedMult: stats().speed });
+  const live = () => ({ panFill: fill / Math.max(1, stats().cap), keys: S.keys, sluice: S.sluice, voidOpen: eventNow() && eventNow().k === 'void', event: curEv(), frozen: !!openP, speedMult: stats().speed, autoGo: autoGoT });
   // ---------- UI helpers ----------
   let toastT = 0; function toast(t, c) { const el = $('toast'); el.innerHTML = t; el.style.borderColor = c || '#ffd23f'; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600) }
   function feed(html, c) { const el = document.createElement('div'); el.className = 'fi'; el.style.borderLeftColor = c || '#fff'; el.innerHTML = html; $('feed').prepend(el); setTimeout(() => el.classList.add('out'), 3200); setTimeout(() => el.remove(), 3800); while ($('feed').children.length > 3) $('feed').lastChild.remove() }
@@ -225,11 +225,14 @@
     for (const p of pool) { r -= p.w; if (r <= 0) { pick = p.i; break } } S.ench = pick; const e = R.ENCH[pick]; sfx.find(e.w <= 1 ? 5 : e.w <= 5 ? 3 : 1); toast(`✨ Tu batea ahora es <b>${e.n}</b>`, '#c070ff');
     const a = npcById('altar'); W.burst(a.x, a.y + 2.4, a.z, 0xc070ff, 40, 6, 7); save(); reopen() };
   // ---------- pociones, esquirlas, tótems ----------
+  const spellCards = () => { const po = S.pot; return `<div class="card wide ${S.set.autoSell ? 'eq' : ''}"><b>🪄 Venta automática ${S.set.autoSell ? '(PRENDIDA)' : ''}</b><small>Cuando se llena la bolsa vendo solo, gastando un Pergamino (tenés ${S.sellScrolls || 0}) o el Hechizo de Venta${S.sellSpell ? ' (lo sabés)' : ''}. Lo bloqueado 🔒 nunca se vende.</small><button onclick="G.toggleAutoSell()">${S.set.autoSell ? 'Apagar' : 'Prender'}</button><button onclick="G.buyScroll()">+1 Pergamino 💎 30</button></div>` +
+    R.POTIONS.filter(p => p.spell).map(p => { const on = po[p.id] && po[p.id] > now(); return `<div class="card ${on ? 'eq' : ''}"><b>${p.ic} ${p.n}</b><small>${p.d} · ${p.min} min</small>${on ? `<small>Activo: ${Math.ceil((po[p.id] - now()) / 60000)} min</small>` : ''}<button onclick="G.potion('${p.id}')">💎 ${p.cost}${on ? ' (sumar)' : ''}</button></div>` }).join('') };
+  G.spells = () => { lastOpen = G.spells; curNPC = null; sfx.click(); panel(`✨ Hechizos · 💎 ${fmt(S.shards)}`, `<p class="mut">Se pagan con esquirlas 💎 y se activan al instante, estés donde estés. Si comprás uno que ya tenés, se suma el tiempo.</p><div class="grid">${spellCards()}</div>`, 'wide') };
   function potionPanel() { lastOpen = potionPanel; const po = S.pot;
-    panel('Alquimista', `<p class="say">"Burbujeantes y recién hechas. Duran unos minutos."</p><div class="grid"><div class="card ${S.sellSpell ? 'eq' : ''}"><b>🪄 Hechizo de Venta</b><small>Para siempre: vendé desde cualquier lugar, cada 3 minutos</small>${S.sellSpell ? '<button disabled>Ya lo sabés</button>' : '<button onclick="G.learnSell()">$1.50M</button>'}</div>${R.POTIONS.map(p => { const on = po[p.id] && po[p.id] > now();
-      return `<div class="card ${on ? 'eq' : ''}"><b>${p.n}</b><small>${Object.keys(p.fx).map(k => ({ luckP: 'Suerte', capP: 'Capacidad', strP: 'Fuerza de cavar', sellP: 'Venta' }[k]) + ' +' + p.fx[k] * 100 + '%').join(', ')} · ${p.min} min</small>${on ? `<small>Activa: ${Math.ceil((po[p.id] - now()) / 1000)} s</small>` : ''}<button onclick="G.potion('${p.id}')">${p.cur === 'f' ? '💎 ' + p.cost : '$' + fmt(p.cost)}</button></div>` }).join('')}</div>`, 'wide') }
+    panel('Alquimista', `<p class="say">"Burbujeantes y recién hechas. Duran unos minutos."</p><div class="grid"><div class="card ${S.sellSpell ? 'eq' : ''}"><b>🪄 Hechizo de Venta</b><small>Para siempre: vendé desde cualquier lugar, cada 3 minutos</small>${S.sellSpell ? '<button disabled>Ya lo sabés</button>' : '<button onclick="G.learnSell()">$1.50M</button>'}</div>${R.POTIONS.filter(p => !p.spell).map(p => { const on = po[p.id] && po[p.id] > now();
+      return `<div class="card ${on ? 'eq' : ''}"><b>${p.n}</b><small>${Object.keys(p.fx).map(k => ({ luckP: 'Suerte', capP: 'Capacidad', strP: 'Fuerza de cavar', sellP: 'Venta' }[k]) + ' +' + p.fx[k] * 100 + '%').join(', ')} · ${p.min} min</small>${on ? `<small>Activa: ${Math.ceil((po[p.id] - now()) / 1000)} s</small>` : ''}<button onclick="G.potion('${p.id}')">${p.cur === 'f' ? '💎 ' + p.cost : '$' + fmt(p.cost)}</button></div>` }).join('')}</div><h4>✨ Hechizos</h4><div class="grid">${spellCards()}</div>`, 'wide') }
   G.potion = id => { const p = R.POTIONS.find(x => x.id === id); if (p.cur === 'f' ? S.shards < p.cost : S.money < p.cost) { sfx.err(); return toast('No te alcanza', '#ff5a5a') }
-    if (p.cur === 'f') S.shards -= p.cost; else S.money -= p.cost; S.pot[id] = Math.max(now(), S.pot[id] || 0) + p.min * MIN; sfx.find(2); toast(`Tomaste ${p.n}`, '#c070ff'); save(); reopen() };
+    if (p.cur === 'f') S.shards -= p.cost; else S.money -= p.cost; S.pot[id] = Math.max(now(), S.pot[id] || 0) + p.min * MIN; sfx.find(2); if (p.fx.auto) { S.set.auto = true; apZone = 0; G.big && G.big('🤖 BUSCADOR FANTASMA', 'AUTO prendido: cava, camina, sacude y vuelve solo', '#9ae8ff') } else toast(`${p.ic ? p.ic + ' ' : ''}${p.n} activado`, '#c070ff'); save(); reopen() };
   function shardPanel() { lastOpen = shardPanel;
     panel('Vendedor de Esquirlas', `<p class="say">"Esquirlas de meteorito 💎. Las conseguís con misiones, minerales épicos o más, y en la lluvia de meteoritos."</p><div class="grid">${R.TOTEMS.map(t => `<div class="card"><b>${t.n}</b><small>${t.fx === 'luck' ? 'Suerte' : 'Fuerza de cavar'} x2 en un área, 10 minutos. Tenés ${S.totems[t.id]}</small><button onclick="G.buyTotem('${t.id}')">💎 ${t.cost}</button>${S.totems[t.id] ? `<button onclick="G.useTotem('${t.id}')">Plantar acá</button>` : ''}</div>`).join('')}
       <div class="card"><b>🪄 Pergamino de Venta</b><small>Vendé todo desde donde estés, una vez. Tenés ${S.sellScrolls || 0}</small><button onclick="G.buyScroll()">💎 30</button></div>
@@ -279,13 +282,27 @@
   G.wayGo = id => { const w = W.waypoints.find(q => q.id === id); if (!w || !(S.ways && S.ways[id]) || !islandOK(w.isl)) return; G.close(); fadeTo(() => { const h0 = W.H(w.x, w.z); let bx = w.x + 2, bz = w.z, bd = 1e9; for (let a = 0; a < 6.28; a += .5) { const x = w.x + Math.cos(a) * 2.6, z = w.z + Math.sin(a) * 2.6, d = Math.abs(W.H(x, z) - h0); if (d < bd && W.H(x, z) > .3) { bd = d; bx = x; bz = z } } W.teleport(bx, bz); toast(`⚑ ${w.n}`, '#7ad8ff') }) };
   G.wayPanel = wayPanel;
   // ---------- hechizo de venta ----------
-  G.castSell = () => { S.sellScrolls = S.sellScrolls || 0; const cd = (S.sellCD || 0) - now();
+  G.castSell = quiet => { S.sellScrolls = S.sellScrolls || 0; const cd = (S.sellCD || 0) - now();
     if (!S.sellSpell && !S.sellScrolls) return toast('Comprá Pergaminos de Venta (Esquirlas) o aprendé el hechizo (Alquimista)', '#ff9a5a');
     if (S.sellSpell && cd > 0 && !S.sellScrolls) return toast(`El hechizo se recarga en ${Math.ceil(cd / 1000)} s`, '#ff9a5a');
     const list = S.inv.filter(i => !i.lock); if (!list.length) return toast('No tenés nada para vender (lo bloqueado 🔒 no se vende)', '#ff9a5a');
     if (S.sellSpell && cd <= 0) S.sellCD = now() + 3 * MIN; else S.sellScrolls--;
     const p = W.player(); W.burst(p.x, p.y + 1.5, p.z, 0xc070ff, 40, 7, 9); W.burst(p.x, p.y + 1.5, p.z, 0xffd23f, 30, 6, 8); tone(523, .15, 'triangle', .2); tone(784, .2, 'triangle', .2, 0, .12); tone(1047, .3, 'triangle', .2, 0, .24);
-    G.big && G.big('🪄 ¡VENTA MÁGICA!', `${list.length} minerales vendidos sin moverte`, '#c070ff'); doSell(list) };
+    if (quiet === true) feed(`🪄 Venta automática: ${list.length} minerales`, '#c070ff'); else G.big && G.big('🪄 ¡VENTA MÁGICA!', `${list.length} minerales vendidos sin moverte`, '#c070ff'); doSell(list) };
+  const sellReady = () => S.sellScrolls > 0 || (S.sellSpell && (S.sellCD || 0) <= now());
+  G.toggleAutoSell = () => { S.set.autoSell = !S.set.autoSell; sfx.click(); toast(S.set.autoSell ? '🪄 Venta automática: cuando se llene la bolsa uso tus hechizos/pergaminos' : 'Venta automática apagada', '#c070ff'); save(); reopen() };
+  // ---------- Buscador Fantasma (piloto automático) ----------
+  function autoPilot(dt, st, z, inVoid) {
+    // venta automática al llenarse la bolsa (con o sin fantasma)
+    apSellT -= dt; if (S.set.autoSell && !openP && apSellT <= 0 && S.inv.length >= st.bag) { apSellT = 1.5; if (S.inv.some(i => !i.lock) && sellReady()) G.castSell(true); else if (apWarn <= 0) { apWarn = 20; toast(S.inv.some(i => !i.lock) ? '🪄 Sin pergaminos: comprá más (💎 30) o esperá el hechizo' : '🎒 Bolsa llena de cosas bloqueadas: guardalas en el 📦', '#ff9a5a') } } apWarn -= dt;
+    autoGoT = null; if (!S.set.auto || !st.autoPilot || openP) { apZone = 0; return }
+    const here = z.dig || z.pan; if (here && here !== apZone && !apZone) apZone = here; if (here && here !== apZone && W.moving()) apZone = here;
+    if (!apZone) { if (apWarn <= 0) { apWarn = 8; toast('🤖 Andá a una zona de cavar: el fantasma trabaja ahí', '#7ad8ff') } return }
+    if (S.inv.length >= st.bag && !panItems) return; // espera la venta
+    const Zp = W.ZPOS[apZone], toPan = fill >= st.cap || panItems || (fill > 0 && z.pan === apZone);
+    if (toPan) { if (z.pan === apZone || inVoid) return; autoGoT = { x: Zp.pan[0], z: Zp.pan[1] } } else { if (z.dig === apZone) return; autoGoT = { x: Zp.dig[0], z: Zp.dig[1] } }
+    // si se traba, lo acomodo
+    const p = W.player(); if (apLast && W.hyp(p.x - apLast[0], p.z - apLast[1]) < .05 * 60 * dt) apStuck += dt; else apStuck = 0; apLast = [p.x, p.z]; if (apStuck > 3) { apStuck = 0; W.teleport(autoGoT.x, autoGoT.z) } }
   G.buyScroll = () => { if (S.shards < 30) { sfx.err(); return toast('Te faltan esquirlas', '#ff5a5a') } S.shards -= 30; S.sellScrolls = (S.sellScrolls || 0) + 1; sfx.coin(); toast('🪄 +1 Pergamino de Venta'); save(); reopen() };
   G.learnSell = () => { if (S.sellSpell) return; if (S.money < 1.5e6) { sfx.err(); return toast('Te falta plata', '#ff5a5a') } S.money -= 1.5e6; S.sellSpell = 1; sfx.lvl(); G.big && G.big('🪄 HECHIZO APRENDIDO', 'Vendé desde cualquier lugar cada 3 minutos', '#c070ff'); save(); reopen() };
   // ---------- tasador ----------
@@ -321,7 +338,7 @@
     if (n.role === 'enchant') return enchPanel(); if (n.role === 'potion') return potionPanel(); if (n.role === 'shards') return shardPanel(); if (n.role === 'sluice') return sluicePanel(); if (n.role === 'quest') return questPanel(n.id) }
   // ---------- menú ----------
   G.menu = () => { sfx.click(); curNPC = null; lastOpen = G.menu; const st = stats(), e = ench();
-    panel('Menú', `<div class="tabs"><button onclick="G.inv()">🎒 Bolsa</button><button onclick="G.chest()">📦 Cofre</button><button onclick="G.book()">📖 Colección</button><button onclick="G.qlog()">📜 Misiones</button><button onclick="G.map()">🗺 Mapa</button><button onclick="G.rank && G.rank()">🏆 Ranking</button><button onclick="G.notes()">📝 Notas</button><button onclick="G.route && G.route()">🧭 Ruta</button><button onclick="G.opts()">⚙ Ajustes</button></div>
+    panel('Menú', `<div class="tabs"><button onclick="G.inv()">🎒 Bolsa</button><button onclick="G.spells()">✨ Hechizos</button><button onclick="G.chest()">📦 Cofre</button><button onclick="G.book()">📖 Colección</button><button onclick="G.qlog()">📜 Misiones</button><button onclick="G.map()">🗺 Mapa</button><button onclick="G.rank && G.rank()">🏆 Ranking</button><button onclick="G.notes()">📝 Notas</button><button onclick="G.route && G.route()">🧭 Ruta</button><button onclick="G.opts()">⚙ Ajustes</button></div>
       <h4>Tus stats</h4><div class="bon"><span>🍀 Suerte ${st.luck.toFixed(1)}</span><span>📦 Capacidad ${st.cap}</span><span>💪 Fuerza sacudir ${st.shk.toFixed(1)}</span><span>⏱ Vel. sacudir ${st.shkSpd.toFixed(2)}</span><span>⛏ Fuerza cavar ${st.digStr.toFixed(1)}</span><span>⚡ Vel. cavar ${st.digSpd.toFixed(2)}</span><span>🪨 Dureza ${st.t}</span><span>📏 Tamaño +${Math.round(st.size * 100)}%</span><span>✨ Modificadores +${Math.round(st.mod * 100)}%</span><span>💰 Venta +${Math.round(st.sell * 100)}%</span><span>🎒 Bolsa ${S.inv.length}/${st.bag}</span></div>
       <div class="bon"><span>Batea: ${esc(R.PANS[S.pan].n)}${e ? ' (' + e.n + ')' : ''}</span><span>Pala: ${esc(R.SHOVELS[S.shovel].n)}</span><span>Bolsa: ${R.BAGS[S.bag].n}</span>${S.sluice >= 0 ? `<span>Canaleta: ${R.SLUICES[S.sluice].n}</span>` : ''}</div>
       <div class="bon"><span>Bateas lavadas: ${S.stats.pans}</span><span>Ganado: $${fmt(S.stats.earned)}</span>${S.stats.best ? `<span>Mejor hallazgo: ${esc(S.stats.best.m)}${S.stats.best.mod ? ' ' + S.stats.best.mod : ''} ($${fmt(S.stats.best.v)})</span>` : ''}</div>`, 'wide') };
@@ -358,7 +375,7 @@
     W.teleport(p[0] + 1, p[1] + 1); G.close(); sfx.lvl() };
   G.opts = () => { lastOpen = G.opts; panel('Ajustes', `<div class="grid"><div class="card"><b>Gráficos y batería</b><small>Ahora: ${{ ahorro: '🔋 Ahorro (30 fps, casi no calienta)', normal: 'Normal (45 fps)', alta: 'Alta (60 fps, sombras, gasta más)' }[S.set.q]}</small><button onclick="G.setQ()">Cambiar (recarga)</button></div>
       <div class="card"><b>Sonido</b><button onclick="G.setSnd()">${S.set.snd ? 'Apagar' : 'Prender'}</button></div><div class="card"><b>Animación de hallazgos</b><small>${S.set.anim === 'off' ? 'Solo texto' : 'Corta (no te frena)'}</small><button onclick="G.setAnim()">Cambiar</button></div><div class="card"><b>Música jazz</b><button onclick="G.setMus()">${S.set.mus ? 'Apagar' : 'Prender'}</button></div><div class="card"><b>Tu nombre en el chat</b><input id="nick" maxlength="16" value="${esc(S.nick)}"><button onclick="G.setNick()">Guardar</button></div><div class="card"><b>Sensibilidad de cámara</b><small>${S.set.sens.toFixed(1)}</small><button onclick="G.sens(-.2)">−</button><button onclick="G.sens(.2)">+</button></div>
-      <div class="card"><b>🔒 Bloqueo automático</b><small>Ahora: ${LOCKR.find(x => x[0] === S.lockR)[1]}</small><button onclick="G.book()">Elegir (en Colección)</button></div><div class="card"><b>📦 Cofre</b><small>${S.chest.length}/${chestCap()} guardados</small><button onclick="G.chest()">Abrir</button></div>
+      <div class="card"><b>🔒 Bloqueo automático</b><small>Ahora: ${LOCKR.find(x => x[0] === S.lockR)[1]}</small><button onclick="G.book()">Elegir (en Colección)</button></div><div class="card"><b>🪄 Venta automática</b><small>${S.set.autoSell ? 'Prendida' : 'Apagada'}</small><button onclick="G.toggleAutoSell()">${S.set.autoSell ? 'Apagar' : 'Prender'}</button></div><div class="card"><b>📦 Cofre</b><small>${S.chest.length}/${chestCap()} guardados</small><button onclick="G.chest()">Abrir</button></div>
       <div class="card"><b>Código</b><input id="code" placeholder="Escribí un código"><button onclick="G.code()">Canjear</button></div>
       <div class="card"><b>Guardar partida</b><small>Copiá el código para pasarla a otro lado</small><button onclick="G.exp()">Exportar</button><button onclick="G.imp()">Importar</button></div>
       ${/github\.io$/.test(location.hostname) ? '<div class="card"><b>Río Dorado clásico (2D)</b><small>Tu partida vieja sigue ahí</small><button onclick="location.href=\'./clasico/\'">Abrir</button></div>' : ''}<div class="card"><b>Empezar de cero</b><button class="red" onclick="G.wipe()">Borrar partida</button></div></div><textarea id="sv" rows="3" placeholder="Código de partida"></textarea>`, 'wide') };
@@ -445,14 +462,14 @@
     // medidor de cavar
     const dm = $('dm'); shakeErrT -= dt;
     if (act === 'dig' && fill < st.cap && !panItems) { const auto = S.set.auto; if (auto && !digHold) { digHold = 'auto'; digV = 0 } if (!digHold) digV = 0;
-      if (digHold) { digV += dt * 1.15 * st.digSpd; if (digHold === 'auto' && digV >= greenA - .1) { digHold = false; strike(1); digV = 0 } else if (digV > 1.02) { digHold = false; strike(.3); digV = 0 } }
+      if (digHold) { digV += dt * 1.15 * st.digSpd; if (digHold === 'auto' && digV >= (st.perfect ? greenA + .06 : greenA - .1)) { digHold = false; strike(st.perfect ? 1.5 : 1); digV = 0 } else if (digV > 1.02) { digHold = false; strike(.3); digV = 0 } }
       dm.style.display = 'block'; dm.classList.toggle('idle', !digHold); $('dfill').style.width = Math.min(100, digV * 100) + '%'; $('dp').style.left = Math.min(100, digV * 100) + '%' } else { dm.style.display = 'none'; if (digHold === 'auto') digHold = false }
     // sacudir: girando el dedo, auto o tecla
-    spinActive = act === 'shake'; if (act === 'shake') { if (S.set.auto) shakeTurns(dt * 1.1 * st.shkSpd); if (holding) shakeTurns(dt * 1.2 * st.shkSpd) }
+    spinActive = act === 'shake'; if (act === 'shake') { if (S.set.auto && st.autoPilot) shakeTurns(dt * 1.7 * st.shkSpd, true); else if (S.set.auto) shakeTurns(dt * 1.1 * st.shkSpd); if (holding) shakeTurns(dt * 1.2 * st.shkSpd) }
     spinRate *= Math.pow(.02, dt); comboT -= dt; if (comboT <= 0 && combo > 0) combo = Math.max(0, combo - dt * 6); const cb = Math.floor(combo); $('comboS').textContent = cb >= 2 ? 'COMBO x' + cb : ''; $('comboS').style.color = cb >= 10 ? '#ff5aff' : cb >= 5 ? '#ffd23f' : '#fff'; if (act !== 'shake' && act !== 'dig' && p.act) p.act = null; if (act === 'shake' && p.act === 'shake' && spinRate < .2 && !S.set.auto && !holding) p.act = null; if (p.act === 'dig' && p.actT > 3) p.act = null;
     // pasos
     stepT -= dt; if (W.moving() && !openP && stepT <= 0) { stepT = .34; const inW = W.waterAt(p.x, p.z) > W.H(p.x, p.z) + .2; noiseHit(.05, inW ? .08 : .05, inW ? 2200 : 700) }
-    $('autoBtn').className = S.set.auto ? 'on' : ''; const sb = $('spellBtn'); if (S.sellSpell || S.sellScrolls) { sb.style.display = 'flex'; const cd = (S.sellCD || 0) - now(); $('spellN').textContent = S.sellSpell && cd > 0 && !S.sellScrolls ? Math.ceil(cd / 1000) + 's' : S.sellScrolls ? 'x' + S.sellScrolls : 'Vender' } else sb.style.display = 'none';
+    $('autoBtn').className = S.set.auto ? 'on' : ''; const gh = S.set.auto && st.autoPilot; $('autoBtn').textContent = gh ? '🤖 FANTASMA' : 'AUTO'; $('autoBtn').classList.toggle('ghost', gh); autoPilot(dt, st, z, inVoid); const sb = $('spellBtn'); if (S.sellSpell || S.sellScrolls) { sb.style.display = 'flex'; const cd = (S.sellCD || 0) - now(); $('spellN').textContent = S.sellSpell && cd > 0 && !S.sellScrolls ? Math.ceil(cd / 1000) + 's' : S.sellScrolls ? 'x' + S.sellScrolls : 'Vender' } else sb.style.display = 'none';
     $('pf').style.width = Math.min(100, fill / st.cap * 100) + '%'; $('pfl').textContent = `Batea ${Math.floor(fill)}/${st.cap}`; $('sp').style.width = (shakeP * 100) + '%'; $('spw').style.display = fill > 0 ? 'block' : 'none';
     drawPan(dt);
     hudT -= dt; if (hudT > 0) return; hudT = .2;
@@ -460,7 +477,7 @@
     $('bag').textContent = `${S.inv.length}/${st.bag}`; $('bag').className = S.inv.length >= st.bag ? 'full' : '';
     let evt = ''; if (ev) { evt = `<b>${ev.n}</b> · ${Math.ceil((ev.end - now()) / 1000 / 60)} min`; G._ev = ev } else { const nx = (Math.floor(now() / EVP) + 1) * EVP, ne = eventNow(nx); evt = `Próximo: ${ne.n} · ${Math.ceil((nx - now()) / MIN)} min`; G._ev = ne }
     $('ev').innerHTML = evt; $('ev').className = ev ? 'live' : ''; $('ev').style.background = ev ? ev.col : ''; if (ev && ev.k !== lastEv) { toast(`🌌 ${ev.n}: ${ev.d}`, ev.col); sfx.lvl() } lastEv = ev ? ev.k : null;
-    const ps = Object.keys(S.pot).filter(k => S.pot[k] > now()).map(k => `<span>${R.POTIONS.find(x => x.id === k).n.replace('Poción', '🧪')} ${Math.ceil((S.pot[k] - now()) / 1000)}s</span>`); if (totemAt('luck')) ps.push('<span>🟢 Tótem suerte</span>'); if (S.admin > now()) ps.push(`<span style="background:linear-gradient(90deg,#c89a10,#c040ff);font-weight:800">👑 ADMIN ABUSE · suerte x10 · venta x2 · ${Math.floor((S.admin - now()) / MIN)}:${String(Math.floor((S.admin - now()) / 1000) % 60).padStart(2, '0')}</span>`); if (totemAt('str')) ps.push('<span>🟠 Tótem fuerza</span>'); $('buffs').innerHTML = ps.join('');
+    const ps = Object.keys(S.pot).filter(k => S.pot[k] > now()).map(k => `<span>${(p => p.ic ? p.ic + ' ' + p.n.split(' ').slice(-1)[0] : p.n.replace('Poción', '🧪'))(R.POTIONS.find(x => x.id === k))} ${(t => t >= 60 ? Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0') : t + 's')(Math.ceil((S.pot[k] - now()) / 1000))}</span>`); if (totemAt('luck')) ps.push('<span>🟢 Tótem suerte</span>'); if (S.admin > now()) ps.push(`<span style="background:linear-gradient(90deg,#c89a10,#c040ff);font-weight:800">👑 ADMIN ABUSE · suerte x10 · venta x2 · ${Math.floor((S.admin - now()) / MIN)}:${String(Math.floor((S.admin - now()) / 1000) % 60).padStart(2, '0')}</span>`); if (totemAt('str')) ps.push('<span>🟠 Tótem fuerza</span>'); $('buffs').innerHTML = ps.join('');
     for (const q of W.npcs) if (q.role === 'quest') { q.markOn = questsOf(q.id).length > 0; q.mark.visible = q.markOn && q.c.g.visible }
     mmT -= .2; if (mmT <= 0) { mmT = .6; drawMap($('mm')) }
     if (openP === 'Mecánico' || openP === 'Alquimista') { /* refresco liviano */ }
@@ -468,8 +485,8 @@
   // ---------- entrada ----------
   function press(down, key) { const a = $('act').dataset.a;
     if (down) { unlockAudio(); if (a === 'dig') { if (digCheck() && !S.set.auto) { digHold = true; digV = 0 } } else if (a === 'talk') { const p = W.player(), n = W.nearNPC(p.x, p.z); n && talk(n) } else if (a === 'way') wayPanel(); else if (a === 'obj') { const o = G.nearObj(W.player()); o && o.fn() } else if (a === 'char') { const c = G.nearChar(W.player()); c && G.charTalk(c) } else if (a === 'shake') { if (key) holding = true; else toast('🌀 Girá la rueda con el dedo', '#7ad8ff') } }
-    else { holding = false; if (digHold === true) { const q = qualOf(digV); digHold = false; strike(q); digV = 0 } } }
-  G.toggleAuto = () => { S.set.auto = !S.set.auto; save(); sfx.click(); toast(S.set.auto ? '🤖 AUTO prendido: cava y sacude solo (sin PERFECTO)' : 'AUTO apagado', '#7ad8ff') };
+    else { holding = false; if (digHold === true) { const q = stats().perfect ? 1.5 : qualOf(digV); digHold = false; strike(q); digV = 0 } } }
+  G.toggleAuto = () => { S.set.auto = !S.set.auto; save(); sfx.click(); toast(S.set.auto ? (stats().autoPilot ? '🤖 Buscador Fantasma trabajando: cava perfecto, va al agua, sacude y vuelve' : '🤖 AUTO prendido: cava y sacude solo (sin PERFECTO). Con el ✨ Hechizo Fantasma hace todo perfecto y camina solo') : 'AUTO apagado', '#7ad8ff') };
   // giro del dedo sobre la batea
   function bindSpin() { const cv = $('spin'); let id = null, prevA = 0, prevT = 0;
     const ang = e => { const r = cv.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) };

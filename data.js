@@ -172,7 +172,17 @@ window.RD = (function () {
     { id: 'luck1', n: 'Poción de Suerte', fx: { luckP: .5 }, min: 5, cost: 2000, cur: '$' }, { id: 'cap1', n: 'Poción de Capacidad', fx: { capP: .3 }, min: 5, cost: 3000, cur: '$' },
     { id: 'str1', n: 'Poción de Fuerza', fx: { strP: .5 }, min: 5, cost: 2500, cur: '$' }, { id: 'sell1', n: 'Poción del Mercader', fx: { sellP: .25 }, min: 5, cost: 5000, cur: '$' },
     { id: 'luck2', n: 'Gran Poción de Suerte', fx: { luckP: 1 }, min: 10, cost: 30, cur: 'f' }, { id: 'cap2', n: 'Gran Poción de Capacidad', fx: { capP: .6 }, min: 10, cost: 20, cur: 'f' },
-    { id: 'sell2', n: 'Gran Poción del Mercader', fx: { sellP: .5 }, min: 10, cost: 200, cur: 'f' }
+    { id: 'sell2', n: 'Gran Poción del Mercader', fx: { sellP: .5 }, min: 10, cost: 200, cur: 'f' },
+    // hechizos (se pagan con esquirlas 💎)
+    { id: 'hauto', spell: 1, ic: '🤖', n: 'Hechizo del Buscador Fantasma', d: 'Con AUTO prendido: cava todo PERFECTO, camina solo al agua, sacude perfecto, vuelve y repite. Si activás la venta automática, vende solo cuando se llena la bolsa.', fx: { auto: 1, perfect: 1 }, min: 15, cost: 250, cur: 'f' },
+    { id: 'hperf', spell: 1, ic: '🎯', n: 'Hechizo del Pulso Perfecto', d: 'Cada golpe de pala es PERFECTO, aunque sueltes fuera del verde.', fx: { perfect: 1 }, min: 10, cost: 80, cur: 'f' },
+    { id: 'hwind', spell: 1, ic: '🌀', n: 'Hechizo del Remolino', d: 'Sacudís el doble de rápido.', fx: { shkSpdP: 1 }, min: 10, cost: 60, cur: 'f' },
+    { id: 'hluck', spell: 1, ic: '🍀', n: 'Trébol Arcano', d: 'Suerte +200%.', fx: { luckP: 2 }, min: 10, cost: 150, cur: 'f' },
+    { id: 'hmut', spell: 1, ic: '✨', n: 'Imán de Mutaciones', d: 'Las mutaciones salen 3 veces más.', fx: { modX: 3 }, min: 10, cost: 120, cur: 'f' },
+    { id: 'hmidas', spell: 1, ic: '💰', n: 'Toque de Midas', d: 'Todo se vende +100%.', fx: { sellP: 1 }, min: 10, cost: 300, cur: 'f' },
+    { id: 'hbag', spell: 1, ic: '🎒', n: 'Bolsillo sin Fondo', d: 'La bolsa tiene 50% más lugares.', fx: { bagP: .5 }, min: 15, cost: 100, cur: 'f' },
+    { id: 'hstr', spell: 1, ic: '⛏', n: 'Brazo de Titán', d: 'Fuerza de cavar +150%: llenás la batea en menos golpes.', fx: { strP: 1.5 }, min: 10, cost: 70, cur: 'f' },
+    { id: 'hfast', spell: 1, ic: '⚡', n: 'Pies de Liebre', d: 'Caminás 50% más rápido.', fx: { speedP: .5 }, min: 10, cost: 40, cur: 'f' }
   ];
   const TOTEMS = [{ id: 'tluck', n: 'Tótem de Suerte', fx: 'luck', cost: 300 }, { id: 'tstr', n: 'Tótem de Fuerza', fx: 'str', cost: 180 }];
   // Eventos: cielo propio (top/bot), mutación exclusiva (mut, chance por mineral) y efectos
