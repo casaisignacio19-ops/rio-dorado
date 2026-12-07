@@ -118,13 +118,13 @@ body.cine .hud,body.cine #toast{opacity:0!important;pointer-events:none!importan
 <div id="fight"></div><div id="card"></div>
 <script>setTimeout(function(){var l=document.getElementById("loading");if(l&&!l.classList.contains("out"))document.getElementById("ldTxt").innerHTML='Está tardando…<br><br><button onclick="location.reload()" style="font-size:16px;padding:8px 16px;border-radius:10px">Tocá para recargar</button>'},14000);window.addEventListener("error",function(e){var t=document.getElementById("ldTxt");if(t)t.textContent="Error: "+e.message})</script>
 <script src="three.min.js"></script>
-<script src="data.js?v=33"></script>
-<script src="models.js?v=33"></script>
-<script src="world.js?v=33"></script>
-<script src="city.js?v=33"></script>
-<script src="env.js?v=33"></script>
-<script src="game.js?v=33"></script>
+<script src="data.js?v=34"></script>
+<script src="models.js?v=34"></script>
+<script src="world.js?v=34"></script>
+<script src="city.js?v=34"></script>
+<script src="env.js?v=34"></script>
+<script src="game.js?v=34"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('./sw.js')})</script>
-<script>window.VR_VER=33;(function(){function chk(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j.v>window.VR_VER){var k='vrUpd'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1);try{window.G&&G.save&&G.save()}catch(e){}var go=function(){location.reload()};if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(function(g){g?g.update().then(go,go):go()},go);else go()}}).catch(function(){})}chk();document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,120000)})();</script>
+<script>window.VR_VER=34;(function(){function chk(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j.v>window.VR_VER){var k='vrUpd'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1);try{window.G&&G.save&&G.save()}catch(e){}var go=function(){location.reload()};if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(function(g){g?g.update().then(go,go):go()},go);else go()}}).catch(function(){})}chk();document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,120000)})();</script>
 </body>
 </html>

@@ -143,12 +143,13 @@
   // semáforos: fase global (verde norte-sur / verde este-oeste)
   let lightT = 0; W.lightAt = (i, j) => Math.abs(i) < HALF && Math.abs(j) < HALF;
   W.lightState = axis => { const p = lightT % 22; const ns = p < 9 ? 'g' : p < 11 ? 'y' : 'r', ew = p < 11 ? 'r' : p < 20 ? 'g' : 'y'; return axis === 'ns' ? ns : ew };
-  W.updateTraffic = (dt, px, pz) => { lightT += dt; for (const c of traffic) { const [ax, az] = W.node(c.i, c.j), bi = c.i + c.d[0], bj = c.j + c.d[1];
+  W.updateTraffic = (dt, px, pz, onFoot) => { lightT += dt; for (const c of traffic) { const [ax, az] = W.node(c.i, c.j), bi = c.i + c.d[0], bj = c.j + c.d[1];
       if (Math.abs(bi) > HALF || Math.abs(bj) > HALF) { c.d = [-c.d[0], -c.d[1]]; continue }
       const [bx, bz] = W.node(bi, bj), lane = 4.5, nx = -c.d[1], nz = c.d[0];
       const tx = ax + (bx - ax) * c.t - nx * lane, tz = az + (bz - az) * c.t - nz * lane;
       let want = c.v; const fx = tx + c.d[0] * 7, fz = tz + c.d[1] * 7;
       if (hyp(px - fx, pz - fz) < 5.5) { want = 0; c.honk += dt; if (c.honk > 2.2) { c.honk = -5; W.onHonk && W.onHonk(c) } } else c.honk = Math.max(0, c.honk - dt);
+      if (onFoot && hyp(px - tx, pz - tz) < 5.5) want = 0; // un peatón al lado: frena (así lo podés robar)
       if (c.t > .72 && c.t < .84 && W.lightAt(bi, bj) && W.lightState(c.d[0] ? 'ew' : 'ns') !== 'g') want = 0;
       for (const o of traffic) { if (o === c || o.d[0] !== c.d[0] || o.d[1] !== c.d[1]) continue; const dx = o.x - tx, dz = o.z - tz, along = dx * c.d[0] + dz * c.d[1], side = Math.abs(dx * nx + dz * nz); if (along > 0 && along < 9 && side < 2) { want = Math.min(want, o.sp * .8) } }
       if (W.pedBlock && W.pedBlock(fx, fz)) want = 0;

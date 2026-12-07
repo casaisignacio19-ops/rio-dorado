@@ -111,7 +111,7 @@
   // ---------- subir / bajar ----------
   G.enterExit = () => { if (G.isBusy()) return; if (P.inCar) { if (hyp(car.vx, car.vz) > 6) return toast('Frená para bajarte'); P.inCar = false; P.x = car.x + Math.cos(car.h) * 2.4; P.z = car.z - Math.sin(car.h) * 2.4; sfx.click(); return }
     const near = nearDrivable(); if (near) { car = near; P.inCar = true; sfx.click(); audio() } };
-  const nearDrivable = () => { let best = null, bd = 4.5; for (const c of [car, ownCar, ...abandoned]) if (c) { const d = hyp(c.x - P.x, c.z - P.z); if (d < bd) { bd = d; best = c } } return best };
+  const nearDrivable = () => { let best = null, bd = 5.5; for (const c of [car, ownCar, ...abandoned]) if (c) { const d = hyp(c.x - P.x, c.z - P.z); if (d < bd) { bd = d; best = c } } return best };
   const cur = () => P.inCar && car ? car : P;
   G.cur = cur;
 
@@ -370,13 +370,15 @@
   function computeActs() { const c = cur(), L = []; if (G.isBusy() || race || camCine) return L;
     if (inside) { const I = inside; if (hyp(P.x - I.cx, P.z - I.cz) < 2.6) { if (I.fn) L.push({ t: I.fnLabel, fn: I.fn }); else L.push({ t: '🛒 Comprar algo', fn: buySnack }); if (!I.noRob) L.push({ t: '💰 Robar la caja', fn: robStore, red: 1 }) } if (hyp(P.x - I.dx, P.z - I.dz) < 2.4) L.push({ t: '🚪 Salir', fn: exitInterior }); return L }
     for (const m of markers) if (hyp(m.x - c.x, m.z - c.z) < m.r) { if (m.story && activeMission) continue; if (activeMission && !freeAct && !m.story) continue; L.push({ t: m.need && S.money < m.need ? `🔒 ${m.ic} ${m.label} · faltan $${fmt(m.need - S.money)}` : m.story ? `▶ Empezar: ${m.label}` : `${m.ic} ${m.label}`, fn: m.need && S.money < m.need ? () => needMoney(m) : () => { if (P.inCar) { car.vx *= .1; car.vz *= .1 } m.fn() }, main: m.story }); break }
-    if (!P.inCar) { const t = W.traffic.find(t => t.g.visible && hyp(t.x - P.x, t.z - P.z) < 3.8); if (t && !activeMission) L.push({ t: '🚗 Robar auto', fn: () => stealCar(t), red: 1 });
+    if (!P.inCar) { const t = W.traffic.find(t => t.g.visible && hyp(t.x - P.x, t.z - P.z) < 5.2); if (t && !race && !nearDrivable()) L.push({ t: '🚗 Robar auto', fn: () => stealCar(t), red: 1 });
       const f = nearFront(); if (f) L.push({ t: `🚪 Entrar · ${f.name}`, fn: () => enterInterior(f) }) }
     return L }
   function needMoney(m) { talk([['narr', `Para esto necesitás $${fmt(m.need)} y tenés $${fmt(S.money)}.`], ['narr', 'Conseguí plata con picadas 🏁, encargos 📦 o peleas 🥊. También podés robar un negocio… si te animás.']]) }
   function drawActs() { const b1 = $('actB'), b2 = $('act2B'); const a = acts[0], b = acts[1];
     b1.style.display = a ? 'flex' : 'none'; b2.style.display = b ? 'flex' : 'none'; if (a) { b1.textContent = a.t; b1.className = 'hud abtn' + (a.red ? ' red' : '') + (a.main ? ' main' : '') } if (b) { b2.textContent = b.t; b2.className = 'hud abtn' + (b.red ? ' red' : '') } }
-  $('actB').onclick = () => { const a = acts[0]; if (a) { sfx.click(); a.fn() } }; $('act2B').onclick = () => { const a = acts[1]; if (a) { sfx.click(); a.fn() } };
+  // en el iPhone el 'click' a veces no llega si tenés otro dedo en el joystick: uso touchstart
+  const tapBtn = (id, fn) => { const b = $(id); let t = 0; b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); t = Date.now(); fn() }, { passive: false }); b.addEventListener('click', () => { if (Date.now() - t > 600) fn() }) };
+  tapBtn('actB', () => { const a = acts[0]; if (a) { sfx.click(); a.fn(); actT = 0 } }); tapBtn('act2B', () => { const a = acts[1]; if (a) { sfx.click(); a.fn(); actT = 0 } });
 
   // ================= ARMAS Y PELEA A PIE =================
   const WPN = { 'puño': { ic: '👊', n: 'Puños', r: 1.9 }, bate: { ic: '🏏', n: 'Bate', r: 2.6 }, pistola: { ic: '🔫', n: 'Pistola', r: 40 } };
@@ -481,7 +483,7 @@
   // ---------- inicio ----------
   W.spawnTraffic(S.set.q === 'ahorro' ? 16 : 26); CITY.spawnPeds(S.set.q === 'ahorro' ? 16 : 28); ENV.hour = S.hour || 3;
   refreshMarkers();
-  $('exitB').onclick = () => G.enterExit(); $('phoneB').onclick = () => { sfx.click(); G.phone() }; $('mm').onclick = () => G._map();
+  tapBtn('exitB', () => G.enterExit()); tapBtn('phoneB', () => { sfx.click(); G.phone() }); $('mm').onclick = () => G._map();
   if (!S.intro) { S.intro = true; setTimeout(() => runMission(0), 900) }
   // ingreso del Barrio Sur
   setInterval(() => { if (!S.sur) return; S.incomeT += 5; if (S.incomeT >= 300) { S.incomeT = 0; S.money += 250; toast('👑 El Barrio Sur te dejó $250', '#ffd23f'); sfx.coin() } }, 5000);
@@ -490,7 +492,7 @@
   let lastT = performance.now(), acc = 0; const FPS = S.set.q === 'ahorro' ? 30 : 60;
   function loop(now) { requestAnimationFrame(loop); const raw = (now - lastT) / 1000; if (raw < 1 / FPS - .002) return; lastT = now; const dt = Math.min(.05, raw);
     let dr = null; if (car) dr = driveCar(dt); if (!P.inCar) walk(dt); P.mesh.visible = !P.inCar; lastNit = dr && dr.nit;
-    const c = cur(); W.updateTraffic(dt, c.x, c.z); CITY.updatePeds(dt, c, P.inCar && dr ? { x: car.x, z: car.z, vx: car.vx, vz: car.vz, sp: dr.sp } : null); CITY.update(dt); ENV.update(dt); npcAnim(dt); W.updateParts(dt); updateCops(dt); updateRace(dt); updateFight(dt);
+    const c = cur(); W.updateTraffic(dt, c.x, c.z, !P.inCar); CITY.updatePeds(dt, c, P.inCar && dr ? { x: car.x, z: car.z, vx: car.vx, vz: car.vz, sp: dr.sp } : null); CITY.update(dt); ENV.update(dt); npcAnim(dt); W.updateParts(dt); updateCops(dt); updateRace(dt); updateFight(dt);
     if (goal && goal.r && hyp(goal.x - c.x, goal.z - c.z) < goal.r && (!goal.needCar || P.inCar)) { const f = goal.ok; goal.r = 0; f() }
     const fadeB = m => { m.userData.ring.rotation.z += dt; const d = hyp(m.position.x - camera.position.x, m.position.z - camera.position.z); m.userData.beam.material.opacity = clamp((d - 10) / 40, .02, .16) }; if (goalMark) fadeB(goalMark); markMeshes.forEach(fadeB);
     actT -= dt; if (actT <= 0) { actT = .15; acts = computeActs(); drawActs() } updCombat(dt); if (inside) G._cashier.userData.anim(dt, 0, G._cashier.userData.robbed ? 'hands' : null); updateCam(dt); hud(dt, dr); if (Math.floor(now / 250) !== Math.floor((now - raw * 1000) / 250)) drawMini(); W.render() }
