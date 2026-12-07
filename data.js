@@ -1,11 +1,12 @@
 // Vida Rápida — datos: autos, mejoras, casas, personajes, carreras
 window.VD = (function () {
+  // vmax en m/s (×3,6 = km/h) · acc = empuje · grip = agarre · steer = cuánto dobla · mass = peso (más peso: arranca más lento, más estable)
   const CARS = [
-    { id: 'cachila', n: 'Cachila 1.3', vmax: 30, acc: 9, grip: 6, price: 0, col: 0x8a7a5a, spec: { L: 4, H: .7, cab: .62 } },
-    { id: 'bolido', n: 'Bólido 1.6', vmax: 38, acc: 12, grip: 7, price: 3500, col: 0xc03a2a, spec: { L: 4.1, H: .62, cab: .55 } },
-    { id: 'toro', n: 'Toro GT', vmax: 48, acc: 15, grip: 7.5, price: 18000, col: 0xf0b020, spec: { L: 4.6, H: .6, cab: .5, cabZ: .12, spoiler: 1 } },
-    { id: 'kaze', n: 'Kaze R', vmax: 54, acc: 17, grip: 9, price: 45000, col: 0x2a6aff, spec: { L: 4.5, H: .58, cab: .5, spoiler: 1 } },
-    { id: 'veloce', n: 'Veloce SF', vmax: 66, acc: 22, grip: 10, price: 180000, col: 0xd01020, spec: { L: 4.7, H: .45, cab: .45, cabL: .38, cabZ: .05, Wd: 2.05 } }
+    { id: 'cachila', n: 'Cachila 1.3', type: 'hatch', cls: 'Económico', vmax: 37, acc: 12, grip: 6.2, steer: 2.3, brake: 24, mass: 1.0, drift: .9, price: 0, col: 0x8a7a5a, snd: 32 },
+    { id: 'bolido', n: 'Bólido 1.6', type: 'sedan', cls: 'Común', vmax: 44, acc: 15, grip: 7, steer: 2.2, brake: 27, mass: 1.05, drift: .9, price: 3500, col: 0xc03a2a, snd: 38 },
+    { id: 'toro', n: 'Toro GT', type: 'muscle', cls: 'Muscle', vmax: 53, acc: 20, grip: 6.4, steer: 1.95, brake: 28, mass: 1.35, drift: 1.35, price: 18000, col: 0xf0b020, snd: 26 },
+    { id: 'kaze', n: 'Kaze R', type: 'coupe', cls: 'Deportivo', vmax: 58, acc: 21, grip: 9.2, steer: 2.35, brake: 32, mass: 1.1, drift: 1.1, price: 45000, col: 0x2a6aff, snd: 46 },
+    { id: 'veloce', n: 'Veloce SF', type: 'super', cls: 'Superauto', vmax: 70, acc: 28, grip: 10.5, steer: 2.25, brake: 38, mass: 1.15, drift: .8, price: 180000, col: 0xd01020, snd: 55 }
   ];
   const UPG = [
     { id: 'm', n: 'Motor', d: 'Más velocidad final', max: 3, cost: [300, 1500, 6000] },
@@ -39,5 +40,6 @@ window.VD = (function () {
     { id: 'mole', n: 'La Mole', ic: '🦍', hp: 140, dmg: 20, speed: .9, bet: 3000 },
     { id: 'fantasma', n: 'Fantasma', ic: '👻', hp: 120, dmg: 22, speed: 1.5, bet: 8000 }
   ];
-  return { CARS, UPG, PAINT, HOUSES, WHO, RACES, RIVALS, FIGHTERS };
+  const OUTFIT = { shirt: [[0x2a2a2a, 0], [0xe8e8e8, 150], [0xc02a2a, 200], [0x2a5ab0, 200], [0xe0b030, 300], [0x1a1a1a, 0], [0x8a3ab0, 400], [0x3a8a4a, 250]], jacket: [[null, 0], [0x2a2a2a, 900], [0x6a3a1a, 1200], [0x1a2a4a, 1500], [0xd0a020, 6000]], cap: [[0x111111, 0], [null, 0], [0xc02020, 120], [0xf0f0f0, 120], [0x1a3a8a, 120]], pants: [[0x1a2a4a, 0], [0x1a1a1a, 300], [0x4a4a5a, 300], [0xb0a080, 400]], chain: [[0, 0], [1, 25000]] };
+  return { CARS, UPG, PAINT, HOUSES, WHO, RACES, RIVALS, FIGHTERS, OUTFIT };
 })();
