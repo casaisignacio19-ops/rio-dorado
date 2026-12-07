@@ -1,6 +1,7 @@
-# Río Dorado 3D
+# Vida Rápida
 
-Simulador de búsqueda de minerales en un mundo 3D: cavás en la orilla, sacudís la batea en el río, vendés, mejorás el equipo y desbloqueás zonas nuevas.
+Mundo abierto de noche para el celu: arrancás sin nada en Barrio Sur y subís con picadas, encargos y peleas clandestinas, hasta tener autos de lujo y mansiones. Tiene historia por actos.
 
 - Jugar: abrí la página en el celu y agregala a la pantalla de inicio. Funciona sin internet.
-- La versión 2D anterior está en `/clasico/` (la partida vieja sigue guardada).
+- Río Dorado 3D sigue en la carpeta `rio-dorado/` (con su partida guardada).
+- El Río Dorado clásico (2D) está en `clasico/`.
