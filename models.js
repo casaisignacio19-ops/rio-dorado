@@ -46,9 +46,12 @@
       else { const b = Math.sin(ph) * .5 + .5; for (const L of [lL, lR]) { L.h.rotation.x *= .8; L.kn.rotation.x *= .8; L.ft.rotation.x *= .8 } aL.sh.rotation.x = Math.sin(ph * .7) * .04; aR.sh.rotation.x = -Math.sin(ph * .7) * .04; aL.el.rotation.x = -.12; aR.el.rotation.x = -.12; hip.position.y = .93; chest.rotation.x = 0; chest.rotation.y *= .8; chest.scale.set(1 + b * .015, 1, 1 + b * .02); head.rotation.y = Math.sin(ph * .3) * .25 }
       if (extra === 'wave') { aR.sh.rotation.x = -2.6; aR.sh.rotation.z = .4 + Math.sin(ph * 4) * .3; aR.el.rotation.x = -.4 } else aR.sh.rotation.z = .08;
       if (extra === 'cheer') { aL.sh.rotation.x = aR.sh.rotation.x = -2.9 + Math.sin(ph * 5) * .2 }
+      if (extra === 'aim') { aR.sh.rotation.x = -1.55; aR.el.rotation.x = 0; chest.rotation.y = .15 }
+      if (extra === 'hands') { aL.sh.rotation.x = aR.sh.rotation.x = -2.8; aL.el.rotation.x = aR.el.rotation.x = -.3 }
+      if (typeof extra === 'number') { const k = Math.sin(Math.min(1, extra) * Math.PI); aR.sh.rotation.x = -1.6 * k; aR.el.rotation.x = -.3 * (1 - k); chest.rotation.y = .4 * k; aL.sh.rotation.x = -.5 }
       if (extra === 'fall') { root.children[0].rotation.x = Math.min(1.5, (root.children[0].rotation.x || 0) + dt * 5) } else if (root.children[0].rotation.x) root.children[0].rotation.x = Math.max(0, root.children[0].rotation.x - dt * 3);
       blink -= dt; const bl = blink < .12; e1.scale.y = e2.scale.y = bl ? .15 : 1; if (blink < 0) blink = 2 + Math.random() * 4 };
-    root.userData = { anim, aL, aR, lL, lR, head, chest }; return root };
+    root.userData = { anim, aL, aR, lL, lR, head, chest, hand: aR.el }; return root };
 
   // ================= AUTOS =================
   // tipos de carrocería: perfil lateral (z = largo, y = alto)

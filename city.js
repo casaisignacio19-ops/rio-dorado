@@ -11,7 +11,7 @@
     centro: [['CAFÉ CENTRAL', '#5a3a2a', 'food'], ['ROPA URBANA', '#111111', 'cloth'], ['BANCO ÁGUILA', '#1a3a7a', 'bank'], ['SUSHI KO', '#c01a2a', 'food'], ['JOYERÍA BRILLO', '#1a1a1a', 'jewel'], ['CELULARES', '#1a6ad0', 'shop'], ['HELADERÍA', '#e05aa0', 'food'], ['LIBRERÍA', '#6a4a2a', 'shop'], ['GYM POWER', '#d01a1a', 'gym'], ['PERFUMERÍA', '#9a2a8a', 'shop']],
     puerto: [['BAR EL ANCLA', '#2a4a6a', 'bar'], ['PESCADERÍA', '#1a6a8a', 'food'], ['TATUAJES', '#111111', 'hair'], ['REPUESTOS', '#c06a10', 'shop'], ['CANTINA', '#8a1a1a', 'bar'], ['DEPÓSITO 7', '#3a3a3a', 'garage']]
   };
-  const SPECIAL = [['TALLER DEL TANO', '#1a7a3a', 'garage'], ['BAR LA NOCHE', '#4a1a6a', 'bar'], ['AUTOS PREMIUM', '#0a2a5a', 'show'], ['GALPÓN 9', '#3a2a1a', 'garage'], ['SUPER DÍA', '#d01a1a', 'super'], ['PETRO SUR 24H', '#1a5ab0', 'shop']];
+  const SPECIAL = [['TALLER DEL TANO', '#1a7a3a', 'garage'], ['BAR LA NOCHE', '#4a1a6a', 'bar'], ['AUTOS PREMIUM', '#0a2a5a', 'show'], ['GALPÓN 9', '#3a2a1a', 'garage'], ['SUPER DÍA', '#d01a1a', 'super'], ['PETRO SUR 24H', '#1a5ab0', 'shop'], ['ARMERÍA EL TIRO', '#3a3a2a', 'guns']];
   const all = [...SHOPS.sur, ...SHOPS.centro, ...SHOPS.puerto, ...SPECIAL], cellOf = {};
   const atlas = document.createElement('canvas'); atlas.width = 1024; atlas.height = 512; const g = atlas.getContext('2d');
   all.forEach((s, k) => { const cx = (k % 8) * 128, cy = Math.floor(k / 8) * 128; cellOf[s[0]] = k; drawShop(g, cx, cy, s) });
@@ -27,6 +27,7 @@
     else if (kind === 'food' || kind === 'bar') { for (let i = 0; i < 3; i++) { g.fillRect(12 + i * 38, 92, 24, 4); g.fillRect(22 + i * 38, 96, 4, 22) } g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(8, 50, 112, 4); for (let i = 0; i < 10; i++) { g.fillStyle = ['#c03020', '#3a8a3a', '#d0a020', '#2a4aa0'][i % 4]; g.fillRect(12 + i * 11, 40, 6, 10) } }
     else if (kind === 'cloth') { g.fillRect(8, 52, 112, 3); for (let i = 0; i < 9; i++) { g.fillStyle = ['#d02a2a', '#2a6ad0', '#f0f0f0', '#1a1a1a', '#e0b020'][i % 5]; g.fillRect(12 + i * 12, 55, 9, 30) } g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(30, 95, 10, 28); g.fillRect(86, 95, 10, 28) }
     else if (kind === 'show') { g.fillStyle = '#c01020'; g.beginPath(); g.moveTo(14, 112); g.lineTo(24, 96); g.lineTo(60, 90); g.lineTo(84, 98); g.lineTo(114, 102); g.lineTo(114, 112); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(34, 113, 7, 0, 7); g.arc(98, 113, 7, 0, 7); g.fill() }
+    else if (kind === 'guns') { g.fillStyle = 'rgba(0,0,0,.6)'; for (let r = 0; r < 3; r++) { g.fillRect(10, 50 + r * 22, 108, 3); for (let i = 0; i < 5; i++) { g.fillRect(14 + i * 21, 42 + r * 22, 16, 5); g.fillRect(14 + i * 21, 42 + r * 22, 4, 9) } } }
     else if (kind === 'pharma') { g.fillStyle = '#1aa050'; g.fillRect(54, 52, 20, 52); g.fillRect(38, 68, 52, 20) }
     else if (kind === 'jewel') { for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(255,230,120,.9)'; g.beginPath(); g.arc(18 + i * 19, 80, 4, 0, 7); g.fill() } g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(8, 86, 112, 8) }
     else if (kind === 'super') { for (let r = 0; r < 4; r++) for (let i = 0; i < 14; i++) { g.fillStyle = ['#e03a2a', '#2a9a4a', '#f0c020', '#2a6ad0', '#f0f0f0'][(i + r) % 5]; g.fillRect(6 + i * 8.5, 42 + r * 18, 6, 12) } }
@@ -76,7 +77,7 @@
     if (blk.kind === 'parking') { props.push({ geo: BOX, m: mx(cx, .02, cz, 0, 0, 0, 60, .04, 60), c: 0x2a2a30 }); for (let r = -2; r <= 2; r++) for (const s of [-1, 1]) props.push({ geo: BOX, m: mx(cx + r * 9 + 4.5, .05, cz + s * 12, 0, 0, 0, .15, .02, 6), c: 0xd0d0d0 }) } }
   // negocios fijos que se usan en el juego: Ropa Urbana (Centro) y Pizzería Napoli (Barrio Sur)
   const fix = (name, x, z) => { let best = null, bd = 1e9; for (const f of fronts) { if (f.name === 'PETRO SUR 24H' || Object.values(specialName).includes(f.name)) continue; const d = hyp(f.x - x, f.z - z); if (d < bd) { bd = d; best = f } } if (best) { best.name = name; best.k = cellOf[name] } };
-  fix('ROPA URBANA', -135, -88); fix('PIZZERÍA NAPOLI', -238, 128); fix('CAFÉ CENTRAL', -50, -95);
+  fix('ROPA URBANA', -135, -88); fix('PIZZERÍA NAPOLI', -238, 128); fix('CAFÉ CENTRAL', -50, -95); fix('ARMERÍA EL TIRO', 190, 198);
   quadMesh(fronts, C.shopMat, 8, 4);
 
   // ---------- autos estacionados (una sola malla) ----------
@@ -151,7 +152,7 @@
       if (p.st === 'shop') { p.tt -= dt; p.g.visible = false; if (p.tt <= 0) { const f = pick(C.fronts.filter(f => hyp(f.x - pl.x, f.z - pl.z) < 120)) || C.fronts[0]; // sale de un negocio
           if (f.nz) { const rz = Math.round(f.z / CELL) * CELL; p.axis = 'x'; p.side = Math.sign(f.z - rz) || 1; p.j = rz / CELL; p.i = Math.floor(f.x / CELL); p.t = f.x - p.i * CELL }
           else { const rx = Math.round(f.x / CELL) * CELL; p.axis = 'z'; p.side = Math.sign(f.x - rx) || 1; p.i = rx / CELL; p.j = Math.floor(f.z / CELL); p.t = f.z - p.j * CELL } p.dir = Math.random() < .5 ? 1 : -1; p.st = 'walk'; p.g.visible = true } continue }
-      if (p.st === 'fall') { p.tt -= dt; p.g.rotation.x = Math.max(-1.45, p.g.rotation.x - dt * 6); p.g.position.y = .25; if (p.tt <= 0) { p.st = 'walk'; p.g.rotation.x = 0; p.g.position.y = 0; say(p, pick(['¡¿Estás loco?!', '¡Mirá por dónde vas!', 'Ay, mi espalda…'])) } p.g.userData.anim(dt, 0); continue }
+      if (p.st === 'fall') { p.tt -= dt; p.g.rotation.x = Math.max(-1.45, p.g.rotation.x - dt * 6); p.g.position.y = .25; if (p.tt <= 0) { p.st = 'walk'; p.g.rotation.x = 0; p.g.position.y = 0; if (p.down) { p.down = false; placeOnSide(p) } else say(p, pick(p.punched ? ['¡Ay! ¿Qué te pasa?', '¡Te voy a denunciar!', '¡Loco de mierda!'] : ['¡¿Estás loco?!', '¡Mirá por dónde vas!', 'Ay, mi espalda…'])); p.punched = false } p.g.userData.anim(dt, 0); continue }
       const [x0, z0] = pedPos(p);
       // reacción a un auto que viene rápido
       if (car && car.sp > 8) { const d = hyp(car.x - x0, car.z - z0); if (d < 2.2 && car.sp > 5) { p.st = 'fall'; p.tt = 3; C.onPedHit && C.onPedHit(p); continue } if (d < 9 && p.st !== 'flee') { p.st = 'flee'; p.tt = 2; p.dir = (car.vx * (p.axis === 'x' ? 1 : 0) + car.vz * (p.axis === 'z' ? 1 : 0)) > 0 ? 1 : -1; if (Math.random() < .5) say(p, pick(['¡EY!', '¡Cuidado!', '¡Pará, loco!', '¡AAH!'])) } }
@@ -169,5 +170,5 @@
 
   // ---------- actualización: semáforos ----------
   C.update = dt => { for (const axis of ['ns', 'ew']) { const s = W.lightState(axis); bulbMesh[axis + 'r'].visible = s === 'r'; bulbMesh[axis + 'y'].visible = s === 'y'; bulbMesh[axis + 'g'].visible = s === 'g' } };
-  C.SHOPS = SHOPS;
+  C.SHOPS = SHOPS; C.say = say;
 }; })();

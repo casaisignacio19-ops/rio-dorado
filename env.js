@@ -13,19 +13,24 @@
   const rain = new T.LineSegments(rg, new T.LineBasicMaterial({ color: 0xa8c0e0, transparent: true, opacity: 0, depthWrite: false })); rain.frustumCulled = false; scene.add(rain);
   // salpicaduras en el piso (anillos que se agrandan)
   E.setWeather = w => { target = w; wT = 200 };
+  // rayos: una línea quebrada que aparece un instante en el cielo
+  const boltM = new T.LineBasicMaterial({ color: 0xeaf0ff, transparent: true, opacity: 0, fog: false }), boltG = new T.BufferGeometry(); boltG.setAttribute('position', new T.Float32BufferAttribute(new Array(3 * 14).fill(0), 3)); const bolt = new T.Line(boltG, boltM); bolt.frustumCulled = false; scene.add(bolt);
+  function strike() { const a = Math.random() * 6.28, r = 150 + Math.random() * 150, x0 = cam.position.x + Math.cos(a) * r, z0 = cam.position.z + Math.sin(a) * r, p = boltG.attributes.position.array; let x = x0, y = 230, z = z0;
+    for (let i = 0; i < 14; i++) { p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z; x += (Math.random() - .5) * 22; z += (Math.random() - .5) * 22; y -= 17 } boltG.attributes.position.needsUpdate = true; boltM.opacity = 1; flash = 1; E.onThunder && E.onThunder(hyp(x0 - cam.position.x, z0 - cam.position.z)) }
+  const hyp = Math.hypot;
   E.label = () => { const h = Math.floor(E.hour), m = Math.floor((E.hour % 1) * 60); const ic = E.rain > .3 ? '🌧' : E.cloud > .5 ? '☁️' : (E.hour > 6.5 && E.hour < 19.5 ? '☀️' : '🌙'); return `${ic} ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}` };
   E.isNight = () => E.hour < 6.3 || E.hour > 19.6;
   let acc = 0;
   E.update = (dt, speed = 1) => {
     E.hour = (E.hour + dt / 60 * speed) % 24; // 1 hora del juego = 1 minuto real
-    wT -= dt; if (wT <= 0) { const r = Math.random(); target = r < .55 ? 'clear' : r < .78 ? 'cloud' : r < .93 ? 'rain' : 'storm'; wT = 150 + Math.random() * 200 }
-    const tr = target === 'rain' ? .75 : target === 'storm' ? 1 : 0, tc = target === 'clear' ? 0 : target === 'cloud' ? .6 : 1;
+    wT -= dt; if (E.force && E.force !== 'auto') target = E.force; else if (wT <= 0) { const r = Math.random(); target = r < .42 ? 'clear' : r < .6 ? 'cloud' : r < .8 ? 'rain' : 'storm'; wT = 150 + Math.random() * 200 }
+    const tr = target === 'rain' ? .7 : target === 'storm' ? 1 : 0, tc = target === 'clear' ? 0 : target === 'cloud' ? .6 : 1;
     E.rain += (tr - E.rain) * Math.min(1, dt * .08); E.cloud += (tc - E.cloud) * Math.min(1, dt * .06); E.wet += ((E.rain > .2 ? 1 : 0) - E.wet) * Math.min(1, dt * (E.rain > .2 ? .1 : .02));
     // gotas
     if (E.rain > .02) { const p = rg.attributes.position.array, fall = dt * 38; rain.position.set(cam.position.x, cam.position.y - 8, cam.position.z);
       for (let i = 0; i < N; i++) { const o = i * 6; p[o + 1] -= fall; p[o + 4] -= fall; if (p[o + 1] < 0) { const x = (Math.random() - .5) * 60, z = (Math.random() - .5) * 60, y = 26 + Math.random() * 6; p[o] = x; p[o + 1] = y; p[o + 2] = z; p[o + 3] = x + .05; p[o + 4] = y - 1.1; p[o + 5] = z } }
       rg.attributes.position.needsUpdate = true } rain.material.opacity = E.rain * .45; rain.visible = E.rain > .02;
-    if (target === 'storm' && Math.random() < dt * .08) { flash = 1; E.onThunder && E.onThunder() } flash = Math.max(0, flash - dt * 3);
+    if (target === 'storm' && E.rain > .5 && Math.random() < dt * .12) strike(); flash = Math.max(0, flash - dt * 3); boltM.opacity = Math.max(0, boltM.opacity - dt * 5);
     acc += dt; if (acc < .2) return; acc = 0; light() };
   function light() { const h = E.hour, sunH = Math.sin((h - 6) / 12 * Math.PI), day = Math.max(0, Math.min(1, sunH * 2.2 + .15)), tw = Math.max(0, 1 - Math.abs(sunH) * 4) * (h > 4 && h < 21 ? 1 : 0);
     let sky = lerpC(SKY.night, SKY.day, day); sky.lerp(h < 12 ? SKY.dawn : SKY.dusk, tw * .55); sky.lerp(SKY.storm, E.cloud * (.4 + day * .35)); if (flash) sky.lerp(C(0xeef2ff), flash * .8);
