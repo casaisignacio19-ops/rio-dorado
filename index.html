@@ -4,12 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Vida Rápida</title>
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="icon" href="icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#05070f">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#05070f;color:#fff;font-family:system-ui,-apple-system,sans-serif;touch-action:none}
@@ -60,7 +54,7 @@ body.driving #spdW{display:block}
 .row{display:flex;flex-wrap:wrap;gap:6px}
 button{font-family:inherit;cursor:pointer}
 #pb button{background:linear-gradient(#ffd23f,#e0a020);color:#221;border:none;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px}
-#pb button.dis{background:#3a3e4a;color:#99a}#pb button.big{width:100%;padding:12px;font-size:15px;margin-top:6px}
+#pb .app{background:rgba(255,255,255,.07);color:#fff;border-radius:16px}#pb .sw{background-image:none}body.look #menu{opacity:0;pointer-events:none}body.look #panel{justify-content:flex-end;background:none}#pb button.dis{background:#3a3e4a;color:#99a}#pb button.big{width:100%;padding:12px;font-size:15px;margin-top:6px}
 #pb .sw{width:34px;height:34px;padding:0!important;border-radius:50%!important;border:2px solid #fff!important}
 #fight{position:fixed;inset:0;z-index:10;display:none;flex-direction:column;background:radial-gradient(circle at 50% 40%,#3a1a10,#0a0505 75%)}#fight.on{display:flex}
 #fight.shk{animation:shk .25s}@keyframes shk{25%{transform:translate(8px,-4px)}50%{transform:translate(-8px,4px)}75%{transform:translate(4px,2px)}}
@@ -97,35 +91,65 @@ body.cine .hud,body.cine #toast{opacity:0!important;pointer-events:none!importan
 #cineSkip2{position:absolute;right:calc(env(safe-area-inset-right) + 14px);top:calc(12vh + 8px);pointer-events:auto;background:rgba(0,0,0,.5);color:#ddd;border:1px solid #777;border-radius:10px;padding:5px 10px;font:12px system-ui}
 #chap{position:fixed;inset:0;z-index:16;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:radial-gradient(circle,rgba(0,0,0,.55),rgba(0,0,0,.9));pointer-events:none}#chap.on{display:flex;animation:cf 3.6s forwards}
 #chap small{letter-spacing:10px;color:#ffd23f;font:800 14px system-ui}#chap b{font:italic 900 clamp(60px,14vw,120px) Georgia,serif;color:#fff;text-shadow:0 0 30px rgba(255,210,63,.6);line-height:1}#chap span{color:#ddd;font:italic 22px Georgia,serif}
+
+#menu{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;justify-content:center;padding:0 calc(env(safe-area-inset-left) + 34px);background:linear-gradient(90deg,rgba(6,4,18,.92) 0%,rgba(6,4,18,.55) 45%,rgba(6,4,18,0) 75%)}
+#menu.on{display:flex;animation:mIn .8s}#menu.out{display:flex;animation:mOut .6s forwards}
+@keyframes mIn{from{opacity:0}to{opacity:1}}@keyframes mOut{to{opacity:0;transform:translateX(-30px)}}
+.mlogo small{display:block;font-size:11px;letter-spacing:4px;color:#ff4fd8;font-weight:800}
+.mlogo b{display:block;font-size:52px;line-height:.9;font-weight:900;font-style:italic;letter-spacing:-1px;background:linear-gradient(180deg,#fff 30%,#ffd23f 60%,#ff6a3d);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #000) drop-shadow(0 0 18px rgba(255,80,200,.45));margin:4px 0 16px}
+.mbtns{display:flex;flex-direction:column;gap:7px;width:min(300px,60vw)}
+.mb{position:relative;text-align:left;font:800 15px system-ui;color:#fff;background:rgba(255,255,255,.06);border:0;border-left:3px solid transparent;border-radius:4px;padding:9px 14px;transition:.15s}
+.mb small{display:block;font-weight:600;font-size:11px;opacity:.7;margin-top:2px}
+.mb.main{background:linear-gradient(90deg,rgba(255,79,216,.35),rgba(255,79,216,0));border-left-color:#ff4fd8}
+.mb:active{transform:translateX(6px);background:rgba(255,255,255,.18)}
+.mver{position:absolute;right:16px;bottom:10px;font-size:11px;opacity:.5}
+body.menu #panel{justify-content:flex-end;padding-right:4vw;background:rgba(0,0,0,.2)}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin:-4px 0 10px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.12)}
+.tabs button,#pb .tabs button{flex:none;font:700 12px system-ui;color:#aab;background:none;border:0;border-bottom:2px solid transparent;padding:6px 8px;border-radius:0!important}
+.tabs button.on,#pb .tabs button.on{color:#fff;border-bottom-color:#ff4fd8}
+#notifs{position:fixed;z-index:12;right:calc(env(safe-area-inset-right) + 172px);top:calc(env(safe-area-inset-top) + 44px);display:flex;flex-direction:column;gap:5px;width:min(250px,36vw);pointer-events:none}
+.ntf{display:flex;align-items:center;gap:8px;background:rgba(14,16,28,.86);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:12px;padding:6px 9px;box-shadow:0 4px 14px rgba(0,0,0,.4);animation:nIn .35s}
+.ntf.out{animation:nOut .4s forwards}.ntf b{display:block;font-size:12.5px}.ntf small{display:block;font-size:11px;opacity:.75}
+.ni{flex:none;width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px}
+@keyframes nIn{from{opacity:0;transform:translateX(30px)}}@keyframes nOut{to{opacity:0;transform:translateX(30px)}}
+#life{display:flex;flex-direction:column;gap:2px;width:110px;margin-top:2px}#life i{display:block;height:5px;border-radius:3px;background:rgba(0,0,0,.45);overflow:hidden;border:1px solid rgba(255,255,255,.25)}#life em{display:block;height:100%;background:#5fd16a;transition:width .2s}#stF{background:#ffd23f!important}
+#carN{font-size:11px;font-weight:800;opacity:.85;letter-spacing:1px;text-transform:uppercase}
+#jobT{position:fixed;z-index:6;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 54px);display:none;font:900 18px system-ui;background:rgba(255,210,63,.9);color:#000;border-radius:10px;padding:3px 12px;pointer-events:none}
+#pauseB{width:42px;height:42px;font-size:18px;border-radius:12px}
+.apps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 10px}.app{display:flex;flex-direction:column;align-items:center;gap:4px;background:rgba(255,255,255,.06);border:0;border-radius:16px;padding:12px 4px;color:#fff}.app span{font-size:26px}.app small{font-size:11.5px;font-weight:700}
+.sk{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}.sk span{font-size:12px;font-weight:700}.sk i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:3px;overflow:hidden}.sk em{display:block;height:100%;background:linear-gradient(90deg,#ff4fd8,#ffd23f)}
 </style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#05070f">
 </head>
 <body>
 <div id="loading"><b>VIDA RÁPIDA</b><div class="ldr"></div><small id="ldTxt">Cargando la ciudad…</small></div>
 <div id="world"></div>
 <div id="touch"></div>
-<div id="tl" class="hud"><div id="money">$ 0</div><div id="stars"></div><div id="zone"></div><div id="clock"></div></div>
+<div id="tl" class="hud"><div id="money">$ 0</div><div id="stars"></div><div id="zone"></div><div id="clock"></div><div id="life"><i><em id="hpF"></em></i><i><em id="stF"></em></i></div></div>
 <div id="tc" class="hud"><span id="obj"></span><span id="odist"></span></div>
-<div id="tr" class="hud"><div class="col"><button id="phoneB" class="btn">📱</button><button id="mapB" class="btn">🗺</button><button id="radioB" class="btn">📻</button></div><canvas id="mm" width="160" height="160"></canvas></div>
+<div id="tr" class="hud"><div class="col"><button id="pauseB" class="btn">☰</button><button id="phoneB" class="btn">📱</button><button id="mapB" class="btn">🗺</button><button id="radioB" class="btn">📻</button></div><canvas id="mm" width="160" height="160"></canvas></div>
 <div id="joy" class="hud"><div id="knob"></div></div>
 <div id="pedals" class="hud"><button id="nitB" class="btn">🔥</button><button id="hbB" class="btn">FRENO<br>MANO</button><button id="brkB" class="btn">⬇</button><button id="gasB" class="btn">⬆</button></div>
 <button id="exitB" class="hud btn">🚗 Subir</button>
 <div id="acts" class="hud"><button id="act2B" class="hud abtn"></button><button id="actB" class="hud abtn"></button></div>
 <button id="atkB" class="hud btn">👊</button><button id="wpnB" class="hud btn">👊</button>
 <div id="fade"></div><div id="cineBars"><div class="t"></div><div class="b"></div><div id="cineTxt2"></div><button id="cineSkip2">Saltar ⏭</button></div><div id="chap"></div>
-<div id="spdW" class="hud"><div id="spd">0</div><div id="nitW"><div id="nitF"></div></div><div id="fuelW"><div id="fuelF"></div></div></div>
-<div id="toast"></div><div id="big"></div><div id="dlg"></div>
+<div id="spdW" class="hud"><div id="carN"></div><div id="spd">0</div><div id="nitW"><div id="nitF"></div></div><div id="fuelW"><div id="fuelF"></div></div></div>
+<div id="menu"></div><div id="notifs"></div><div id="jobT"></div><div id="toast"></div><div id="big"></div><div id="dlg"></div>
 <div id="panel"><div id="pw"><div id="ph"><span id="pt"></span><button id="px" onclick="G.close()">✕</button></div><div id="pb"></div></div></div>
 <div id="fight"></div><div id="card"></div>
 <script>setTimeout(function(){var l=document.getElementById("loading");if(l&&!l.classList.contains("out"))document.getElementById("ldTxt").innerHTML='Está tardando…<br><br><button onclick="location.reload()" style="font-size:16px;padding:8px 16px;border-radius:10px">Tocá para recargar</button>'},14000);window.addEventListener("error",function(e){var t=document.getElementById("ldTxt");if(t)t.textContent="Error: "+e.message})</script>
 <script src="three.min.js"></script>
-<script src="data.js?v=35"></script>
-<script src="models.js?v=35"></script>
-<script src="world.js?v=35"></script>
-<script src="city.js?v=35"></script>
-<script src="env.js?v=35"></script>
-<script src="radio.js?v=35"></script>
-<script src="game.js?v=35"></script>
+<script src="data.js?v=36"></script>
+<script src="models.js?v=36"></script>
+<script src="world.js?v=36"></script>
+<script src="city.js?v=36"></script>
+<script src="env.js?v=36"></script>
+<script src="radio.js?v=36"></script>
+<script src="game.js?v=36"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('./sw.js')})</script>
-<script>window.VR_VER=35;(function(){function chk(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j.v>window.VR_VER){var k='vrUpd'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1);try{window.G&&G.save&&G.save()}catch(e){}var go=function(){location.reload()};if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(function(g){g?g.update().then(go,go):go()},go);else go()}}).catch(function(){})}chk();document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,120000)})();</script>
+<script>window.VR_VER=36;(function(){function chk(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j.v>window.VR_VER){var k='vrUpd'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1);try{window.G&&G.save&&G.save()}catch(e){}var go=function(){location.reload()};if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(function(g){g?g.update().then(go,go):go()},go);else go()}}).catch(function(){})}chk();document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,120000)})();</script>
 </body>
 </html>

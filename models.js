@@ -29,7 +29,7 @@
     const chest = new T.Group(); chest.position.y = .08; hip.add(chest); mesh(G.torso, o.jacket != null ? o.jacket : shirt, chest); if (o.jacket != null) { const t = mesh(G.torso, shirt, chest, 0, 0, .012); t.scale.set(.5, .98, 1.02) }
     mesh(G.neck, skin, chest, 0, .7, 0).scale.y = -1;
     const head = new T.Group(); head.position.y = .78; chest.add(head); mesh(G.head, skin, head, 0, .1, 0);
-    if (o.cap != null) { mesh(G.cap, o.cap, head, 0, .14, 0); const b = mesh(G.brim, o.cap, head, 0, .17, .16); b.rotation.x = .12 } else if (!o.bald) mesh(G.hair, hair, head, 0, .12, -.005);
+    if (o.cap != null) { mesh(G.cap, o.cap, head, 0, .14, 0); const b = mesh(G.brim, o.cap, head, 0, .17, .16); b.rotation.x = .12 } else if (!o.bald) mesh(G.hair, hair, head, 0, .12, -.005); if (o.female && o.cap == null) { const lh = mesh(G.hair, hair, head, 0, -.02, -.07); lh.scale.set(1.02, 1.35, .9) }
     const e1 = mesh(G.eye, 0x101010, head, -.055, .12, .155), e2 = mesh(G.eye, 0x101010, head, .055, .12, .155);
     if (o.chain) { const ch = mesh(G.chain, 0xffd23f, chest, 0, .56, .1); ch.rotation.x = 1.3 }
     const arm = side => { const sh = new T.Group(); sh.position.set(side * .3, .55, 0); chest.add(sh); mesh(G.uarm, sleeve, sh); const el = new T.Group(); el.position.y = -.3; sh.add(el); mesh(G.farm, o.jacket != null ? sleeve : skin, el); mesh(G.hand, skin, el, 0, -.29, 0); sh.rotation.z = side * .08; return { sh, el } };
@@ -46,6 +46,8 @@
       else { const b = Math.sin(ph) * .5 + .5; for (const L of [lL, lR]) { L.h.rotation.x *= .8; L.kn.rotation.x *= .8; L.ft.rotation.x *= .8 } aL.sh.rotation.x = Math.sin(ph * .7) * .04; aR.sh.rotation.x = -Math.sin(ph * .7) * .04; aL.el.rotation.x = -.12; aR.el.rotation.x = -.12; hip.position.y = .93; chest.rotation.x = 0; chest.rotation.y *= .8; chest.scale.set(1 + b * .015, 1, 1 + b * .02); head.rotation.y = Math.sin(ph * .3) * .25 }
       if (extra === 'wave') { aR.sh.rotation.x = -2.6; aR.sh.rotation.z = .4 + Math.sin(ph * 4) * .3; aR.el.rotation.x = -.4 } else aR.sh.rotation.z = .08;
       if (extra === 'cheer') { aL.sh.rotation.x = aR.sh.rotation.x = -2.9 + Math.sin(ph * 5) * .2 }
+      if (extra === 'phone') { aR.sh.rotation.x = -.5; aR.sh.rotation.z = -.9; aR.el.rotation.x = -2.2 }
+      if (extra === 'talk') { aR.sh.rotation.x = -.6 + Math.sin(ph * 3) * .3; aR.el.rotation.x = -1 + Math.sin(ph * 4) * .3; aL.sh.rotation.x = -.3 + Math.cos(ph * 2.5) * .2; head.rotation.y = Math.sin(ph * 1.3) * .4 }
       if (extra === 'aim') { aR.sh.rotation.x = -1.55; aR.el.rotation.x = 0; chest.rotation.y = .15 }
       if (extra === 'hands') { aL.sh.rotation.x = aR.sh.rotation.x = -2.8; aL.el.rotation.x = aR.el.rotation.x = -.3 }
       if (typeof extra === 'number') { const k = Math.sin(Math.min(1, extra) * Math.PI); aR.sh.rotation.x = -1.6 * k; aR.el.rotation.x = -.3 * (1 - k); chest.rotation.y = .4 * k; aL.sh.rotation.x = -.5 }
@@ -62,7 +64,9 @@
     muscle: { L: 4.8, W: 1.95, y0: .32, belt: .95, roof: 1.33, cab: [-1.05, -.55, .25, .85], nose: .82, tail: .9, spoiler: 1, scoop: 1 },
     super: { L: 4.6, W: 2.02, y0: .22, belt: .72, roof: 1.13, cab: [-.95, -.35, .5, 1.25], nose: .45, tail: .78, spoiler: 1, wide: 1 },
     van: { L: 4.9, W: 1.95, y0: .38, belt: 1.15, roof: 2.15, cab: [-2.35, -2.3, 1.05, 1.6], nose: .95, tail: 1.6 },
-    taxi: { L: 4.4, W: 1.82, y0: .34, belt: .98, roof: 1.48, cab: [-1.35, -.95, .55, .95], nose: .72, tail: .88, taxi: 1 }
+    taxi: { L: 4.4, W: 1.82, y0: .34, belt: .98, roof: 1.48, cab: [-1.35, -.95, .55, .95], nose: .72, tail: .88, taxi: 1 },
+    pickup: { L: 5.1, W: 1.98, y0: .48, belt: 1.18, roof: 1.92, cab: [-.55, -.45, .85, 1.2], nose: 1.08, tail: 1.18, bed: 1 },
+    suv: { L: 4.7, W: 1.98, y0: .46, belt: 1.18, roof: 1.95, cab: [-2.15, -2.0, .6, 1.05], nose: 1.02, tail: 1.2 }
   };
   M.BODY = BODY;
   function bodyGeo(b) { const L = b.L, h = L / 2, s = new T.Shape(), y0 = b.y0, yb = b.belt;
@@ -85,6 +89,7 @@
     if (b.spoiler) { P.push({ geo: BOX, m: mx(0, b.tail + .28, -h + .25, 0, 0, 0, W - .1, .06, .4), c: 0x111114 }); for (const sx of [-1, 1]) P.push({ geo: BOX, m: mx(sx * .6, b.tail + .14, -h + .3, 0, 0, 0, .06, .26, .08), c: 0x111114 }) }
     if (b.scoop) P.push({ geo: BOX, m: mx(0, b.nose + .12, h - 1, -.06, 0, 0, .55, .14, .7), c: 0x111114 });
     if (b.wide) for (const sx of [-1, 1]) P.push({ geo: BOX, m: mx(sx * (W / 2 - .02), b.y0 + .32, -h + 1.05, 0, 0, 0, .1, .22, .7), c: 0x0c0c0e });
+    if (b.bed) { const bl = h - .4 + r0 + .1; for (const sx of [-1, 1]) P.push({ geo: BOX, m: mx(sx * (W / 2 - .06), b.belt + .14, (-h + r0) / 2 - .05, 0, 0, 0, .1, .3, bl), c: paint, paint: 1 }); P.push({ geo: BOX, m: mx(0, b.belt + .14, -h + .1, 0, 0, 0, W - .1, .3, .1), c: paint, paint: 1 }, { geo: BOX, m: mx(0, b.belt - .02, (-h + r0) / 2, 0, 0, 0, W - .3, .04, bl - .1), c: 0x1a1a1a }) }
     if (b.taxi) P.push({ geo: BOX, m: mx(0, b.roof + .16, (r1 + f1) / 2, 0, 0, 0, .7, .2, .3), c: 0xffe070 });
     return P }
   function lightParts(type) { const b = BODY[type], h = b.L / 2, W = b.W, P = [];

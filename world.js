@@ -136,7 +136,7 @@
 
   // ---------- tráfico ----------
   const traffic = []; W.traffic = traffic;
-  const TCOL = [0x8a8a90, 0x2a4a8a, 0x8a2a2a, 0xe8e8e8, 0x1a1a1a, 0x3a6a3a, 0xc0a040, 0x5a3a2a, 0x9aa0a8], TTYPE = ['sedan', 'sedan', 'hatch', 'hatch', 'sedan', 'taxi', 'van', 'coupe'];
+  const TCOL = [0x8a8a90, 0x2a4a8a, 0x8a2a2a, 0xe8e8e8, 0x1a1a1a, 0x3a6a3a, 0xc0a040, 0x5a3a2a, 0x9aa0a8], TTYPE = ['sedan', 'sedan', 'hatch', 'hatch', 'sedan', 'taxi', 'van', 'coupe', 'pickup', 'suv'];
   W.spawnTraffic = n => { for (let k = 0; k < n; k++) { const type = TTYPE[k % TTYPE.length], g = W.carMesh(type, type === 'taxi' ? 0xf2c21a : TCOL[k % TCOL.length], { beam: k % 2 === 0 }); scene.add(g);
       const i = Math.floor(rnd(-HALF, HALF + 1)), j = Math.floor(rnd(-HALF, HALF + 1)), dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]], d = dirs[k % 4];
       traffic.push({ g, i, j, d, t: Math.random(), v: rnd(9, 14), sp: 0, x: 0, z: 0, h: 0, stop: 0, honk: 0 }) } };

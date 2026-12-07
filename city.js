@@ -81,7 +81,7 @@
   quadMesh(fronts, C.shopMat, 8, 4);
 
   // ---------- autos estacionados (una sola malla) ----------
-  const parked = [], PCOL = [0x8a8a90, 0x1a2a5a, 0x6a1a1a, 0xe0e0e0, 0x161616, 0x2a4a2a, 0xb09040, 0x4a3a5a, 0x9a5a2a, 0x2a6a8a], PTYP = ['sedan', 'hatch', 'sedan', 'hatch', 'coupe', 'van', 'taxi', 'muscle'];
+  const parked = [], PCOL = [0x8a8a90, 0x1a2a5a, 0x6a1a1a, 0xe0e0e0, 0x161616, 0x2a4a2a, 0xb09040, 0x4a3a5a, 0x9a5a2a, 0x2a6a8a], PTYP = ['sedan', 'hatch', 'sedan', 'hatch', 'coupe', 'van', 'taxi', 'muscle', 'pickup', 'suv'];
   const dens = { centro: .3, sur: .28, puerto: .16, lomas: .2 };
   const addParked = (x, z, h) => { const type = spick(PTYP), c = type === 'taxi' ? 0xf2c21a : spick(PCOL); parked.push({ x, z, h, type, c }); const L = VM.BODY[type].L / 2 + .1, Wd = VM.BODY[type].W / 2 + .1, along = Math.abs(Math.sin(h)) > .5; solids.push(along ? { x0: x - L, z0: z - Wd, x1: x + L, z1: z + Wd } : { x0: x - Wd, z0: z - L, x1: x + Wd, z1: z + L }) };
   for (let i = -H; i <= H; i++) for (let j = -H; j < H; j++) for (const sd of [-1, 1]) { // calles norte-sur (x = i*CELL)
@@ -142,7 +142,7 @@
     p.axis = sr() < .5 ? 'x' : 'z'; p.side = sr() < .5 ? 1 : -1; p.i = i; p.j = j; p.t = rnd(18, 72); p.dir = sr() < .5 ? 1 : -1 }
   function pedPos(p) { return p.axis === 'x' ? [p.i * CELL + p.t, p.j * CELL + p.side * 15.6 + (p.lane || 0)] : [p.i * CELL + p.side * 15.6 + (p.lane || 0), p.j * CELL + p.t] }
   C.spawnPeds = n => { for (let k = 0; k < n; k++) { const g = VM.person({ shirt: pick(SHIRTS), pants: pick(PANTS), jacket: Math.random() < .25 ? pick([0x2a2a2a, 0x4a3a2a, 0x2a3a5a]) : undefined, cap: Math.random() < .2 ? pick([0x111111, 0xc02020, 0x1a3a8a]) : undefined }); scene.add(g);
-      const p = { g, sp: rnd(1.1, 1.6), st: 'walk', tt: 0, lane: rnd(-.6, .6) }; placeOnSide(p); peds.push(p) } };
+      const r = Math.random(), type = r < .55 ? 'walk' : r < .7 ? 'jog' : r < .85 ? 'phone' : 'talk'; const p = { g, type, sp: type === 'jog' ? rnd(3, 3.8) : type === 'phone' ? rnd(.8, 1.1) : rnd(1.1, 1.6), st: 'walk', tt: 0, lane: rnd(-.6, .6) }; placeOnSide(p); peds.push(p) } };
   // ¿hay un peatón cruzando delante de este auto?
   W.pedBlock = (x, z) => { for (const p of peds) if (p.crossing && p.g.visible && hyp(p.g.position.x - x, p.g.position.z - z) < 4) return true; return false };
   C.updatePeds = (dt, pl, car) => { C.player = pl; for (const p of peds) {
@@ -162,10 +162,10 @@
       if (p.t > 72 && !p.cross) { const r = Math.random(); if (r < .35) p.cross = true; else if (r < .55 && p.st === 'walk') { p.st = 'shop'; p.tt = rnd(6, 16); continue } else p.dir = -1 } if (p.t < 18 && !p.cross && p.dir < 0) { const r = Math.random(); if (r < .35) p.cross = true; else p.dir = 1 }
       if (p.t > 108) { p.t -= CELL; if (p.axis === 'x') p.i++; else p.j++; p.cross = false } if (p.t < -18) { p.t += CELL; if (p.axis === 'x') p.i--; else p.j--; p.cross = false }
       if ((p.axis === 'x' ? p.i : p.j) > H - 1 || (p.axis === 'x' ? p.i : p.j) < -H) { p.dir = -p.dir; p.i = Math.max(-H, Math.min(H - 1, p.i)); p.j = Math.max(-H, Math.min(H - 1, p.j)) }
-      if (p.st === 'walk' && Math.random() < dt * .03) { p.st = 'idle'; p.tt = rnd(1.5, 4) }
+      if (p.st === 'walk' && Math.random() < dt * (p.type === 'talk' ? .3 : .03)) { p.st = 'idle'; p.tt = p.type === 'talk' ? rnd(4, 9) : rnd(1.5, 4) }
       const [x, z] = pedPos(p), vis = hyp(x - pl.x, z - pl.z) < 95; p.g.visible = vis; if (!vis) continue;
       p.g.position.set(x, 0, z); const face = p.axis === 'x' ? (p.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (p.dir > 0 ? 0 : Math.PI); p.g.rotation.y += ((face - p.g.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 8);
-      p.g.userData.anim(dt, sp, p.st === 'idle' && p.wave ? 'wave' : null) }
+      p.g.userData.anim(dt, sp, p.st === 'flee' ? null : p.type === 'phone' ? 'phone' : p.st === 'idle' && p.type === 'talk' ? 'talk' : null) }
     for (const p of peds) if (p.bub) { p.bubT -= dt; p.bub.position.set(p.g.position.x, 2.7, p.g.position.z); if (p.bubT <= 0) { scene.remove(p.bub); p.bub = null } } };
 
   // ---------- actualización: semáforos ----------

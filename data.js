@@ -6,6 +6,8 @@ window.VD = (function () {
     { id: 'bolido', n: 'Bólido 1.6', type: 'sedan', cls: 'Común', vmax: 44, acc: 15, grip: 7, steer: 2.2, brake: 27, mass: 1.05, drift: .9, price: 3500, col: 0xc03a2a, snd: 38 },
     { id: 'toro', n: 'Toro GT', type: 'muscle', cls: 'Muscle', vmax: 53, acc: 20, grip: 6.4, steer: 1.95, brake: 28, mass: 1.35, drift: 1.35, price: 18000, col: 0xf0b020, snd: 26 },
     { id: 'kaze', n: 'Kaze R', type: 'coupe', cls: 'Deportivo', vmax: 58, acc: 21, grip: 9.2, steer: 2.35, brake: 32, mass: 1.1, drift: 1.1, price: 45000, col: 0x2a6aff, snd: 46 },
+    { id: 'pampa', n: 'Pampa 4x4', type: 'pickup', cls: 'Camioneta', vmax: 41, acc: 15, grip: 7.2, steer: 1.95, brake: 26, mass: 1.5, drift: .85, price: 9000, col: 0x3a5a2a, snd: 30 },
+    { id: 'monarca', n: 'Monarca SUV', type: 'suv', cls: 'Lujo', vmax: 47, acc: 18, grip: 7.8, steer: 2.0, brake: 30, mass: 1.45, drift: .85, price: 32000, col: 0x111418, snd: 36 },
     { id: 'veloce', n: 'Veloce SF', type: 'super', cls: 'Superauto', vmax: 70, acc: 28, grip: 10.5, steer: 2.25, brake: 38, mass: 1.15, drift: .8, price: 180000, col: 0xd01020, snd: 55 }
   ];
   const UPG = [
