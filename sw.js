@@ -1,7 +1,7 @@
 // Guarda Vida Rápida (y Río Dorado) en el celu para jugar sin internet.
 // Siempre busca primero la versión nueva en internet; si no hay conexión, usa la copia guardada.
-const C = 'vida-rapida-v34';
-const F = ["./", "./index.html", "./data.js", "./world.js", "./game.js", "./models.js", "./city.js", "./env.js", "./three.min.js", "./manifest.json", "./icon-192.png", "./icon-512.png", "./rio-dorado/", "./rio-dorado/index.html", "./rio-dorado/data.js", "./rio-dorado/world.js", "./rio-dorado/game.js", "./rio-dorado/social.js", "./rio-dorado/ux.js", "./rio-dorado/extra.js", "./rio-dorado/puzzles.js", "./rio-dorado/legend.js", "./rio-dorado/dopa.js", "./rio-dorado/cine.js", "./rio-dorado/three.min.js", "./clasico/", "./clasico/index.html"];
+const C = 'vida-rapida-v35';
+const F = ["./", "./index.html", "./data.js", "./world.js", "./game.js", "./models.js", "./city.js", "./env.js", "./radio.js", "./three.min.js", "./manifest.json", "./icon-192.png", "./icon-512.png", "./rio-dorado/", "./rio-dorado/index.html", "./rio-dorado/data.js", "./rio-dorado/world.js", "./rio-dorado/game.js", "./rio-dorado/social.js", "./rio-dorado/ux.js", "./rio-dorado/extra.js", "./rio-dorado/puzzles.js", "./rio-dorado/legend.js", "./rio-dorado/dopa.js", "./rio-dorado/cine.js", "./rio-dorado/three.min.js", "./clasico/", "./clasico/index.html"];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => Promise.all(F.map(u => fetch(u, { cache: 'reload' }).then(r => r.ok && c.put(u, r)).catch(() => {})))));

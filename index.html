@@ -26,7 +26,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05070f;color:#fff;fon
 #mm{width:104px;height:104px;border-radius:50%;border:2px solid rgba(255,255,255,.6);box-shadow:0 0 0 2px #000,0 4px 12px rgba(0,0,0,.5)}
 .btn{display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(20,26,44,.72);border:2px solid rgba(255,255,255,.35);color:#fff;font-weight:800;box-shadow:0 3px 8px rgba(0,0,0,.4)}
 .btn.down{transform:scale(.92);background:rgba(255,255,255,.25)}
-#phoneB{width:42px;height:42px;font-size:20px;border-radius:12px}
+#phoneB,#mapB,#radioB{width:42px;height:42px;font-size:20px;border-radius:12px}#tr .col{display:flex;flex-direction:column;gap:6px}#radioB{display:none}body.driving #radioB{display:flex}
 #joy{left:calc(env(safe-area-inset-left) + 30px);bottom:calc(env(safe-area-inset-bottom) + 26px);width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.18)}
 #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.5)}
 #pedals{pointer-events:none;right:calc(env(safe-area-inset-right) + 18px);bottom:calc(env(safe-area-inset-bottom) + 16px);display:none;width:220px;height:170px}
@@ -105,7 +105,7 @@ body.cine .hud,body.cine #toast{opacity:0!important;pointer-events:none!importan
 <div id="touch"></div>
 <div id="tl" class="hud"><div id="money">$ 0</div><div id="stars"></div><div id="zone"></div><div id="clock"></div></div>
 <div id="tc" class="hud"><span id="obj"></span><span id="odist"></span></div>
-<div id="tr" class="hud"><button id="phoneB" class="btn">📱</button><canvas id="mm" width="160" height="160"></canvas></div>
+<div id="tr" class="hud"><div class="col"><button id="phoneB" class="btn">📱</button><button id="mapB" class="btn">🗺</button><button id="radioB" class="btn">📻</button></div><canvas id="mm" width="160" height="160"></canvas></div>
 <div id="joy" class="hud"><div id="knob"></div></div>
 <div id="pedals" class="hud"><button id="nitB" class="btn">🔥</button><button id="hbB" class="btn">FRENO<br>MANO</button><button id="brkB" class="btn">⬇</button><button id="gasB" class="btn">⬆</button></div>
 <button id="exitB" class="hud btn">🚗 Subir</button>
@@ -118,13 +118,14 @@ body.cine .hud,body.cine #toast{opacity:0!important;pointer-events:none!importan
 <div id="fight"></div><div id="card"></div>
 <script>setTimeout(function(){var l=document.getElementById("loading");if(l&&!l.classList.contains("out"))document.getElementById("ldTxt").innerHTML='Está tardando…<br><br><button onclick="location.reload()" style="font-size:16px;padding:8px 16px;border-radius:10px">Tocá para recargar</button>'},14000);window.addEventListener("error",function(e){var t=document.getElementById("ldTxt");if(t)t.textContent="Error: "+e.message})</script>
 <script src="three.min.js"></script>
-<script src="data.js?v=34"></script>
-<script src="models.js?v=34"></script>
-<script src="world.js?v=34"></script>
-<script src="city.js?v=34"></script>
-<script src="env.js?v=34"></script>
-<script src="game.js?v=34"></script>
+<script src="data.js?v=35"></script>
+<script src="models.js?v=35"></script>
+<script src="world.js?v=35"></script>
+<script src="city.js?v=35"></script>
+<script src="env.js?v=35"></script>
+<script src="radio.js?v=35"></script>
+<script src="game.js?v=35"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('./sw.js')})</script>
-<script>window.VR_VER=34;(function(){function chk(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j.v>window.VR_VER){var k='vrUpd'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1);try{window.G&&G.save&&G.save()}catch(e){}var go=function(){location.reload()};if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(function(g){g?g.update().then(go,go):go()},go);else go()}}).catch(function(){})}chk();document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,120000)})();</script>
+<script>window.VR_VER=35;(function(){function chk(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j.v>window.VR_VER){var k='vrUpd'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1);try{window.G&&G.save&&G.save()}catch(e){}var go=function(){location.reload()};if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(function(g){g?g.update().then(go,go):go()},go);else go()}}).catch(function(){})}chk();document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,120000)})();</script>
 </body>
 </html>

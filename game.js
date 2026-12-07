@@ -59,7 +59,7 @@
 
   // ---------- sonido ----------
   let AC = null, eng = null;
-  function audio() { if (AC || !S.set.sound) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), o2 = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(); o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 700; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g); g.connect(AC.destination); o.start(); o2.start(); eng = { o, o2, g, f }; ENV.audio(AC) } catch (e) { } }
+  function audio() { if (AC || !S.set.sound) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), o2 = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(); o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 700; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g); g.connect(AC.destination); o.start(); o2.start(); eng = { o, o2, g, f }; ENV.audio(AC); RADIO.init(AC); if (S.radio) RADIO.set(S.radio) } catch (e) { } }
   const tone = (f, d = .12, type = 'square', v = .1, slide = 0, delay = 0) => { if (!AC) return; const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.linearRampToValueAtTime(f + slide, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .05) };
   const sfx = { coin: () => { tone(988, .08, 'square', .1); tone(1318, .15, 'square', .1, 0, .08) }, bad: () => tone(160, .3, 'sawtooth', .15, -60), click: () => tone(700, .04, 'square', .06), win: () => [0, 4, 7, 12].forEach((s, i) => tone(523 * Math.pow(2, s / 12), .2, 'triangle', .15, 0, i * .1)), crash: () => tone(90, .25, 'sawtooth', .2, -40), hit: () => tone(140, .1, 'square', .2, -60) };
   G.tone = tone; G.sfx = sfx;
@@ -71,8 +71,16 @@
   G.toast = toast; G.big = big;
   let talking = null;
   function talk(lines) { return new Promise(ok => { talking = { lines: lines.slice(), ok }; nextLine() }) }
-  function nextLine() { const t = talking; if (!t) return; const l = t.lines.shift(); if (!l) { $('dlg').className = ''; talking = null; t.ok(); return } const w = D.WHO[l[0]] || D.WHO.narr;
-    $('dlg').innerHTML = `<div class="pt">${w.ic}</div><div class="tx">${w.n ? `<b style="color:${w.c}">${w.n}</b>` : ''}<p>${l[1]}</p><small>tocá para seguir ▸</small></div>`; $('dlg').className = 'on'; sfx.click() }
+  const VOICE = { yo: [230, 'triangle'], tano: [150, 'square'], rulo: [255, 'square'], pibe: [340, 'square'], ruso: [118, 'sawtooth'], toro: [100, 'sawtooth'], bar: [290, 'triangle'], cana: [200, 'square'] };
+  function blip(who) { const v = VOICE[who]; if (!AC || !v || !S.set.sound) return; const t = AC.currentTime, o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain();
+    o.type = v[1]; o.frequency.setValueAtTime(v[0] * (1 + (Math.random() - .5) * .45), t); o.frequency.linearRampToValueAtTime(v[0] * (1 + (Math.random() - .5) * .3), t + .06); f.type = 'bandpass'; f.frequency.value = 900 + Math.random() * 700; f.Q.value = 3;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09, t + .008); g.gain.exponentialRampToValueAtTime(.001, t + .07); o.connect(f); f.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .09) }
+  let typing = null;
+  function nextLine() { const t = talking; if (!t) return; if (typing) { clearInterval(typing.iv); $('dlgP').textContent = typing.txt; typing = null; return }
+    const l = t.lines.shift(); if (!l) { $('dlg').className = ''; talking = null; t.ok(); return } const w = D.WHO[l[0]] || D.WHO.narr;
+    $('dlg').innerHTML = `<div class="pt">${w.ic}</div><div class="tx">${w.n ? `<b style="color:${w.c}">${w.n}</b>` : ''}<p id="dlgP"></p><small>tocá para seguir ▸</small></div>`; $('dlg').className = 'on';
+    const txt = l[1].replace(/<[^>]+>/g, ''); let k = 0; if (l[0] === 'tel') tone(1400, .08, 'square', .05);
+    typing = { txt, iv: setInterval(() => { k++; $('dlgP').textContent = txt.slice(0, k); const ch = txt[k - 1]; if (ch && /[a-záéíóúñ0-9]/i.test(ch) && k % 2) blip(l[0]); if (k >= txt.length) { clearInterval(typing.iv); typing = null } }, 26) } }
   $('dlg').addEventListener('click', nextLine);
   let openP = null;
   const panel = (title, html) => { openP = title; $('pt').textContent = title; $('pb').innerHTML = html; $('panel').classList.add('on') };
@@ -178,6 +186,8 @@
     if (car && !P.inCar) dot(car.x, car.z, '#5ac8ff', 3);
     for (const cp of cops) dot(cp.x, cp.z, Math.floor(W.time() * 4) % 2 ? '#ff3030' : '#3060ff', 3.5);
     if (race) for (const r of race.ai) dot(r.x, r.z, '#ff9a2a', 3);
+    if (gpsPts.length > 1) { mg.strokeStyle = '#c06aff'; mg.lineWidth = 4; mg.beginPath(); gpsPts.forEach((p, i) => { const x = (p[0] - c.x) * sc, z = (p[1] - c.z) * sc; i ? mg.lineTo(x, z) : mg.moveTo(x, z) }); mg.stroke() }
+    if (S.wp) dot(S.wp[0], S.wp[1], '#c06aff', 6, '📍');
     if (goal) dot(goal.x, goal.z, '#ffd23f', 6, '★');
     const h = P.inCar ? car.h : P.h; mg.rotate(-h + Math.PI); mg.fillStyle = '#fff'; mg.beginPath(); mg.moveTo(0, -7); mg.lineTo(5, 6); mg.lineTo(-5, 6); mg.fill(); mg.restore() }
   function hud(dt, dr) { $('money').textContent = '$ ' + fmt(S.money); $('stars').innerHTML = S.stars ? '<span class="on">' + '★'.repeat(S.stars) + '</span>' + '☆'.repeat(5 - S.stars) : '';
@@ -264,7 +274,7 @@
       const [ax, az] = pts[0], [bx, bz] = pts[1], h = Math.atan2(bx - ax, bz - az), len = hyp(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
       car.x = ax + ux * 12 - uz * 4.5; car.z = az + uz * 12 + ux * 4.5; car.h = h; car.vx = car.vz = car.v = 0;
       const st = stats(car.id), aiG = W.carMesh(({ hatch: 'sedan', sedan: 'coupe' })[carSpec(car.id).type] || carSpec(car.id).type, 0xff6a1a); scene.add(aiG);
-      const sk = Math.min(1.02, R.skill + (bet >= 5000 ? .06 : bet >= 1000 ? .03 : 0)); const ai = { g: aiG, x: ax + ux * 12 + uz * 4.5, z: az + uz * 12 - ux * 4.5, h, v: 0, cp: 1, done: false, top: st.vmax * sk, acc: st.acc / st.mass * sk, cornerV: 15 + st.grip * .75 * sk };
+      const sk = Math.min(1.02, R.skill + (bet >= 5000 ? .06 : bet >= 1000 ? .03 : 0)); const ai = { g: aiG, x: ax + ux * 12 + uz * 4.5, z: az + uz * 12 - ux * 4.5, h, v: 0, cp: 1, done: false, top: st.vmax * sk, acc: st.acc / st.mass * sk * .85, cornerV: 13 + st.grip * .7 * sk };
       const gates = pts.slice(1).map((p, k) => { const q = pts[k], hh = Math.atan2(p[0] - q[0], p[1] - q[1]); return W.gate(p[0], p[1], hh, k === pts.length - 2 ? 0xffffff : 0xff9a2a) });
       race = { id, pts, cp: 1, ai: [ai], gates, bet, t: 0, name: rivalName, copsDone: !R.cops, hudTxt: '', ok, lap: 0 };
       raceCount = 3.5; camYaw = 0; snapCam = true; failCur = () => { if (race) endRace(false) } }) }
@@ -276,8 +286,8 @@
     // rival
     for (const a of r.ai) { if (a.done) continue; const t = r.pts[a.cp], d = hyp(t[0] - a.x, t[1] - a.z), th = Math.atan2(t[0] - a.x, t[1] - a.z);
       const nxt = r.pts[a.cp + 1], corner = nxt ? Math.abs(angDiff(th, Math.atan2(nxt[0] - t[0], nxt[1] - t[1]))) : 0, brakeD = corner > .6 ? Math.max(0, (a.v * a.v - a.cornerV * a.cornerV) / 40) + 8 : 0, slow = d < brakeD ? a.cornerV / a.top : 1;
-      const myProg = r.cp * 1000 - hyp(car.x - tp[0], car.z - tp[1]), aiProg = a.cp * 1000 - d, gap = aiProg - myProg, rubber = gap > 70 ? .9 : gap < -70 ? 1.1 : 1;
-      const want = a.top * slow * rubber; if (want > a.v) { const rr = a.v / (a.top * rubber); a.v += Math.min(want - a.v, a.acc * Math.max(.05, 1 - rr * rr) * dt * 1.25) } else a.v = Math.max(want, a.v - 26 * dt); a.h += clamp(angDiff(a.h, th), -dt * 3, dt * 3); a.x += Math.sin(a.h) * a.v * dt; a.z += Math.cos(a.h) * a.v * dt;
+      const myProg = r.cp * 1000 - hyp(car.x - tp[0], car.z - tp[1]), aiProg = a.cp * 1000 - d, gap = aiProg - myProg, rubber = gap > 40 ? .82 : gap < -60 ? 1.08 : 1; let jam = 1; for (const tc of W.traffic) { const dx = tc.x - a.x, dz = tc.z - a.z, dd = hyp(dx, dz); if (dd < 10 && (dx * Math.sin(a.h) + dz * Math.cos(a.h)) > 0) jam = .45 }
+      const want = a.top * slow * rubber * jam; if (want > a.v) { const rr = a.v / (a.top * rubber); a.v += Math.min(want - a.v, a.acc * Math.max(.05, 1 - rr * rr) * dt * 1.25) } else a.v = Math.max(want, a.v - 26 * dt); a.h += clamp(angDiff(a.h, th), -dt * 3, dt * 3); a.x += Math.sin(a.h) * a.v * dt; a.z += Math.cos(a.h) * a.v * dt;
       const dd = hyp(car.x - a.x, car.z - a.z); if (dd < 3.3) { const nx = (car.x - a.x) / dd, nz = (car.z - a.z) / dd; car.x = a.x + nx * 3.3; car.z = a.z + nz * 3.3; car.vx += nx * 2; car.vz += nz * 2 }
       if (d < 7) { a.cp++; if (a.cp > n) { a.done = true; return endRace(false) } } a.g.position.set(a.x, 0, a.z); a.g.rotation.y = a.h; a.g.userData.wheels.forEach(w => w.w.rotation.x += a.v * dt / .36) }
     // la policía cae a la picada
@@ -459,7 +469,7 @@
       $('cineSkip2').onclick = () => { t = dur; };
       camCine.step = dt => { t += dt; const half = dur / 2, s = t < half ? C.shots[0] : C.shots[1], k = ease(Math.min(1, (t < half ? t : t - half) / half)); camCine.pos = lerp3(s[0], s[1], k); camCine.look = lerp3(s[2], s[2], 0);
         const ni = Math.min(C.lines.length - 1, Math.floor(t / per)); if (ni !== li) { li = ni; const e = $('cineTxt2'); e.textContent = C.lines[ni]; e.className = ''; void e.offsetWidth; e.className = 'on' } if (t >= dur) end() } }) }
-  G.chapter = chapterIntro;
+  G.chapter = chapterIntro; G._I = I; G._race = (id, bet, n) => doRace(id, bet, n); G._raceObj = () => race;
   // ---------- menú del celular ----------
   G.phone = () => { panel('📱 Celular', `<div class="row"><button onclick="G._map()">🗺 Mapa</button><button onclick="G._stats()">📊 Mi vida</button><button onclick="G._opts()">⚙️ Ajustes</button></div><p class="mut">Misión actual: ${S.m < STORY.length ? STORY[S.m].ic + ' ' + STORY[S.m].title : 'Acto 1 terminado'}</p>`) };
   G._stats = () => { const st = S.stats, h = D.HOUSES.find(x => x.id === S.house); panel('📊 Mi vida', `<div class="list"><div class="it"><span class="ic">💰</span><div><b>$${fmt(S.money)}</b><small>Ganaste en total $${fmt(st.earned)}</small></div></div><div class="it"><span class="ic">🏠</span><div><b>${h.n}</b></div></div><div class="it"><span class="ic">🚗</span><div><b>${Object.keys(S.cars).map(k => carSpec(k).n).join(', ')}</b></div></div><div class="it"><span class="ic">🏁</span><div><b>${st.wins} picadas ganadas de ${st.races}</b><small>${st.deliveries} encargos · ${S.fights} peleas ganadas · ${st.km.toFixed(1)} km manejados</small></div></div>${S.sur ? '<div class="it"><span class="ic">👑</span><div><b>Rey del Barrio Sur</b></div></div>' : ''}</div>`) };
@@ -467,11 +477,20 @@
   G._q = q => { S.set.q = q; save(); G._opts() };
   G._wipeAsk = () => panel('🗑 Empezar de cero', `<p class="say">¿Seguro? Se borra toda tu partida de Vida Rápida: plata, autos, casas y misiones. Río Dorado no se toca.</p><button class="big" style="background:#c03a3a;color:#fff" onclick="G._wipe()">Sí, borrar todo</button><button class="big dis" onclick="G._opts()">No, volver</button>`);
   G._wipe = () => { wiping = true; try { localStorage.removeItem(KEY) } catch (e) { } location.reload() }; G._wx = k => { S.set.wx = k; ENV.force = k; if (k !== 'auto') ENV.setWeather(k); save(); G._opts() }; G._snd = () => { S.set.sound = S.set.sound ? 0 : 1; ENV.muted = !S.set.sound; if (!S.set.sound && eng) eng.g.gain.value = 0; save(); G._opts() };
-  G._map = () => { const c = document.createElement('canvas'); c.width = c.height = 300; const g = c.getContext('2d'), sc = 300 / 800, o = 150; g.fillStyle = '#0d1424'; g.fillRect(0, 0, 300, 300);
-    const dc = { sur: '#2a1e18', centro: '#1a1e2e', puerto: '#18242a', lomas: '#1a2a1a' }; for (const b of W.blocks) { g.fillStyle = dc[b.d]; g.fillRect(o + (b.cx - 32) * sc, o + (b.cz - 32) * sc, 64 * sc, 64 * sc) }
-    g.fillStyle = '#0a2a5a'; g.fillRect(0, o + 380 * sc, 300, 50); g.font = 'bold 11px system-ui'; g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.45)'; [['BARRIO SUR', -180, 180], ['CENTRO', -180, -180], ['EL PUERTO', 180, 180], ['LAS LOMAS', 180, -180]].forEach(([t, x, z]) => g.fillText(t, o + x * sc, o + z * sc));
-    for (const m of markers) { g.fillStyle = m.col; g.beginPath(); g.arc(o + m.x * sc, o + m.z * sc, 6, 0, 6.3); g.fill(); g.fillStyle = '#000'; g.font = '9px system-ui'; g.fillText(m.ic, o + m.x * sc, o + m.z * sc + 3) }
-    const p = cur(); g.fillStyle = '#fff'; g.beginPath(); g.arc(o + p.x * sc, o + p.z * sc, 5, 0, 6.3); g.fill(); panel('🗺 Mapa', `<div style="text-align:center"><img src="${c.toDataURL()}" style="width:min(300px,70vw);border-radius:12px;border:2px solid #444"></div>`) };
+  G._map = () => { const SZ = 600, c = `<canvas id="bigmap" width="${SZ}" height="${SZ}" style="width:min(64vh,82vw);height:min(64vh,82vw);border-radius:14px;border:2px solid #444;touch-action:none"></canvas>`;
+    panel('🗺 Mapa · tocá para marcar un destino', `<div style="text-align:center">${c}</div><div class="row" style="justify-content:center;margin-top:6px"><button onclick="G._wpClear()">✖ Quitar marca</button><span class="mut">📍 marca · ★ misión · ⛽ 🔧 🚗 🏠 🔫 lugares</span></div>`);
+    const cv = $('bigmap'), g = cv.getContext('2d'), sc = SZ / 820, o = SZ / 2;
+    const draw = () => { g.fillStyle = '#0d1424'; g.fillRect(0, 0, SZ, SZ); const dc = { sur: '#3a2a20', centro: '#22283e', puerto: '#1e3038', lomas: '#223a22' };
+      for (const b of W.blocks) { g.fillStyle = b.kind === 'park' ? '#1e4a24' : dc[b.d]; g.fillRect(o + (b.cx - 32) * sc, o + (b.cz - 32) * sc, 64 * sc, 64 * sc) }
+      g.fillStyle = '#0a2a5a'; g.fillRect(0, o + 382 * sc, SZ, 80); g.font = 'bold 16px system-ui'; g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.4)'; [['BARRIO SUR', -180, 180], ['CENTRO', -180, -180], ['EL PUERTO', 180, 180], ['LAS LOMAS', 180, -180]].forEach(([t, x, z]) => g.fillText(t, o + x * sc, o + z * sc));
+      const rt = gpsPts; if (rt.length > 1) { g.strokeStyle = '#c06aff'; g.lineWidth = 5; g.beginPath(); rt.forEach((p, i) => i ? g.lineTo(o + p[0] * sc, o + p[1] * sc) : g.moveTo(o + p[0] * sc, o + p[1] * sc)); g.stroke() }
+      g.font = '15px system-ui'; for (const m of markers) { g.fillStyle = m.col; g.beginPath(); g.arc(o + m.x * sc, o + m.z * sc, 11, 0, 6.3); g.fill(); g.fillText(m.ic, o + m.x * sc, o + m.z * sc + 5) }
+      if (S.wp) { g.fillStyle = '#c06aff'; g.font = '26px system-ui'; g.fillText('📍', o + S.wp[0] * sc, o + S.wp[1] * sc) }
+      const p = cur(); g.save(); g.translate(o + p.x * sc, o + p.z * sc); g.rotate(-(P.inCar ? car.h : P.h) + Math.PI); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 8); g.lineTo(-8, 8); g.fill(); g.restore() };
+    draw(); const pickPt = e => { const r = cv.getBoundingClientRect(), t = e.changedTouches ? e.changedTouches[0] : e, x = ((t.clientX - r.left) / r.width * SZ - o) / sc, z = ((t.clientY - r.top) / r.height * SZ - o) / sc; S.wp = [Math.max(-370, Math.min(370, x)), Math.max(-370, Math.min(370, z))]; setWp(); updGps(true); draw(); sfx.click(); toast('📍 Marca puesta: seguí la línea violeta') };
+    cv.addEventListener('touchstart', e => { e.preventDefault(); pickPt(e) }, { passive: false }); cv.addEventListener('mousedown', pickPt) };
+  G._wpClear = () => { S.wp = null; setWp(); updGps(true); G._map() };
+
 
   // ---------- personajes en la ciudad ----------
   const npcAt = (pt, shirt, name, o) => { const g = W.personMesh(shirt, o), [x, z] = pt; g.position.set(x + 3, 0, z); const lab = W.textSprite(name, { color: '#fff', size: .45, bg: 'rgba(0,0,0,.55)' }); lab.position.y = 3; g.add(lab); scene.add(g); return g };
@@ -480,6 +499,22 @@
   ENV.force = S.set.wx || 'auto'; holdItem();
   ENV.onThunder = d => { if (!AC || !S.set.sound) return; const len = AC.sampleRate * 2.5, b = AC.createBuffer(1, len, AC.sampleRate), x = b.getChannelData(0); let l = 0; for (let i = 0; i < len; i++) { l = (l + .04 * (Math.random() * 2 - 1)) / 1.04; x[i] = l * 6 * Math.pow(1 - i / len, 2) }
     const s = AC.createBufferSource(); s.buffer = b; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400; const g = AC.createGain(); g.gain.value = Math.max(.15, .8 - d / 500); s.connect(f); f.connect(g); g.connect(AC.destination); s.start(AC.currentTime + Math.min(2, d / 340)) };
+  // ================= GPS: ruta por las calles hasta tu marca o la misión =================
+  let gpsPts = [], gpsT = 0, wpMesh = null; const gpsLine = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({ color: 0xc06aff, transparent: true, opacity: .85, depthTest: false })); gpsLine.renderOrder = 9; scene.add(gpsLine);
+  function setWp() { if (wpMesh) scene.remove(wpMesh); wpMesh = S.wp ? W.marker(S.wp[0], S.wp[1], 0xc06aff, '📍 Tu marca') : null }
+  function gpsTarget() { if (S.wp) return S.wp; if (goal && (goal.r || race)) return [goal.x, goal.z]; const m = markers.find(m => m.story); return m ? [m.x, m.z] : null }
+  function updGps(force) { gpsT -= .5; if (gpsT > 0 && !force) return; gpsT = 1; const t = gpsTarget(), c = inside ? null : cur(); gpsPts = [];
+    if (t && c) { if (S.wp && hyp(S.wp[0] - c.x, S.wp[1] - c.z) < 10) { S.wp = null; setWp(); toast('📍 Llegaste a tu marca'); return }
+      const ri = v => Math.max(-4, Math.min(4, Math.round(v / CELL))); let i = ri(c.x), j = ri(c.z); const ti = ri(t[0]), tj = ri(t[1]); gpsPts.push([c.x, c.z]);
+      // andá primero por la calle en la que estás
+      const onX = Math.abs(c.z - Math.round(c.z / CELL) * CELL) < 14; if (onX) { j = Math.round(c.z / CELL); i = ri(c.x + Math.sign(t[0] - c.x) * 40) } else { i = Math.round(c.x / CELL); j = ri(c.z + Math.sign(t[1] - c.z) * 40) }
+      gpsPts.push([i * CELL, j * CELL]); while (i !== ti) { i += Math.sign(ti - i); gpsPts.push([i * CELL, j * CELL]) } while (j !== tj) { j += Math.sign(tj - j); gpsPts.push([i * CELL, j * CELL]) } gpsPts.push(t) }
+    gpsLine.geometry.dispose(); gpsLine.geometry = new T.BufferGeometry().setFromPoints(gpsPts.map(p => new T.Vector3(p[0], .35, p[1]))); gpsLine.visible = gpsPts.length > 1 }
+  setWp();
+  // ================= RADIO =================
+  const radioB = $('radioB'); tapBtn('radioB', () => { audio(); RADIO.init(AC); const s = RADIO.next(); S.radio = RADIO.st; radioB.textContent = s ? '📻' : '🔇'; toast(s ? `📻 ${s.n}` : '📻 Radio apagada', '#c06aff'); save() });
+  RADIO.onSong = s => { if (P.inCar) toast(`📻 ${s.n} · tema nuevo`, '#c06aff') };
+  tapBtn('mapB', () => { sfx.click(); G._map() }); tapBtn('mm', () => { sfx.click(); G._map() });
   // ---------- inicio ----------
   W.spawnTraffic(S.set.q === 'ahorro' ? 16 : 26); CITY.spawnPeds(S.set.q === 'ahorro' ? 16 : 28); ENV.hour = S.hour || 3;
   refreshMarkers();
@@ -495,6 +530,7 @@
     const c = cur(); W.updateTraffic(dt, c.x, c.z, !P.inCar); CITY.updatePeds(dt, c, P.inCar && dr ? { x: car.x, z: car.z, vx: car.vx, vz: car.vz, sp: dr.sp } : null); CITY.update(dt); ENV.update(dt); npcAnim(dt); W.updateParts(dt); updateCops(dt); updateRace(dt); updateFight(dt);
     if (goal && goal.r && hyp(goal.x - c.x, goal.z - c.z) < goal.r && (!goal.needCar || P.inCar)) { const f = goal.ok; goal.r = 0; f() }
     const fadeB = m => { m.userData.ring.rotation.z += dt; const d = hyp(m.position.x - camera.position.x, m.position.z - camera.position.z); m.userData.beam.material.opacity = clamp((d - 10) / 40, .02, .16) }; if (goalMark) fadeB(goalMark); markMeshes.forEach(fadeB);
+    updGps(); if (AC && RADIO.st) RADIO.volume(P.inCar && S.set.sound && !camCine ? .55 : 0);
     actT -= dt; if (actT <= 0) { actT = .15; acts = computeActs(); drawActs() } updCombat(dt); if (inside) G._cashier.userData.anim(dt, 0, G._cashier.userData.robbed ? 'hands' : null); updateCam(dt); hud(dt, dr); if (Math.floor(now / 250) !== Math.floor((now - raw * 1000) / 250)) drawMini(); W.render() }
   requestAnimationFrame(loop);
   setTimeout(() => { const l = $('loading'); if (l) { l.classList.add('out'); setTimeout(() => l.remove(), 500) } }, 200);

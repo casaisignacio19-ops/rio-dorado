@@ -27,11 +27,11 @@ window.VD = (function () {
   };
   // carreras: nodos de esquinas (i,j) → coordenadas i*90, j*90
   const RACES = {
-    pibe: { n: 'Picada del Puerto', who: 'pibe', route: [[1, 3], [3, 3], [3, 1], [1, 1], [1, 3]], skill: .78 },
-    ruso: { n: 'El Rey del Barrio Sur', who: 'ruso', route: [[-4, 0], [0, 0], [0, 4], [-2, 4], [-2, 2], [-4, 2], [-4, 4], [-1, 4], [-1, 0], [-4, 0]], skill: 1.0, cops: 1 },
-    fsur: { n: 'Picada de Barrio Sur', route: [[-4, 1], [-1, 1], [-1, 4], [-4, 4], [-4, 1]], skill: .85, at: [-4, 1] },
-    fcen: { n: 'Picada del Centro', route: [[-4, -1], [0, -1], [0, -4], [-3, -4], [-3, -1], [-4, -1]], skill: .9, at: [-4, -1] },
-    flom: { n: 'Picada de Las Lomas', route: [[1, -1], [4, -1], [4, -4], [1, -4], [1, -1]], skill: .95, at: [1, -1] }
+    pibe: { n: 'Picada del Puerto', who: 'pibe', route: [[1, 3], [3, 3], [3, 1], [1, 1], [1, 3]], skill: .7 },
+    ruso: { n: 'El Rey del Barrio Sur', who: 'ruso', route: [[-4, 0], [0, 0], [0, 4], [-2, 4], [-2, 2], [-4, 2], [-4, 4], [-1, 4], [-1, 0], [-4, 0]], skill: .9, cops: 1 },
+    fsur: { n: 'Picada de Barrio Sur', route: [[-4, 1], [-1, 1], [-1, 4], [-4, 4], [-4, 1]], skill: .78, at: [-4, 1] },
+    fcen: { n: 'Picada del Centro', route: [[-4, -1], [0, -1], [0, -4], [-3, -4], [-3, -1], [-4, -1]], skill: .82, at: [-4, -1] },
+    flom: { n: 'Picada de Las Lomas', route: [[1, -1], [4, -1], [4, -4], [1, -4], [1, -1]], skill: .86, at: [1, -1] }
   };
   const RIVALS = ['Gringo', 'La Turca', 'Chispa', 'Lobo', 'Cacho', 'Mecha', 'Flaco Ruiz', 'Nene Turbo'];
   const FIGHTERS = [
