@@ -126,7 +126,7 @@
   const gkey = (a, b) => a * 1000 + b;
   function rebuildGrid() { grid.clear(); for (const s of W.solids) { if (s.x1 - s.x0 > 2000 || s.z1 - s.z0 > 2000) continue; for (let a = Math.floor(s.x0 / GS); a <= Math.floor(s.x1 / GS); a++) for (let b = Math.floor(s.z0 / GS); b <= Math.floor(s.z1 / GS); b++) { const k = gkey(a, b); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(s) } } gridN = W.solids.length }
   const big = [{ x0: -9999, z0: -9999, x1: 9999, z1: -EDGE }, { x0: -9999, z0: EDGE, x1: 9999, z1: 9999 }, { x0: -9999, z0: -9999, x1: -EDGE, z1: 9999 }, { x0: EDGE, z0: -9999, x1: 9999, z1: 9999 }];
-  W.collide = (x, z, r) => { if (gridN !== W.solids.length) rebuildGrid(); let hit = null; const list = (grid.get(gkey(Math.floor(x / GS), Math.floor(z / GS))) || []).concat(big); const seen = new Set();
+  W.collide = (x, z, r) => { if (gridN !== W.solids.length) rebuildGrid(); let hit = null; const list = (grid.get(gkey(Math.floor(x / GS), Math.floor(z / GS))) || []).concat(x > 1500 && z > 1500 ? [] : big); const seen = new Set();
     for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) { if (!a && !b) continue; const L = grid.get(gkey(Math.floor(x / GS) + a, Math.floor(z / GS) + b)); if (L) for (const s of L) list.push(s) }
     for (const s of list) { if (seen.has(s)) continue; seen.add(s); if (x + r > s.x0 && x - r < s.x1 && z + r > s.z0 && z - r < s.z1) { const dl = x + r - s.x0, dr = s.x1 - (x - r), dt = z + r - s.z0, db = s.z1 - (z - r), m = Math.min(dl, dr, dt, db);
       if (m === dl) { x = s.x0 - r; hit = [-1, 0] } else if (m === dr) { x = s.x1 + r; hit = [1, 0] } else if (m === dt) { z = s.z0 - r; hit = [0, -1] } else { z = s.z1 + r; hit = [0, 1] } } } return { x, z, hit } };
