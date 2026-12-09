@@ -107,20 +107,20 @@
   // ---------- policía ----------
   const cops = []; let starT = 0, bustT = 0;
   G.addStar = n => { S.stars = clamp(S.stars + n, 0, 5); starT = 0; if (n > 0) { toast(`🚨 ${'★'.repeat(S.stars)} ¡La policía te busca!`, '#ff5a5a'); sfx.bad() } };
-  function spawnCop() { const p = cur(), a = Math.random() * 6.28, [x, z] = W.snapRoad(p.x + Math.cos(a) * 110, p.z + Math.sin(a) * 110); const g = W.policeMesh(); scene.add(g); cops.push({ g, x: clamp(x, -350, 350), z: clamp(z, -350, 350), h: 0, v: 0 }) }
+  function spawnCop() { const p = cur(), a = Math.random() * 6.28, [x, z] = W.snapRoad(p.x + Math.cos(a) * 150, p.z + Math.sin(a) * 150); const g = W.policeMesh(); scene.add(g); cops.push({ g, x: clamp(x, -350, 350), z: clamp(z, -350, 350), h: 0, v: 0, grace: 3 }) }
   function updateCops(dt) { if (inside || mansionIn) return; const p = cur(), want = S.stars ? Math.min(6, S.stars + 1) : 0;
     while (cops.length < want) spawnCop(); while (cops.length > want) { const c = cops.pop(); scene.remove(c.g) }
     let near = 999; const st = car ? stats(car.id) : { vmax: 20 };
     for (const c of cops) { const tx = p.x + (car && P.inCar ? car.vx * .6 : 0), tz = p.z + (car && P.inCar ? car.vz * .6 : 0), d = hyp(tx - c.x, tz - c.z), th = Math.atan2(tx - c.x, tz - c.z);
-      c.h += clamp(angDiff(c.h, th), -dt * 2.6, dt * 2.6); const top = Math.min(st.vmax * .84 + S.stars * 2, 70); c.v += ((c.dis > 0 ? 0 : d > 8 ? top : 4) - c.v) * dt * 1.2; if (c.dis > 0) { c.dis -= dt; if (Math.random() < .2) W.puff(c.x, 1.4, c.z, 0x333333, 1, 1, 1, 1) }
+      c.h += clamp(angDiff(c.h, th), -dt * 2.6, dt * 2.6); const top = Math.min(st.vmax * .7 + S.stars * .8, 50) * (c.grace > 0 ? 0 : 1); c.grace = Math.max(0, (c.grace || 0) - dt); c.v += ((c.dis > 0 ? 0 : d > 8 ? top : 4) - c.v) * dt * 1.2; if (c.dis > 0) { c.dis -= dt; if (Math.random() < .2) W.puff(c.x, 1.4, c.z, 0x333333, 1, 1, 1, 1) }
       let nx = c.x + Math.sin(c.h) * c.v * dt, nz = c.z + Math.cos(c.h) * c.v * dt; const col = W.collide(nx, nz, 1.8); if (col.hit) { c.v *= .5; c.h += (Math.random() - .5) * 1.5 } c.x = col.x; c.z = col.z;
       c.g.position.set(c.x, 0, c.z); c.g.rotation.y = c.h; const on = Math.floor(W.time() * 6) % 2; c.g.userData.siren[0].visible = !!on; c.g.userData.siren[1].visible = !on; near = Math.min(near, hyp(p.x - c.x, p.z - c.z));
-      if (car && P.inCar && hyp(car.x - c.x, car.z - c.z) < 3.6) { const k = .5; car.vx *= k; car.vz *= k; car.v *= k; c.v *= .3; if (Math.random() < .03) W.puff(c.x, 1, c.z, 0xffd050, 3, 3, .3, .5) } }
+      c.bump = Math.max(0, (c.bump || 0) - dt); if (car && P.inCar && hyp(car.x - c.x, car.z - c.z) < 3.6 && !c.bump) { c.bump = 1.2; const k = .75; car.vx *= k; car.vz *= k; c.v *= .2; shake = .3; sfx.crash(); if (Math.random() < .03) W.puff(c.x, 1, c.z, 0xffd050, 3, 3, .3, .5) } }
     if (!S.stars) return;
     // escapar: lejos de todos por 9 s
-    if (near > 110) { starT += dt; if (starT > 9) { starT = 0; S.stars--; toast(S.stars ? `Quedan ${'★'.repeat(S.stars)}` : '😮‍💨 ¡Los perdiste!', '#5fd16a'); if (!S.stars) sfx.win() } } else starT = 0;
+    if (near > 70) { starT += dt; if (starT > 5) { starT = 0; S.stars--; toast(S.stars ? `Quedan ${'★'.repeat(S.stars)}` : '😮‍💨 ¡Los perdiste!', '#5fd16a'); if (!S.stars) sfx.win() } } else starT = 0;
     // atrapado: quieto con un patrullero al lado
-    const spd = P.inCar && car ? hyp(car.vx, car.vz) : 3; if (near < 7 && spd < 3) { bustT += dt; if (bustT > 2.4) busted() } else bustT = Math.max(0, bustT - dt);
+    const spd = P.inCar && car ? hyp(car.vx, car.vz) : 3; if (near < 6 && spd < 2) { bustT += dt; $('trick').innerHTML = `<b style="color:#ff5a5a">🚔 ¡TE ESTÁN AGARRANDO!</b>¡Arrancá! ${Math.round(bustT / 4.5 * 100)}%`; $('trick').className = 'on'; if (bustT > 4.5) { $('trick').className = ''; busted() } } else if (bustT > 0) { bustT = Math.max(0, bustT - dt * 2); if (!bustT) $('trick').className = '' }
     sirenT -= dt; if (sirenT <= 0 && near < 120) { sirenT = .5; tone(Math.floor(W.time() * 2) % 2 ? 900 : 700, .45, 'sine', .035 * (1 - near / 130)) } }
   function busted() { bustT = 0; const fine = Math.max(100, Math.round(S.money * .1)); S.money = Math.max(0, S.money - fine); S.stars = 0; big('🚔 ¡TE AGARRARON!', `Multa: $${fmt(fine)}`, '#ff5a5a'); sfx.bad(); failCur && failCur('busted');
     const h = P_.home; if (car) { car.x = P_.taller[0]; car.z = P_.taller[1] + 8; car.v = car.vx = car.vz = 0 } P.inCar = false; P.x = h[0]; P.z = h[1] - 2; snapCam = true; save() }
@@ -410,7 +410,8 @@
       big('💽 ¡EL DISCO!', miss ? 'Sonó la alarma' : 'Ni un ruido', '#c06aff'); S.disk = 1; save();
       await talk([['narr', 'Adentro no hay plata ni joyas. Solo un disco duro negro con una etiqueta: "QUINTA 19 — NO COPIAR".'], ['yo', '¿Esto vale millones?'], ['narr', '🚨 Se escuchan sirenas. Alguien llamó a la policía.']]);
       await new Promise(r => fade(() => { mansionIn = false; P.x = m.door[0] - 8; P.z = m.door[1]; snapCam = true; r() }));
-      if (ownCar) { const [rx, rz] = W.snapRoad(m.x - 6, m.z + 10); ownCar.x = rx; ownCar.z = rz; ownCar.vx = ownCar.vz = 0; ownCar.g.position.set(rx, 0, rz); car = ownCar }
+      { const [rx, rz] = W.snapRoad(m.x - 6, m.z + 10); if (S.cars.monarca) { makeCar('monarca', rx, rz, 0); S.car = 'monarca' } else if (ownCar) { ownCar.x = rx; ownCar.z = rz; ownCar.vx = ownCar.vz = 0; ownCar.g.position.set(rx, 0, rz); car = ownCar } }
+      await talk([['narr', '🚙 La Monarca te espera en la calle, al lado del portón. ¡Corré, subite y perdé a la policía!']]);
       G.addStar(3); await loseCops();
       await goTo(...P_.galpon, 'Llevá el disco al Galpón 9', { label: '📦 Galpón 9', r: 9 }); clearGoal();
       $('card').innerHTML = '<small>VIDA RÁPIDA</small><b>FIN DEL ACTO 2</b><span>Acto 3: Vida Rápida</span>'; $('card').className = 'on'; sfx.win(); await new Promise(r => setTimeout(r, 4200)); $('card').className = '' } },
