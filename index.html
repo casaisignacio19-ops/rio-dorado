@@ -121,6 +121,7 @@ body.menu #panel{justify-content:flex-end;padding-right:4vw;background:rgba(0,0,
 #trick{position:fixed;z-index:6;left:50%;top:32%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;text-align:center;font:900 22px system-ui;color:#fff;text-shadow:0 2px 0 #000,0 0 14px rgba(255,120,40,.8);transition:.18s}#trick b{display:block;font-size:15px;color:#ffb03a;letter-spacing:1px}#trick.on{opacity:1;transform:translate(-50%,-50%) scale(1)}#trick.pay{color:#6dff8a}
 .mpop{position:fixed;z-index:13;left:calc(env(safe-area-inset-left) + 14px);top:calc(env(safe-area-inset-top) + 40px);font:900 22px system-ui;color:#6dff8a;text-shadow:0 2px 0 #000;pointer-events:none;animation:mp 1.4s forwards}@keyframes mp{0%{opacity:0;transform:translateY(10px) scale(.7)}15%{opacity:1;transform:translateY(0) scale(1.15)}30%{transform:scale(1)}100%{opacity:0;transform:translateY(-26px)}}
 #money.up{color:#8dffa0;transform:scale(1.08);transition:.1s}
+#roll{position:fixed;inset:0;z-index:30;background:#000;overflow:hidden;color:#fff;text-align:center;font:600 15px system-ui}#roll>div{position:absolute;left:0;right:0;top:100%;animation:roll 22s linear forwards;line-height:1.5}@keyframes roll{to{transform:translateY(-230%)}}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -145,14 +146,14 @@ body.menu #panel{justify-content:flex-end;padding-right:4vw;background:rgba(0,0,
 <div id="fight"></div><div id="card"></div>
 <script>setTimeout(function(){var l=document.getElementById("loading");if(l&&!l.classList.contains("out"))document.getElementById("ldTxt").innerHTML='Está tardando…<br><br><button onclick="location.reload()" style="font-size:16px;padding:8px 16px;border-radius:10px">Tocá para recargar</button>'},14000);window.addEventListener("error",function(e){var t=document.getElementById("ldTxt");if(t)t.textContent="Error: "+e.message})</script>
 <script src="three.min.js"></script>
-<script src="data.js?v=37"></script>
-<script src="models.js?v=37"></script>
-<script src="world.js?v=37"></script>
-<script src="city.js?v=37"></script>
-<script src="env.js?v=37"></script>
-<script src="radio.js?v=37"></script>
-<script src="game.js?v=37"></script>
+<script src="data.js?v=38"></script>
+<script src="models.js?v=38"></script>
+<script src="world.js?v=38"></script>
+<script src="city.js?v=38"></script>
+<script src="env.js?v=38"></script>
+<script src="radio.js?v=38"></script>
+<script src="game.js?v=38"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('./sw.js')})</script>
-<script>window.VR_VER=37;(function(){function chk(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j.v>window.VR_VER){var k='vrUpd'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1);try{window.G&&G.save&&G.save()}catch(e){}var go=function(){location.reload()};if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(function(g){g?g.update().then(go,go):go()},go);else go()}}).catch(function(){})}chk();document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,120000)})();</script>
+<script>window.VR_VER=38;(function(){function chk(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j.v>window.VR_VER){var k='vrUpd'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1);try{window.G&&G.save&&G.save()}catch(e){}var go=function(){location.reload()};if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(function(g){g?g.update().then(go,go):go()},go);else go()}}).catch(function(){})}chk();document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,120000)})();</script>
 </body>
 </html>

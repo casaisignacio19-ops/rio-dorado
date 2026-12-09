@@ -19,7 +19,8 @@
 
   const { scene, camera } = W.init(S.set.q); CITY.init(); ENV.init();
   const LOC = (i, j, side) => { const cx = (i + .5) * CELL, cz = (j + .5) * CELL; return side === 's' ? [cx, (j + 1) * CELL - 9] : side === 'n' ? [cx, j * CELL + 9] : side === 'e' ? [(i + 1) * CELL - 9, cz] : [i * CELL + 9, cz] };
-  const P_ = { home: LOC(-2, 1, 'n'), taller: LOC(-1, 1, 'e'), galpon: LOC(1, 2, 'w'), conce: LOC(-2, -2, 's'), bar: LOC(-1, -1, 's'), rulo: LOC(2, 3, 'n'), inmo: LOC(-1, -2, 'e'), ruso: LOC(-3, 0, 'e') };
+  const P_ = { home: LOC(-2, 1, 'n'), taller: LOC(-1, 1, 'e'), galpon: LOC(1, 2, 'w'), conce: LOC(-2, -2, 's'), bar: LOC(-1, -1, 's'), rulo: LOC(2, 3, 'n'), inmo: LOC(-1, -2, 'e'), ruso: LOC(-3, 0, 'e'), ropa: [-135, -88], parking: [-225, -135], hotel: LOC(3, 1, 'w'), diario: LOC(-2, -4, 's'), plaza: LOC(0, 0, 'n') };
+  Object.defineProperty(P_, 'mansion', { get: () => [W.mansion.x, W.mansion.z] });
   G.P = P_;
 
   S.look = Object.assign({ skin: 0xe0b090, hair: 0x1a1210, bald: false, female: false }, S.look || {});
@@ -74,7 +75,7 @@
   G.toast = toast; G.big = big;
   let talking = null;
   function talk(lines) { return new Promise(ok => { talking = { lines: lines.slice(), ok }; nextLine() }) }
-  const VOICE = { yo: [230, 'triangle'], tano: [150, 'square'], rulo: [255, 'square'], pibe: [340, 'square'], ruso: [118, 'sawtooth'], toro: [100, 'sawtooth'], bar: [290, 'triangle'], cana: [200, 'square'] };
+  const VOICE = { yo: [230, 'triangle'], tano: [150, 'square'], rulo: [255, 'square'], pibe: [340, 'square'], ruso: [118, 'sawtooth'], toro: [100, 'sawtooth'], bar: [290, 'triangle'], cana: [200, 'square'], lucia: [310, 'triangle'] };
   function blip(who) { const v = VOICE[who]; if (!AC || !v || !S.set.sound) return; const t = AC.currentTime, o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain();
     o.type = v[1]; o.frequency.setValueAtTime(v[0] * (1 + (Math.random() - .5) * .45), t); o.frequency.linearRampToValueAtTime(v[0] * (1 + (Math.random() - .5) * .3), t + .06); f.type = 'bandpass'; f.frequency.value = 900 + Math.random() * 700; f.Q.value = 3;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09, t + .008); g.gain.exponentialRampToValueAtTime(.001, t + .07); o.connect(f); f.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .09) }
@@ -82,9 +83,15 @@
   function nextLine() { const t = talking; if (!t) return; if (typing) { clearInterval(typing.iv); $('dlgP').textContent = typing.txt; typing = null; return }
     const l = t.lines.shift(); if (!l) { $('dlg').className = ''; talking = null; t.ok(); return } const w = D.WHO[l[0]] || D.WHO.narr;
     $('dlg').innerHTML = `<div class="pt">${w.ic}</div><div class="tx">${w.n ? `<b style="color:${w.c}">${w.n}</b>` : ''}<p id="dlgP"></p><small>tocá para seguir ▸</small></div>`; $('dlg').className = 'on';
-    const txt = l[1].replace(/<[^>]+>/g, ''); let k = 0; if (l[0] === 'tel') tone(1400, .08, 'square', .05);
+    const txt = l[1].replace(/<[^>]+>/g, ''); let k = 0; dlgT0 = performance.now(); if (l[0] === 'tel') tone(1400, .08, 'square', .05);
     typing = { txt, iv: setInterval(() => { k++; $('dlgP').textContent = txt.slice(0, k); const ch = txt[k - 1]; if (ch && /[a-záéíóúñ0-9]/i.test(ch) && k % 2) blip(l[0]); if (k >= txt.length) { clearInterval(typing.iv); typing = null } }, 26) } }
-  $('dlg').addEventListener('click', nextLine);
+  // un mismo toque (el que abrió el diálogo) no puede saltar el texto: hay que esperar un instante
+  let dlgT0 = 0; const dlgTap = e => { if (e) e.preventDefault(); audio(); if (performance.now() - dlgT0 < 450) return; nextLine() };
+  $('dlg').addEventListener('touchstart', dlgTap, { passive: false }); $('dlg').addEventListener('click', () => { if (performance.now() - lastTouch > 800) dlgTap() });
+  let lastTouch = 0; addEventListener('touchstart', () => { lastTouch = performance.now(); unlockAudio() }, { passive: true, capture: true }); addEventListener('mousedown', unlockAudio, { capture: true });
+  // iPhone: con la llave de silencio, Safari calla el audio web. Este truco lo pasa a modo "reproducción" (como un video).
+  let unlocked = false; function unlockAudio() { audio(); if (AC && AC.state !== 'running') AC.resume(); if (unlocked) return; unlocked = true; try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (e) { }
+    try { const a = document.createElement('audio'); a.setAttribute('playsinline', ''); a.loop = true; a.volume = .01; const n = 8000, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true); a.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); a.play().catch(() => { }) } catch (e) { } }
   let openP = null;
   const panel = (title, html) => { openP = title; $('pt').textContent = title; $('pb').innerHTML = html; $('panel').classList.add('on') };
   G.close = () => { openP = null; $('panel').classList.remove('on'); if (panelClose) { const f = panelClose; panelClose = null; f() } };
@@ -101,7 +108,7 @@
   const cops = []; let starT = 0, bustT = 0;
   G.addStar = n => { S.stars = clamp(S.stars + n, 0, 5); starT = 0; if (n > 0) { toast(`🚨 ${'★'.repeat(S.stars)} ¡La policía te busca!`, '#ff5a5a'); sfx.bad() } };
   function spawnCop() { const p = cur(), a = Math.random() * 6.28, [x, z] = W.snapRoad(p.x + Math.cos(a) * 110, p.z + Math.sin(a) * 110); const g = W.policeMesh(); scene.add(g); cops.push({ g, x: clamp(x, -350, 350), z: clamp(z, -350, 350), h: 0, v: 0 }) }
-  function updateCops(dt) { if (inside) return; const p = cur(), want = S.stars ? Math.min(4, S.stars + 1) : 0;
+  function updateCops(dt) { if (inside || mansionIn) return; const p = cur(), want = S.stars ? Math.min(6, S.stars + 1) : 0;
     while (cops.length < want) spawnCop(); while (cops.length > want) { const c = cops.pop(); scene.remove(c.g) }
     let near = 999; const st = car ? stats(car.id) : { vmax: 20 };
     for (const c of cops) { const tx = p.x + (car && P.inCar ? car.vx * .6 : 0), tz = p.z + (car && P.inCar ? car.vz * .6 : 0), d = hyp(tx - c.x, tz - c.z), th = Math.atan2(tx - c.x, tz - c.z);
@@ -211,7 +218,7 @@
     if (S.m >= 2) add(...P_.taller, 0x5fff8a, '🔧', 'Taller', () => tallerShop());
     add(...P_.conce, 0x9ad0ff, '🚗', 'Autos', () => dealer());
     add(...P_.inmo, 0xc070ff, '🏠', 'Casas', () => houses());
-    if (S.m >= 5) for (const k of ['fsur', 'fcen', 'flom']) { const r = D.RACES[k], [i, j] = r.at; add(i * CELL + 0, j * CELL + 14, 0xff9a2a, '🏁', r.n, () => freeRace(k)) }
+    if (S.m >= 2) for (const k of ['fsur', 'fcen', 'flom']) { const r = D.RACES[k], [i, j] = r.at; add(i * CELL + 0, j * CELL + 14, 0xff9a2a, '🏁', r.n, () => freeRace(k)) }
     if (S.m > 3) add(...P_.bar, 0x4ff0ff, '📦', 'Encargos', () => freeDelivery());
     if (S.m > 4) add(...P_.galpon, 0xff5a5a, '🥊', 'Peleas', () => fightMenu());
     for (const [x, z] of CITY.gas) add(x, z, 0x5ab0ff, '⛽', 'Nafta', () => gasStation(), { r: 12 });
@@ -228,6 +235,97 @@
 
   // ================= HISTORIA: ACTO 1 =================
   let activeMission = null, carMark = null;
+  // ================= ACCIÓN DE LA HISTORIA: enemigos, persecuciones, caja fuerte, disco =================
+  const ticks = new Set(); // funciones que corren cada frame mientras dura algo de la historia
+  const foes = [];
+  function foeSay(f, txt) { if (f.bub) f.g.remove(f.bub); const s = W.textSprite(txt, { color: '#fff', size: .34, bg: 'rgba(120,0,0,.7)' }); s.position.y = 2.4; f.g.add(s); f.bub = s; setTimeout(() => { if (f.bub === s) { f.g.remove(s); f.bub = null } }, 1800) }
+  function spawnFoe(x, z, o = {}) { const g = VM.person({ shirt: o.shirt || 0x15151a, pants: 0x101012, skin: pick([0xe0b090, 0xc08a60, 0x8a5a3a]), hair: 0x111111, shoes: 0x111111 }); g.position.set(x, 0, z); scene.add(g);
+    const f = { g, x, z, h: o.h || 0, hp: o.hp || 2, gun: !!o.gun, sight: o.sight || 15, patrol: o.patrol, pi: 0, atk: 1.2 + Math.random(), alert: !!o.alert, dmg: o.dmg || 7, down: false };
+    if (o.gun) { const gm = new T.Mesh(new T.BoxGeometry(.08, .14, .34), new T.MeshLambertMaterial({ color: 0x111111 })); gm.position.set(0, -.38, .12); g.userData.hand.add(gm) } foes.push(f); return f }
+  function clearFoes() { for (const f of foes) scene.remove(f.g); foes.length = 0 }
+  const foesLeft = () => foes.filter(f => !f.down).length;
+  function hitFoe(f, dmg) { f.hp -= dmg; f.alert = true; sfx.hit(); W.puff(f.x, 1.2, f.z, 0xffffff, 3, 2, .3, .4); if (f.hp <= 0 && !f.down) { f.down = true; if (f.bub) f.g.remove(f.bub); trick('💥 ¡AL PISO!', foesLeft() ? `Quedan ${foesLeft()}` : '¡Limpio!'); G.skill('fuerza', 2) } else foeSay(f, pick(['¡Ay!', '¡Te voy a matar!', '¡Agárrenlo!'])) }
+  function updFoes(dt) { for (const f of foes) { if (f.down) { f.g.rotation.x += (-Math.PI / 2 - f.g.rotation.x) * Math.min(1, dt * 8); f.g.position.y = .28; continue }
+      const dx = P.x - f.x, dz = P.z - f.z, d = hyp(dx, dz), sight = S.disguise && !f.alert ? 5 : f.sight;
+      if (!f.alert && !P.inCar && d < sight) { f.alert = true; foeSay(f, pick(['¡Eh! ¡Vos!', '¡Alto ahí!', '¡Intruso!', '¡Lo encontré!'])); for (const o of foes) if (!o.alert && hyp(o.x - f.x, o.z - f.z) < 22) o.alert = true }
+      let sp = 0, ex = null;
+      if (f.alert && !P.inCar) { f.h = Math.atan2(dx, dz); const range = f.gun ? 13 : 1.4; if (d > range) sp = f.gun ? 2.4 : 4.6; f.atk -= dt;
+        if (d <= range + .4 && f.atk <= 0) { f.atk = f.gun ? 1.5 : 1.25; if (f.gun) { tracer(f.x + Math.sin(f.h) * .6, 1.45, f.z + Math.cos(f.h) * .6, P.x, 1.2, P.z); tone(180, .1, 'square', .14, -80); if (Math.random() < .5) { G.hurt(f.dmg, 'Te dieron un tiro'); shake = .25 } } else { G.hurt(f.dmg, 'Te dieron una paliza'); sfx.hit(); shake = .25 } }
+        ex = f.gun ? 'aim' : f.atk > .95 ? (f.atk - .95) / .3 : null }
+      else if (f.patrol) { const t = f.patrol[f.pi], tx = t[0] - f.x, tz = t[1] - f.z; if (hyp(tx, tz) < 1) f.pi = (f.pi + 1) % f.patrol.length; else { f.h = Math.atan2(tx, tz); sp = 1.4 } }
+      if (sp) { const c = W.collide(f.x + Math.sin(f.h) * sp * dt, f.z + Math.cos(f.h) * sp * dt, .4); f.x = c.x; f.z = c.z }
+      f.g.position.set(f.x, 0, f.z); f.g.rotation.y = f.h; f.g.userData.anim(dt, sp, ex) } }
+  // pegarle o dispararle a un enemigo (lo usa G.attack antes que a la gente común)
+  function attackFoes(pistol, reach) { const fx = Math.sin(P.h), fz = Math.cos(P.h); let best = null, bs = pistol ? .86 - S.sk.punteria * .0015 : .2, bd = reach;
+    for (const f of foes) { if (f.down) continue; const dx = f.x - P.x, dz = f.z - P.z, d = hyp(dx, dz); if (d > bd || d < .3) continue; const dot = (dx * fx + dz * fz) / d; if (pistol ? dot > bs : dot > bs) { if (pistol) bs = dot; else bd = d; best = f } }
+    if (!best) return false; if (pistol) { tracer(P.x + fx * .6, 1.45, P.z + fz * .6, best.x, 1.2, best.z); hitFoe(best, 2) } else { const f = best; P.h = Math.atan2(f.x - P.x, f.z - P.z); setTimeout(() => hitFoe(f, S.wpn === 'bate' ? 2 : 1 + (S.sk.fuerza >= 50 ? 1 : 0)), 120) } return true }
+  function fightFoes(txt) { return new Promise((ok, no) => { const f = () => { if (!goal) goal = { x: P.x, z: P.z, r: 0, text: '' }; goal.text = `${txt} · quedan ${foesLeft()}`; const a = foes.find(o => !o.down); if (a) { goal.x = a.x; goal.z = a.z } if (!foesLeft()) { ticks.delete(f); failCur = null; goal = null; ok() } }; ticks.add(f); failCur = () => { ticks.delete(f); clearFoes(); no('lose') } }) }
+
+  // autos que te persiguen (seguridad, matones)
+  const hunters = [];
+  function spawnHunter(x, z, o = {}) { const g = W.carMesh(o.type || 'suv', o.col || 0x0c0c10); scene.add(g); const h = { g, x, z, h: 0, v: 0, hit: 0 }; hunters.push(h); return h }
+  function clearHunters() { for (const h of hunters) scene.remove(h.g); hunters.length = 0 }
+  function updHunters(dt) { if (!hunters.length) return; const p = cur(), st = car ? stats(car.id) : { vmax: 30 };
+    for (const c of hunters) { const tx = p.x + (P.inCar && car ? car.vx * .5 : 0), tz = p.z + (P.inCar && car ? car.vz * .5 : 0), d = hyp(tx - c.x, tz - c.z); c.h += clamp(angDiff(c.h, Math.atan2(tx - c.x, tz - c.z)), -dt * 2.4, dt * 2.4);
+      const top = Math.min(st.vmax * .86, 52); c.v += ((d > 7 ? top : 5) - c.v) * dt * 1.1; const col = W.collide(c.x + Math.sin(c.h) * c.v * dt, c.z + Math.cos(c.h) * c.v * dt, 1.8); if (col.hit) { c.v *= .5; c.h += (Math.random() - .5) * 1.4 } c.x = col.x; c.z = col.z; c.hit = Math.max(0, c.hit - dt);
+      c.g.position.set(c.x, 0, c.z); c.g.rotation.y = c.h; c.g.userData.wheels && c.g.userData.wheels.forEach(w => w.w.rotation.x += c.v * dt / .36);
+      if (P.inCar && car && hyp(car.x - c.x, car.z - c.z) < 3.6 && c.hit <= 0) { c.hit = 1.2; car.vx *= .55; car.vz *= .55; G.hurt(5, 'Te chocaron hasta desmayarte'); shake = .45; sfx.crash() }
+      if (!P.inCar && hyp(P.x - c.x, P.z - c.z) < 2.6 && c.v > 8 && c.hit <= 0) { c.hit = 1.5; G.hurt(30, 'Te atropellaron') } } }
+  function escapeHunters(n, txt, o = {}) { return new Promise((ok, no) => { const p = cur(); for (let k = 0; k < n; k++) { const a = Math.random() * 6.28, [x, z] = W.snapRoad(clamp(p.x + Math.cos(a) * (o.d || 70), -350, 350), clamp(p.z + Math.sin(a) * (o.d || 70), -350, 350)); spawnHunter(x, z, o) }
+      let far = 0; const f = dt => { const c = cur(); let near = 999, nh = null; for (const h of hunters) { const d = hyp(h.x - c.x, h.z - c.z); if (d < near) { near = d; nh = h } } far = near > (o.dist || 140) ? far + dt : Math.max(0, far - dt * 2);
+        goal = { x: nh.x, z: nh.z, r: 0, text: `${txt} · ${far > 0 ? `perdiéndolos ${Math.min(100, Math.round(far / (o.secs || 6) * 100))}%` : 'alejate más'}`, ok() { } };
+        if (far >= (o.secs || 6)) { ticks.delete(f); failCur = null; goal = null; clearHunters(); trick('😮‍💨 ¡LOS PERDISTE!', ''); sfx.win(); ok() } };
+      ticks.add(f); failCur = () => { ticks.delete(f); clearHunters(); no('lose') } }) }
+
+  // un auto que se escapa: chocalo hasta que pare
+  function chaseCar(o) { return new Promise((ok, no) => { const g = W.carMesh(o.type || 'van', o.col || 0xf0f0f0); scene.add(g); const [x0, z0] = W.snapRoad(o.at[0], o.at[1]);
+      const t = { g, x: x0, z: z0, h: 0, v: 0, hits: 0, stun: 0, node: null, prev: null, go: false }; let lost = 0; const need = o.need || 3, CELLc = 90;
+      const pickNode = () => { const i = Math.round(t.x / CELLc), j = Math.round(t.z / CELLc), c = cur(), opts = [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]].filter(([a, b]) => Math.abs(a) <= 4 && Math.abs(b) <= 4 && !(t.prev && t.prev[0] === a && t.prev[1] === b));
+        opts.sort((A, B) => hyp(B[0] * CELLc - c.x, B[1] * CELLc - c.z) - hyp(A[0] * CELLc - c.x, A[1] * CELLc - c.z) + (Math.random() - .5) * 120); t.prev = [i, j]; t.node = [opts[0][0] * CELLc, opts[0][1] * CELLc] };
+      const f = dt => { const c = cur(), d = hyp(t.x - c.x, t.z - c.z);
+        if (!t.go) { goal = { x: t.x, z: t.z, r: .001, text: `${o.text} · acercate`, ok() { } }; if (d < 45) { t.go = true; trick('🚨 ¡TE VIO!', '¡Chocalo hasta que pare!'); pickNode() } }
+        else { if (!t.node || hyp(t.node[0] - t.x, t.node[1] - t.z) < 7) pickNode(); const th = Math.atan2(t.node[0] - t.x, t.node[1] - t.z), turn = Math.abs(angDiff(t.h, th));
+          t.h += clamp(angDiff(t.h, th), -dt * 2.8, dt * 2.8); const rub = d > 90 ? .72 : d > 50 ? .9 : 1.04, top = (turn > .5 ? 13 : o.top || 28) * rub * (t.stun > 0 ? .35 : 1) * (1 - t.hits * .08);
+          t.v += (top - t.v) * dt * 1.6; const col = W.collide(t.x + Math.sin(t.h) * t.v * dt, t.z + Math.cos(t.h) * t.v * dt, 1.6); if (col.hit) t.v *= .6; t.x = col.x; t.z = col.z; t.stun = Math.max(0, t.stun - dt);
+          if (P.inCar && car && d < 4.3 && t.stun <= 0) { t.hits++; t.stun = 1.4; t.v *= .3; car.vx *= .7; car.vz *= .7; sfx.crash(); shake = .5; W.puff(t.x, 1, t.z, 0xffd050, 6, 3, .4, .5); trick(`💥 ¡LE DISTE! ${t.hits}/${need}`, t.hits < need ? 'Otra vez' : '¡Se clavó!');
+            if (t.hits >= need) { ticks.delete(f); failCur = null; goal = null; t.v = 0; W.puff(t.x, 1.4, t.z, 0x333333, 10, 2, 1.5, 1); ok(t); return } }
+          lost = d > 230 ? lost + dt : 0; if (lost > 5) { ticks.delete(f); scene.remove(g); goal = null; big('💨 Se escapó', '', '#ff5a5a'); sfx.bad(); no('lose'); return }
+          goal = { x: t.x, z: t.z, r: .001, text: `${o.text} · 💥 ${t.hits}/${need}${d > 120 ? ' · ¡se te escapa!' : ''}`, ok() { } } }
+        g.position.set(t.x, 0, t.z); g.rotation.y = t.h; g.userData.wheels && g.userData.wheels.forEach(w => w.w.rotation.x += t.v * dt / .36) };
+      ticks.add(f); t.remove = () => scene.remove(g); failCur = () => { ticks.delete(f); scene.remove(g); no('lose') } }) }
+
+  // quedarse en un punto unos segundos (fotos, vigilar)
+  function holdSpot(x, z, txt, secs = 2.5) { return new Promise(ok => { const mk = W.marker(x, z, 0x5ac8ff, '📸'); let t = 0; const f = dt => { const d = hyp(P.x - x, P.z - z); goal = { x, z, r: .001, text: txt, ok() { } };
+      if (d < 4 && !P.inCar) { t += dt; $('trick').innerHTML = `<b>📸 SACANDO FOTO</b>${Math.min(100, Math.round(t / secs * 100))}%`; $('trick').className = 'on' } else t = Math.max(0, t - dt);
+      if (t >= secs) { ticks.delete(f); scene.remove(mk); goal = null; $('fade').className = 'on'; tone(2400, .05, 'square', .08); setTimeout(() => $('fade').className = '', 90); trick('📸 ¡FOTO!', ''); ok() } }; ticks.add(f) }) }
+  function loseCops() { return new Promise((ok, no) => { const f = () => { if (!goal || goal.cops) goal = { x: cur().x, z: cur().z, r: 0, text: `🚨 Perdé a la policía (${'★'.repeat(S.stars)})`, cops: 1, ok() { } }; if (!S.stars) { ticks.delete(f); failCur = null; goal = null; ok() } }; ticks.add(f); failCur = () => { ticks.delete(f); no('lose') } }) }
+
+  // caja fuerte: tocá cuando la aguja está en lo verde, 3 veces
+  function crackSafe() { return new Promise(ok => { let stage = 0, pos = 0, dir = 1, zone = rnd(.25, .7), alive = true, misses = 0;
+      panel('🔐 Caja fuerte', `<p class="mut">Tocá <b>ABRIR</b> cuando la aguja esté en lo verde. Necesitás 3.</p><div style="position:relative;height:40px;border-radius:10px;background:#1a1a22;overflow:hidden;margin:12px 0;border:2px solid #555"><i id="szone" style="position:absolute;top:0;bottom:0;background:linear-gradient(#5fff8a,#2aa050)"></i><b id="sneedle" style="position:absolute;top:-3px;bottom:-3px;width:5px;background:#fff;box-shadow:0 0 10px #fff"></b></div><div id="spips" style="text-align:center;font-size:26px;letter-spacing:8px">○○○</div><button class="big" id="sbtn" style="background:#ffd23f;color:#000;font-size:20px">ABRIR</button>`);
+      $('px').style.display = 'none'; const w = () => .2 - stage * .045;
+      const draw = () => { $('szone').style.left = zone * 100 + '%'; $('szone').style.width = w() * 100 + '%'; $('spips').textContent = '●'.repeat(stage) + '○'.repeat(3 - stage) };
+      draw(); let last = performance.now(); const anim = now => { if (!alive) return; const dt = Math.min(.05, (now - last) / 1000); last = now; pos += dir * dt * (.7 + stage * .35); if (pos > 1) { pos = 1; dir = -1 } if (pos < 0) { pos = 0; dir = 1 } $('sneedle').style.left = `calc(${pos * 100}% - 2px)`; requestAnimationFrame(anim) }; requestAnimationFrame(anim);
+      $('sbtn').addEventListener('touchstart', e => { e.preventDefault(); press() }, { passive: false }); $('sbtn').onclick = press;
+      function press() { if (pos >= zone && pos <= zone + w()) { stage++; tone(600 + stage * 300, .12, 'square', .1); shake = .1; if (stage >= 3) { alive = false; tone(1500, .3, 'sine', .12, 0, .1); $('px').style.display = ''; setTimeout(() => { G.close(); ok(misses) }, 350); return } zone = rnd(.1, .75) } else { misses++; tone(120, .25, 'sawtooth', .14); $('sbtn').style.background = '#ff5a5a'; setTimeout(() => $('sbtn').style.background = '#ffd23f', 200) } draw() } }) }
+
+  // el contenido del disco: se insinúa, no se muestra todo
+  function partyPhoto(seed) { const cv = document.createElement('canvas'); cv.width = 240; cv.height = 150; const x = cv.getContext('2d'); let s = seed; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+    x.fillStyle = '#120a1a'; x.fillRect(0, 0, 240, 150); for (let i = 0; i < 6; i++) { const gr = x.createRadialGradient(r() * 240, r() * 60, 2, r() * 240, r() * 60, 60); gr.addColorStop(0, ['rgba(255,80,200,.7)', 'rgba(80,160,255,.7)', 'rgba(255,200,80,.7)'][i % 3]); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 240, 150) }
+    for (let i = 0; i < 7; i++) { const px = 15 + r() * 210, h = 55 + r() * 35; x.fillStyle = 'rgba(10,6,14,.9)'; x.beginPath(); x.arc(px, 150 - h - 10, 9, 0, 7); x.fill(); x.fillRect(px - 12, 150 - h, 24, h); if (r() < .5) { x.fillStyle = 'rgba(255,230,160,.8)'; x.fillRect(px + 10, 150 - h + 8, 3, 9) } }
+    x.fillStyle = 'rgba(255,255,255,.7)'; x.font = '10px monospace'; x.fillText(`IMG_${4400 + seed} · 03:1${seed % 10}`, 8, 144); return cv.toDataURL() }
+  G._disk = tab => { const tabs = [['fotos', '📷 Fotos'], ['lista', '📄 Invitados'], ['audio', '🎙 Audio'], ['pagos', '💸 Pagos']]; tab = tab || 'fotos'; let body = '';
+    if (tab === 'fotos') body = `<p class="mut">Carpeta "QUINTA_19". Están movidas, oscuras… pero se reconocen caras que salen en la tele.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${[3, 7, 11, 19].map(k => `<img src="${partyPhoto(k)}" style="width:100%;border-radius:6px;filter:blur(${k % 2 ? 2.5 : 1.6}px) saturate(1.3)">`).join('')}</div>`;
+    else if (tab === 'lista') body = `<p class="mut">"Invitados — no circular"</p><div class="list" style="font-family:monospace;font-size:12px">${['M. Bertolotti — Grupo Magnus (anfitrión)', 'J. Arrieta — Juzgado Federal ██', 'Sen. ██████ ███ — Comisión de Obras', 'Dr. C. Valdés — Estudio Valdés & Asoc.', 'Crio. ████ — Policía de la Ciudad', 'R. ███████ — Ministerio de ███████', '+ 14 nombres tachados con marcador'].map(n => `<div class="it" style="padding:6px">${n}</div>`).join('')}</div>`;
+    else if (tab === 'audio') body = `<p class="mut">"nota_de_voz_0312.m4a" — se escucha mal, hay música de fondo.</p><button class="big" onclick="G._diskAudio()">▶ Reproducir</button><p class="say" style="font-style:italic">—…lo de la licitación ya está, el juez firma el lunes…<br>—¿Y si alguien habla?<br>—Nadie habla. Acá estamos todos adentro. Si se cae uno, nos caemos todos…</p>`;
+    else body = `<p class="mut">Planilla "Horizonte_pagos.xls"</p><div class="list" style="font-family:monospace;font-size:12px">${[['Grupo Magnus → Fundación Horizonte', '$ 2.400.000'], ['Fundación Horizonte → Estudio Valdés', '$ 1.100.000'], ['Estudio Valdés → "J.A." (efectivo)', '$ 600.000'], ['Grupo Magnus → Consultora ██████', '$ 950.000'], ['"Evento quinta" — catering y seguridad', '$ 85.000']].map(([a, b]) => `<div class="it" style="padding:6px"><div style="flex:1">${a}</div><b>${b}</b></div>`).join('')}</div>`;
+    panel('💽 Disco duro', `<div class="tabs">${tabs.map(([k, n]) => `<button class="${k === tab ? 'on' : ''}" onclick="G._disk('${k}')">${n}</button>`).join('')}</div>${body}`) };
+  G._diskAudio = () => { audio(); for (let i = 0; i < 26; i++) tone(rnd(90, 240), .18, 'sawtooth', .05, rnd(-40, 40), i * .16) };
+
+  // fin del juego: créditos
+  function credits(title, sub) { return new Promise(ok => { const c = $('card'); c.innerHTML = `<small>VIDA RÁPIDA</small><b>${title}</b><span>${sub}</span>`; c.className = 'on'; sfx.win(); setTimeout(() => { c.className = '';
+      const r = document.createElement('div'); r.id = 'roll'; r.innerHTML = `<div><b style="font-size:34px">VIDA RÁPIDA</b><br><br>Idea y dirección<br><b>casaisignacio19-ops</b><br><br>Programación, ciudad, autos, música y voces<br><b>Claude</b><br><br>Con<br><b>El Tano · Rulo · El Ruso · Pibe Nafta · Toro Medina<br>Lucía Ferro · M. Bertolotti</b><br><br>Todos los personajes, empresas y hechos son inventados.<br><br><br><b>Gracias por jugar.</b><br><br><small>La ciudad sigue. Vos también.</small></div>`; document.body.appendChild(r);
+      const end = () => { r.remove(); ok() }; r.onclick = end; setTimeout(end, 23000) }, 5500) }) }
   const STORY = [
     { id: 'intro', chap: 1, title: 'Una noche cualquiera', ic: '📱', at: () => P_.home, run: async () => {
       await talk([['narr', 'Barrio Sur. Tres de la mañana. La heladera hace ruido, el alquiler vence el viernes y en la billetera hay $250.'], ['tel', '📱 *Bzzz… bzzz…*'], ['tano', '¡Che! ¿Estás despierto? Vení al taller ya. Tengo algo para vos.'], ['yo', '¿A esta hora, Tano?'], ['tano', 'Confiá en mí. Nunca te fallé, ¿o no?']]);
@@ -235,14 +333,22 @@
       clearGoal(); makeCar('cachila', P_.taller[0] + 2, P_.taller[1] + 7, 0); S.hasCar = true;
       await talk([['tano', '¡Ahí está! La Cachila. 1.3, cuatro puertas, una sola que cierra bien.'], ['tano', 'Le cambié el embrague y le puse un escape que suena a avión. Es tuya.'], ['yo', '¿En serio? ¿Por qué?'], ['tano', 'Porque los dos vamos a salir de este barrio. Juntos. Rulo te espera en el Puerto: tiene una picada para vos.'], ['narr', '👉 Acercate al auto y tocá 🚗 SUBIR. Acelerás con ⬆ y frenás con ⬇. Doblás con el joystick.']]);
       await goTo(...P_.rulo, 'Manejá hasta el Puerto: Rulo te espera', { label: '😎 Rulo', car: 1, r: 8 });
-      clearGoal(); await talk([['rulo', '¡Llegó la estrella! Mirá esa nave… bueno, algo es.'], ['rulo', 'Escuchá: acá corren picadas todas las noches. Plata en mano, el que gana se lleva todo.'], ['rulo', 'Esta noche está el Pibe Nafta. Es rápido pero se pone nervioso. Apostale $200.'], ['yo', 'Es casi todo lo que tengo.'], ['rulo', 'Por eso. Así se empieza.']]) } },
-    { id: 'picada1', title: 'Primera picada', ic: '🏁', at: () => P_.rulo, run: async () => {
-      const ok = await doRace('pibe', 200, 'El Pibe Nafta', 1); if (!ok) throw 'lose';
-      await talk([['pibe', '¡¿Qué hiciste?! ¡Esa lata no puede ir tan rápido!'], ['rulo', '¡JAJA! ¡Te dije, Pibe! Andá a llorar a otro lado.'], ['rulo', 'Con esa plata andá al taller del Tano. Un auto lento no gana dos veces.']]) } },
+      clearGoal(); await talk([['rulo', '¡Llegó la estrella! Mirá esa nave… bueno, algo es.'], ['rulo', 'Escuchá: en Las Lomas un chetito dejó un coupé rojo en la calle. Alarma de juguete.'], ['rulo', 'Lo traés al taller del Tano y te llevás $800. Fácil.'], ['yo', '¿Y si me ven?'], ['rulo', 'Te van a ver. Por eso tenés que manejar rápido.']]) } },
+    { id: 'robo1', title: 'Auto ajeno', ic: '🚗', at: () => P_.rulo, run: async () => {
+      await talk([['rulo', 'El coupé rojo está en Las Lomas. Seguí la línea violeta.'], ['narr', '👉 Acercate al coupé y tocá 🚗 ROBAR (o SUBIR).']]);
+      const [x, z] = W.snapRoad(150, -200), g = W.carMesh('coupe', 0xd01020); scene.add(g); const ab = { id: 'robado', g, x: x + 9, z, h: 0, v: 0, vx: 0, vz: 0, nitro: 0, drift: 0, steerS: 0, type: 'coupe' }; g.position.set(ab.x, 0, z); ab.spec = Object.assign({}, carSpec('kaze'), { id: 'robado', n: 'Coupé robado', type: 'coupe' }); abandoned.push(ab);
+      goal = { x: ab.x, z: ab.z, r: .001, text: '🚗 Robale el coupé rojo al cheto', ok() { } }; const mk = W.marker(ab.x, ab.z, 0xff3a3a, '🚗 Coupé');
+      await new Promise(ok => { const f = () => { if (car === ab && P.inCar) { ticks.delete(f); ok() } }; ticks.add(f) }); scene.remove(mk); goal = null;
+      await talk([['narr', '🚨 ¡La alarma! Dos camionetas negras de seguridad privada arrancan detrás tuyo.']]);
+      await escapeHunters(2, '🚙 Perdé a la seguridad privada', { d: 60, secs: 6 });
+      await goTo(...P_.taller, 'Llevá el coupé al Taller del Tano', { label: '🔧 Taller', car: 1, r: 9 }); clearGoal();
+      P.inCar = false; P.x = car.x + 3; P.z = car.z; scene.remove(ab.g); abandoned.splice(abandoned.indexOf(ab), 1); if (ownCar) { car = ownCar; ownCar.x = P_.taller[0] + 2; ownCar.z = P_.taller[1] + 7; ownCar.vx = ownCar.vz = 0; ownCar.g.position.set(ownCar.x, 0, ownCar.z) }
+      S.money += 800; S.stats.earned += 800; save();
+      await talk([['tano', '¡Pero mirá lo que trajiste! Un Kaze. En dos horas no queda ni el volante.'], ['tano', 'Tomá: $800. Y tu Cachila te la traje acá, la dejaste tirada en Lomas.'], ['rulo', 'Te dije que era fácil.']]) } },
     { id: 'taller', title: 'Mejoras en el taller', ic: '🔧', at: () => P_.taller, run: async () => {
-      await talk([['tano', 'Me contó Rulo. ¡Le ganaste al Pibe Nafta con la Cachila! Ja.'], ['tano', 'Ahora invertí: comprale algo. Motor, turbo, ruedas… lo que quieras.']]);
+      await talk([['tano', 'Ahora invertí esa plata en tu auto. Motor, turbo, ruedas… lo que quieras.'], ['narr', '💡 Las picadas 🏁 del mapa son opcionales: si te gustan, ganás plata extra.']]);
       freeAct = true; refreshMarkers(); await new Promise(ok => { tallerCb = ok; tallerShop() }); freeAct = false;
-      await talk([['tano', 'Así me gusta. Ahora Rulo tiene un trabajito en el Bar La Noche, en el Centro.'], ['tano', 'Bien pagado. No hagas preguntas.']]) } },
+      await talk([['tano', 'Así me gusta. Ahora Rulo tiene otro trabajito en el Bar La Noche, en el Centro.'], ['tano', 'Bien pagado. No hagas preguntas.']]) } },
     { id: 'encargo1', chap: 2, title: 'Un paquete sin preguntas', ic: '📦', at: () => P_.bar, run: async () => {
       await talk([['rulo', 'Acá está. Esta mochila va al Galpón 9, en el Puerto. Tenés menos de 2 minutos.'], ['yo', '¿Qué hay adentro?'], ['rulo', 'Plata. Mucha. Y si la policía te para, no me conocés.']]);
       const ok = await doDelivery(P_.galpon, 150, 1500, { cops: 0, label: '📦 Galpón 9' }); if (!ok) throw 'lose';
@@ -250,21 +356,104 @@
     { id: 'pelea1', title: 'Galpón 9', ic: '🥊', at: () => P_.galpon, run: async () => {
       await talk([['tano', 'Ya que estás acá… los viernes en el Galpón 9 se pelea. Con las manos.'], ['tano', 'Hoy pelea Toro Medina. Es grandote, pero lento. Si le ganás, te hacés nombre.'], ['narr', '👊 Golpeá cuando baje la guardia. 🛡 Cubrite cuando veas el ⚠. Después de bloquear, ¡contraataque doble!']]);
       const ok = await doFight(0); if (!ok) throw 'lose';
-      await talk([['toro', 'Uff… pegás como un camión, pibe.'], ['tano', '¡Ese es mi amigo! Ahora sí: el que manda en las picadas del barrio es el Ruso.'], ['rulo', 'Para que el Ruso te dé bola, ganá dos picadas en la ciudad. Están marcadas con 🏁.']]) } },
-    { id: 'fama', title: 'Que el Ruso te conozca', ic: '🏁', at: () => P_.taller, run: async () => {
-      await talk([['tano', 'Andá a ganar dos picadas 🏁 en la ciudad. Cuando tengas nombre, el Ruso te va a buscar.']]);
-      S.freeWins = 0; freeAct = true; refreshMarkers(); await new Promise(ok => { const iv = setInterval(() => { if (S.freeWins >= 2) { clearInterval(iv); ok() } }, 500) }); freeAct = false;
-      await talk([['tel', '📱 Número desconocido.'], ['ruso', 'Así que vos sos el que anda ganando picadas en MI barrio.'], ['ruso', 'Te espero en la avenida. Apostamos $3.000. Si perdés, no volvés a correr acá.']]) } },
-    { id: 'rey', chap: 3, need: 3000, title: 'El Rey del Barrio Sur', ic: '👑', at: () => P_.ruso, run: async () => {
-      if (S.money < 3000) { await talk([['ruso', '¿$3.000 no tenés? Volvé cuando tengas plata de verdad.'], ['narr', '💡 Ganá picadas, encargos 📦 o peleas 🥊 para juntar $3.000.']]); throw 'money' }
-      await talk([['ruso', 'Dos vueltas por el barrio. Y te aviso: a esta hora la policía patrulla la avenida.'], ['yo', 'Dale.']]);
-      const ok = await doRace('ruso', 3000, 'El Ruso', 1); if (!ok) throw 'lose';
-      S.sur = true; big('👑 ¡REY DEL BARRIO SUR!', 'Ahora el barrio te deja $250 cada 5 minutos', '#ffd23f');
-      await talk([['ruso', '…Está bien. El barrio es tuyo. Pero hay gente más grande que yo, pibe. Cuidate.']]) } },
+      await talk([['toro', 'Uff… pegás como un camión, pibe.'], ['tano', '¡Ese es mi amigo!'], ['tel', '📱 Llamada del Tano… desde el taller.'], ['tano', '¡Pibe! ¡Entraron los del Ruso al taller y se llevaron toda la recaudación! ¡Vení!']]) } },
+    { id: 'fama', title: 'Lo que es del Tano', ic: '🚐', at: () => P_.taller, run: async () => {
+      await talk([['tano', 'Una camioneta blanca. Dos tipos del Ruso. Se llevaron $1.200 y me rompieron la vidriera.'], ['tano', 'Están dando vueltas por Barrio Sur, haciéndose los vivos.'], ['narr', '👉 Subite a un auto, alcanzá la camioneta y CHOCALA 3 veces hasta que se pare.']]);
+      if (!P.inCar) await goTo(cur().x, cur().z, '', { r: 99999, car: 1 }); clearGoal();
+      const t = await chaseCar({ at: [-300, 180], type: 'van', col: 0xf0f0f0, top: 27, need: 3, text: '🚐 Alcanzá la camioneta del Ruso' });
+      await talk([['narr', 'La camioneta queda humeando contra un poste. Los dos tipos se bajan con las manos arriba.'], ['yo', 'La plata del Tano. Toda.'], ['narr', 'Te tiran un bolso y salen corriendo. Adentro: $1.200 y una tarjeta: "EL RUSO — Avenida".']]);
+      t.remove(); S.money += 1200; S.stats.earned += 1200; save();
+      await talk([['tel', '📱 Número desconocido.'], ['ruso', 'Así que vos sos el que le rompió la camioneta a mis muchachos.'], ['ruso', 'Te espero en la avenida. Vení solo. Vamos a charlar.']]) } },
+    { id: 'rey', chap: 3, title: 'El Rey del Barrio Sur', ic: '👑', at: () => P_.ruso, run: async () => {
+      await talk([['ruso', 'Mirá quién vino. El nene del Tano.'], ['yo', 'Vine a charlar, como dijiste.'], ['ruso', 'Yo no charlo con nadie. ¡Muchachos!'], ['narr', '👊 Botón de pelea para pegar. Si los tenés de frente, el golpe va directo.']]);
+      const c = cur(); for (let k = 0; k < 3; k++) { const a = k * 2.1; spawnFoe(c.x + Math.cos(a) * 9, c.z + Math.sin(a) * 9, { alert: true, hp: 2, dmg: 6 }) }
+      await fightFoes('👊 Bajá a los matones del Ruso'); clearFoes();
+      await talk([['ruso', '¿Qué…? ¡Inútiles!'], ['narr', '🚗 El Ruso se sube a su muscle negro y arranca. ¡Seguilo y chocalo!']]);
+      if (!P.inCar) await goTo(cur().x, cur().z, '', { r: 99999, car: 1 }); clearGoal();
+      const t = await chaseCar({ at: [P_.ruso[0], P_.ruso[1] - 30], type: 'muscle', col: 0x101010, top: 31, need: 3, text: '👑 Alcanzá al Ruso' });
+      await talk([['ruso', '¡Pará, pará! ¡Está bien!'], ['ruso', 'El barrio es tuyo. Pero escuchá: hay gente mucho más grande que yo arriba. Cuidate.']]); t.remove();
+      S.sur = true; big('👑 ¡REY DEL BARRIO SUR!', 'Ahora el barrio te deja $250 cada 5 minutos', '#ffd23f') } },
     { id: 'final1', title: 'El trabajo grande', ic: '🌙', at: () => P_.taller, run: async () => {
       await talk([['tano', 'Mirate. Hace un mes no tenías ni para el colectivo. Hoy sos el Rey del Barrio Sur.'], ['rulo', 'Y ahora viene lo grande.'], ['rulo', 'Hay un tipo en Las Lomas. Empresario, amigo de ministros, jueces, de todos. Tiene una mansión con vista al río.'], ['tano', 'Nos pagan una fortuna por entrar y sacar algo de una caja fuerte. Un solo trabajo y nos retiramos los tres.'], ['yo', '¿Qué hay en la caja?'], ['tano', '…No sé. Pero dicen que vale millones de dólares.'], ['rulo', 'Confiá en nosotros. Como siempre.']]);
-      $('card').innerHTML = '<small>VIDA RÁPIDA</small><b>FIN DEL ACTO 1</b><span>Acto 2: La Cima — muy pronto</span>'; $('card').className = 'on'; sfx.win(); await new Promise(r => setTimeout(r, 5200)); $('card').className = '';
-      await talk([['narr', 'La ciudad es tuya por ahora. Seguí ganando plata: picadas 🏁, encargos 📦, peleas 🥊, autos 🚗 y casas 🏠.']]) } }
+      $('card').innerHTML = '<small>VIDA RÁPIDA</small><b>FIN DEL ACTO 1</b><span>Acto 2: La Cima</span>'; $('card').className = 'on'; sfx.win(); await new Promise(r => setTimeout(r, 4200)); $('card').className = '' } },
+    // ===================== ACTO 2: LA CIMA =====================
+    { id: 'plan', chap: 4, title: 'El plan', ic: '🗺', at: () => P_.galpon, run: async () => {
+      await talk([['tano', 'Este es el plan. El viernes Bertolotti, el de Grupo Magnus, hace una fiesta en la mansión de Las Lomas.'], ['rulo', 'Entran mozos de catering. Uno de esos mozos vas a ser vos.'], ['tano', 'Primero: un traje de mozo. En ROPA URBANA del Centro te lo tienen listo.']]);
+      await goTo(...P_.ropa, 'Buscá el traje de mozo en ROPA URBANA', { label: '👔 Traje', r: 6 }); clearGoal();
+      S.disguise = 1; save(); big('👔 TRAJE DE MOZO', 'Los guardias te van a ver mucho más tarde', '#ffd23f');
+      await talk([['narr', 'La vendedora te pasa una bolsa sin mirarte. "Ya está pago", dice.'], ['tel', '📱 Rulo: "Ahora necesitamos un auto que no llame la atención."']]) } },
+    { id: 'auto2', title: 'Algo negro y discreto', ic: '🚙', at: () => P_.parking, run: async () => {
+      await talk([['rulo', 'En el estacionamiento del Centro hay una Monarca negra. Vidrios polarizados. Perfecta.'], ['rulo', 'Llevala al Galpón 9. Que no te vea la cana.']]);
+      const [x, z] = P_.parking, g = W.carMesh('suv', 0x0c0c10); scene.add(g); const ab = { id: 'robado', g, x, z, h: Math.PI / 2, v: 0, vx: 0, vz: 0, nitro: 0, drift: 0, steerS: 0, type: 'suv' }; g.position.set(x, 0, z); g.rotation.y = ab.h; ab.spec = Object.assign({}, carSpec('monarca'), { id: 'robado', n: 'Monarca negra', type: 'suv' }); abandoned.push(ab);
+      const mk = W.marker(x, z, 0xff3a3a, '🚙 Monarca'); goal = { x, z, r: .001, text: '🚙 Robá la Monarca negra', ok() { } };
+      await new Promise(ok => { const f = () => { if (car === ab && P.inCar) { ticks.delete(f); ok() } }; ticks.add(f) }); scene.remove(mk); goal = null; G.addStar(1);
+      await loseCops();
+      await goTo(...P_.galpon, 'Escondé la Monarca en el Galpón 9', { label: '📦 Galpón 9', car: 1, r: 9 }); clearGoal();
+      S.cars.monarca = S.cars.monarca || { up: { m: 0, t: 0, n: 0, r: 0 }, col: 0x0c0c10, fuel: 1 }; save();
+      await talk([['tano', 'Linda. Después del trabajo, quedátela. Te la ganaste.'], ['narr', '🚙 ¡La Monarca SUV ya está en tu garaje!']]) } },
+    { id: 'ojos', title: 'Ojos en Las Lomas', ic: '📸', at: () => P_.galpon, run: async () => {
+      await talk([['rulo', 'Falta saber dónde están los guardias. Andá a la mansión y sacá 3 fotos desde afuera del muro.'], ['narr', '👉 Bajate del auto y quedate quieto en cada 📸 un momento.']]);
+      const m = W.mansion; for (const g of [[m.x + 2, m.z - 22], [m.x + 26, m.z - 41], [m.x + 26, m.z + 41]]) await holdSpot(g[0], g[1], '📸 Sacá fotos de la mansión desde afuera');
+      await talk([['narr', 'En las fotos: tres guardias en el jardín, uno armado. Una puerta de servicio adelante. Cámaras viejas.'], ['tano', 'Perfecto. El viernes entramos.']]) } },
+    { id: 'golpe', chap: 5, title: 'La Cima', ic: '💎', at: () => P_.galpon, run: async () => {
+      await talk([['tano', 'Es ahora. Rulo y yo te esperamos acá con el motor prendido. Vos entrás, abrís la caja y salís.'], ['rulo', 'Lo que sea que haya en esa caja, lo traés sin abrir. ¿Entendido?'], ['yo', 'Entendido.']]);
+      await goTo(...P_.mansion, 'Andá a la mansión de Las Lomas', { label: '🏛 Mansión', r: 10 }); clearGoal();
+      const m = W.mansion; spawnFoe(m.x + 18, m.z - 18, { patrol: [[m.x + 18, m.z - 18], [m.x + 18, m.z + 18]] }); spawnFoe(m.x + 30, m.z + 22, { patrol: [[m.x + 30, m.z + 22], [m.x + 50, m.z + 22]] }); spawnFoe(m.x + 28, m.z - 24, { gun: 1, hp: 3, patrol: [[m.x + 28, m.z - 24], [m.x + 50, m.z - 24]] });
+      await talk([['narr', S.disguise ? '👔 Con el traje de mozo los guardias tardan en darse cuenta. Caminá tranquilo hasta la puerta.' : 'Hay guardias en el jardín. Si te ven, vas a tener que pelear.']]);
+      await goTo(...m.door, 'Entrá a la mansión por la puerta principal', { label: '🚪 Puerta', r: 3 }); clearGoal(); clearFoes();
+      await new Promise(r => fade(() => { mansionIn = true; P.inCar = false; P.x = MX; P.z = MZ + 7; P.h = Math.PI; camYaw = 0; snapCam = true; r() }));
+      spawnFoe(MX - 6, MZ - 2, { alert: 1, hp: 3, dmg: 8 }); spawnFoe(MX + 7, MZ - 5, { alert: 1, gun: 1, hp: 3 });
+      await talk([['narr', '¡Dos guardias en el living! Sacalos del medio.']]);
+      await fightFoes('🥊 Bajá a los guardias de la mansión'); clearFoes();
+      await goTo(MX, MZ - 7.5, 'Abrí la caja fuerte del escritorio', { label: '🔐 Caja', r: 2.5 }); clearGoal();
+      const miss = await crackSafe();
+      big('💽 ¡EL DISCO!', miss ? 'Sonó la alarma' : 'Ni un ruido', '#c06aff'); S.disk = 1; save();
+      await talk([['narr', 'Adentro no hay plata ni joyas. Solo un disco duro negro con una etiqueta: "QUINTA 19 — NO COPIAR".'], ['yo', '¿Esto vale millones?'], ['narr', '🚨 Se escuchan sirenas. Alguien llamó a la policía.']]);
+      await new Promise(r => fade(() => { mansionIn = false; P.x = m.door[0] - 8; P.z = m.door[1]; snapCam = true; r() }));
+      if (ownCar) { const [rx, rz] = W.snapRoad(m.x - 6, m.z + 10); ownCar.x = rx; ownCar.z = rz; ownCar.vx = ownCar.vz = 0; ownCar.g.position.set(rx, 0, rz); car = ownCar }
+      G.addStar(3); await loseCops();
+      await goTo(...P_.galpon, 'Llevá el disco al Galpón 9', { label: '📦 Galpón 9', r: 9 }); clearGoal();
+      $('card').innerHTML = '<small>VIDA RÁPIDA</small><b>FIN DEL ACTO 2</b><span>Acto 3: Vida Rápida</span>'; $('card').className = 'on'; sfx.win(); await new Promise(r => setTimeout(r, 4200)); $('card').className = '' } },
+    // ===================== ACTO 3: VIDA RÁPIDA =====================
+    { id: 'traicion', chap: 6, title: 'Socios', ic: '🗡', at: () => P_.galpon, run: async () => {
+      await talk([['tano', '¿Lo tenés?'], ['yo', 'Acá está. ¿Qué es esto, Tano? No había plata. Solo un disco.'], ['narr', 'Rulo no te mira. Detrás de él, del fondo del galpón, salen tres hombres de traje.'], ['rulo', 'Perdoname, hermano. Bertolotti paga el triple si le devolvemos el disco… y a vos con él.'], ['tano', 'Yo no quería, pibe. Te lo juro. Pero es mucha plata.'], ['yo', '¿Vos también, Tano?'], ['rulo', 'La cana ya viene en camino. Dale el disco y no te pasa nada.'], ['narr', '🏃 Agarrás el disco y salís corriendo. Te tiran. Las sirenas llegan desde todos lados.']]);
+      const c = cur(); for (let k = 0; k < 3; k++) spawnFoe(c.x + 6 + k * 2, c.z - 4 + k * 3, { alert: 1, gun: 1, hp: 2, dmg: 5 });
+      G.addStar(5); setTimeout(clearFoes, 14000);
+      await loseCops(); clearFoes();
+      await goTo(...P_.hotel, 'Escondete en el Hotel Paraíso (Puerto)', { label: '🏨 Hotel Paraíso', r: 8 }); clearGoal();
+      await talk([['narr', 'Pieza 14. Cortina cerrada. El ventilador hace ruido. No te buscó nadie… todavía.']]) } },
+    { id: 'disco', title: 'Lo que hay en el disco', ic: '💽', at: () => P_.hotel, run: async () => {
+      await talk([['narr', 'Enchufás el disco en una notebook vieja del hotel.']]);
+      await new Promise(r => { G._disk('fotos'); panelClose = r });
+      await talk([['yo', 'Jueces. Senadores. Policías. Todos en la misma fiesta, todos cobrando de Magnus.'], ['tel', '📱 Mensaje de un número privado.'], ['narr', '✉️ "Soy M. Bertolotti. Ese disco es mío. Te pago $2.000.000 por él. Plaza Central, mañana. Venís solo."'], ['tel', '📱 Otro mensaje.'], ['narr', '✉️ "Me llamo Lucía Ferro, soy periodista. Sé lo que tenés. Si me lo traés al diario, sale en la tapa y nadie te puede tocar."'], ['yo', 'Y el Tano y Rulo… siguen sueltos.']]);
+      G.msg('tel', 'Bertolotti: $2.000.000 por el disco. Plaza Central.'); G.msg('tel', 'Lucía Ferro (periodista): traelo al diario.') } },
+    { id: 'final', chap: 7, title: 'Vida Rápida', ic: '🏁', at: () => P_.hotel, run: async () => {
+      const pickEnd = await new Promise(r => { panel('🏁 ¿Qué hacés con el disco?', `<p class="say">Es la última decisión. No hay vuelta atrás.</p><div class="list">
+        <button class="big" onclick="G._end='verdad';G.close()">📰 La verdad<br><small>Llevárselo a Lucía al diario. Los hombres de Magnus te van a perseguir.</small></button>
+        <button class="big" onclick="G._end='plata';G.close()">💰 La plata<br><small>Vendérselo a Bertolotti por $2.000.000.</small></button>
+        <button class="big" onclick="G._end='cuentas';G.close()">🗡 Ajuste de cuentas<br><small>Ir a buscar al Tano y a Rulo antes que nada.</small></button></div>`); $('px').style.display = 'none'; G._end = null; panelClose = () => { $('px').style.display = ''; r(G._end || 'verdad') } });
+      S.ending = pickEnd; save();
+      if (pickEnd === 'verdad') {
+        await talk([['narr', 'Apenas salís del hotel, tres camionetas negras doblan la esquina.']]);
+        await escapeHunters(3, '🚙 Perdé a los hombres de Magnus', { d: 70, secs: 8 });
+        await goTo(...P_.diario, 'Llevá el disco al Diario La Ciudad', { label: '📰 Diario', r: 8 }); clearGoal();
+        await talk([['lucia', 'Llegaste. Dámelo… Dios mío. Esto es todo.'], ['lucia', 'Mañana sale en la tapa. Después de esto no te pueden tocar: si te pasa algo, todos saben por qué.'], ['narr', 'Una semana después: Bertolotti preso. Tres jueces renunciaron. El Tano y Rulo, prófugos.'], ['narr', 'Vos volviste a Barrio Sur. Sin millones. Pero durmiendo tranquilo.']]);
+        S.money += 50000; await credits('FINAL: LA VERDAD', 'Recompensa del diario: $50.000') }
+      else if (pickEnd === 'plata') {
+        await goTo(...P_.plaza, 'Andá a la Plaza Central', { label: '💰 Bertolotti', r: 8 }); clearGoal();
+        await talk([['narr', 'Un auto blanco. Bertolotti baja la ventanilla. No se saca los anteojos.'], ['ruso', '…'], ['narr', 'Un hombre te da un bolso. $2.000.000. Vos le das el disco.'], ['narr', 'Bertolotti sonríe: "Bienvenido a la cima, pibe. Acá arriba se respira distinto."'], ['narr', 'Esa noche te comprás el auto más caro de la ciudad. Pero cada vez que una camioneta negra pasa despacio, te quedás quieto.']]);
+        S.money += 2000000; S.stats.earned += 2000000; await credits('FINAL: LA PLATA', '+$2.000.000 · rico, pero nunca libre') }
+      else {
+        await goTo(...P_.taller, 'Andá al Taller del Tano', { label: '🗡 Taller', r: 9 }); clearGoal();
+        await talk([['rulo', '¡¿Vos acá?! ¡Muchachos!']]);
+        const c = cur(); for (let k = 0; k < 4; k++) spawnFoe(c.x + Math.cos(k * 1.6) * 9, c.z + Math.sin(k * 1.6) * 9, { alert: 1, hp: 2, gun: k === 3, dmg: 6 });
+        await fightFoes('🗡 Bajá a los matones de Rulo'); clearFoes();
+        await talk([['narr', 'Rulo se sube a su auto y escapa. ¡Que no se vaya!']]);
+        if (!P.inCar) await goTo(cur().x, cur().z, '', { r: 99999, car: 1 }); clearGoal();
+        const t = await chaseCar({ at: [P_.taller[0], P_.taller[1] + 40], type: 'coupe', col: 0xffd23f, top: 33, need: 3, text: '🗡 Alcanzá a Rulo' }); t.remove();
+        await talk([['rulo', '¡Pará! ¡Fue idea del Tano! ¡Yo solo quería salir del barrio, como vos!'], ['tano', '(llega corriendo) Basta. Fue idea mía. Hacé lo que tengas que hacer.'], ['yo', 'Lo que voy a hacer es esto: el disco se queda conmigo. Si a mí me pasa algo, sale en todos los diarios.'], ['yo', 'Y ustedes dos se van de mi barrio. Hoy.'], ['narr', 'Nadie te volvió a traicionar. Nadie se animaba. El Rey del Barrio Sur ahora tenía el seguro más caro de la ciudad.']]);
+        S.money += 250000; await credits('FINAL: AJUSTE DE CUENTAS', 'El disco es tu seguro · +$250.000') }
+      big('🌃 LA CIUDAD SIGUE', 'Seguí jugando: autos, casas, trabajos, picadas', '#ffd23f') } }
   ];
   G._retry = i => { G.close(); const st = STORY[i], [mx, mz] = st.at(); fade(() => { if (car && S.hasCar) { const [rx, rz] = W.snapRoad(mx, mz); car.x = rx; car.z = rz; car.vx = car.vz = 0; car.g.position.set(rx, 0, rz); P.inCar = true } else { P.x = mx; P.z = mz; P.inCar = false } snapCam = true }); setTimeout(() => runMission(i), 700) };
   async function runMission(i) { if (activeMission) return; const st = STORY[i]; if (st.need && S.money < st.need) return; activeMission = st; refreshMarkers(); let ok = true;
@@ -410,6 +599,7 @@
   function scare(x, z, r) { for (const p of CITY.peds) { if (!p.g.visible || p.st === 'fall') continue; if (hyp(p.g.position.x - x, p.g.position.z - z) < r) { p.st = 'flee'; p.tt = 3 + Math.random() * 2; p.dir = Math.random() < .5 ? 1 : -1; if (Math.random() < .3) CITY.say(p, pick(['¡AAAH!', '¡Corran!', '¡Socorro!', '¡Llamen a la policía!'])) } } }
   G.attack = () => { if (P.inCar || G.isBusy() || inside || atkT > 0) return; const w = WPN[S.wpn], fx = Math.sin(P.h), fz = Math.cos(P.h); audio();
     if (S.wpn === 'pistola') { if (S.ammo <= 0) { toast('Sin balas: comprá en la Armería 🔫', '#ff9a5a'); return } S.ammo--; atkT = .22; aimT = 1.2;
+      tone(160, .12, 'square', .25, -100); if (attackFoes(true, w.r)) { aimT = 1.2; return }
       let best = null, bs = .9 - S.sk.punteria * .0018; for (const p of CITY.peds) { if (!p.g.visible || p.st === 'fall') continue; const dx = p.g.position.x - P.x, dz = p.g.position.z - P.z, d = hyp(dx, dz); if (d > w.r || d < .5) continue; const dot = (dx * fx + dz * fz) / d; if (dot > bs) { bs = dot; best = { p, d } } }
       let tc = null; for (const c of cops) { const dx = c.x - P.x, dz = c.z - P.z, d = hyp(dx, dz); if (d < w.r && (dx * fx + dz * fz) / d > .9) tc = c }
       const hx = P.x + fx * .6, hz = P.z + fz * .6, tx = best ? best.p.g.position.x : tc ? tc.x : P.x + fx * 30, tz = best ? best.p.g.position.z : tc ? tc.z : P.z + fz * 30; tracer(hx, 1.45, hz, tx, best ? 1.2 : 1, tz);
@@ -418,6 +608,7 @@
       scare(P.x, P.z, 35); witness(P.x, P.z, 1); return }
     atkT = .35; tone(200, .06, 'triangle', .1);
     let best = null, bd = w.r; for (const p of CITY.peds) { if (!p.g.visible || p.st === 'fall') continue; const dx = p.g.position.x - P.x, dz = p.g.position.z - P.z, d = hyp(dx, dz); if (d < bd && (dx * fx + dz * fz) / Math.max(.01, d) > .3) { bd = d; best = p } }
+    if (attackFoes(false, w.r + .6)) return;
     if (best) { setTimeout(() => { sfx.hit(); shake = .15; best.st = 'fall'; best.tt = (S.wpn === 'bate' ? 7 : 3.5) * (1 + S.sk.fuerza / 100); best.punched = true; G.skill('fuerza', 1.5); best.down = S.wpn === 'bate'; scare(P.x, P.z, 12); witness(P.x, P.z, S.wpn === 'bate' ? 1 : 0) }, 120) } };
   G.nextWeapon = () => { const own = Object.keys(WPN).filter(k => S.weapons[k]); S.wpn = own[(own.indexOf(S.wpn) + 1) % own.length]; holdItem(); sfx.click(); toast(`${WPN[S.wpn].ic} ${WPN[S.wpn].n}${S.wpn === 'pistola' ? ` · ${S.ammo} balas` : ''}`) };
   $('atkB').addEventListener('touchstart', e => { e.preventDefault(); G.attack() }, { passive: false }); $('atkB').addEventListener('mousedown', () => G.attack()); $('wpnB').onclick = () => G.nextWeapon();
@@ -442,6 +633,17 @@
     g.position.set(IX, 0, IZ); scene.add(g);
     for (const s of [[-8.5, -6.5, 8.5, -5.7], [-8.5, -6.5, -7.6, 6.5], [7.6, -6.5, 8.5, 6.5], [-8.5, 5.8, -1.5, 6.4], [1.5, 5.8, 8.5, 6.4], [-2.6, -4.2, 2.6, -3.0], [-8, -4, -6.8, 4], [6.8, -4, 8, 4], [-1.5, 6.4, 1.5, 7]]) W.solids.push({ x0: IX + s[0], z0: IZ + s[1], x1: IX + s[2], z1: IZ + s[3] });
     const k = VM.person({ shirt: 0xd0402a, pants: 0x222222 }); k.position.set(IX, 0, IZ - 4.6); scene.add(k); G._cashier = k; G._ilabel = null; G._igroup = g })();
+  // interior de la mansión (Acto 2)
+  const MX = 3200, MZ = 3200; let mansionIn = false;
+  (function buildMansion() { const g = new T.Group(), L = c => new T.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: .12 }), box = (w, h, d, x, y, z, c) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), L(c)); m.position.set(x, y, z); g.add(m); return m };
+    box(26, .2, 20, 0, -.1, 0, 0xe8e2d6); box(8, .05, 16, 0, .03, 1, 0x5a1010); box(26, 6, .4, 0, 3, -10, 0x4a2e1a); box(.4, 6, 20, -13, 3, 0, 0x4a2e1a); box(.4, 6, 20, 13, 3, 0, 0x4a2e1a); box(11, 6, .4, -7.5, 3, 10, 0x4a2e1a); box(11, 6, .4, 7.5, 3, 10, 0x4a2e1a);
+    box(5, 1, 2, 0, .5, -6.5, 0x2a1a10); box(5.2, .08, 2.2, 0, 1.02, -6.5, 0x1a1008); const safe = box(1.4, 1.6, .6, 0, 1.6, -9.5, 0x3a3a44); box(.5, .5, .1, 0, 1.7, -9.15, 0xc0c0c8);
+    for (const [x, c] of [[-8, 0xc04040], [-4, 0x3060a0], [5, 0xd0a030], [9, 0x40a060]]) { box(2.6, 1.8, .1, x, 3.4, -9.75, 0xc8a050); box(2.2, 1.4, .12, x, 3.4, -9.7, c) }
+    box(1.2, .8, 6, -10, .4, 2, 0x2a2a30); box(1.2, .8, 6, 10, .4, 2, 0x2a2a30); for (const x of [-11, 11]) box(.6, 3.5, .6, x, 1.75, -8, 0xfff0d0);
+    const ch = new T.Mesh(new T.SphereGeometry(.8, 10, 8), new T.MeshBasicMaterial({ color: 0xfff2c0 })); ch.position.set(0, 5.2, 0); g.add(ch);
+    const lbl = W.textSprite('MANSIÓN BERTOLOTTI', { color: '#fff', glow: '#c06aff', size: .4 }); lbl.position.set(0, 5, -9.6); g.add(lbl);
+    g.position.set(MX, 0, MZ); scene.add(g);
+    for (const s of [[-13.5, -10.5, 13.5, -9.6], [-13.5, -10.5, -12.6, 10.5], [12.6, -10.5, 13.5, 10.5], [-13.5, 9.6, -2, 10.4], [2, 9.6, 13.5, 10.4], [-2.6, -7.6, 2.6, -5.4], [-10.7, -1, -9.3, 5], [9.3, -1, 10.7, 5], [-2, 10.4, 2, 11]]) W.solids.push({ x0: MX + s[0], z0: MZ + s[1], x1: MX + s[2], z1: MZ + s[3] }) })();
   function nearFront() { if (P.inCar) return null; for (const f of CITY.fronts) { const dx = f.x + f.nx * 1.2 - P.x, dz = f.z + f.nz * 1.2 - P.z; if (hyp(dx, dz) < 2.6) return f } return null }
   const fade = (fn) => { const f = $('fade'); f.className = 'on'; setTimeout(() => { fn(); setTimeout(() => f.className = '', 120) }, 260) };
   function enterInterior(f) { fade(() => { inside = { f, ox: f.x + f.nx * 2.2, oz: f.z + f.nz * 2.2, cx: IX, cz: IZ - 2.6, dx: IX, dz: IZ + 5.2, noRob: ['PETRO SUR 24H', 'TALLER DEL TANO', 'GALPÓN 9', 'AUTOS PREMIUM'].includes(f.name) };
@@ -472,7 +674,11 @@
   let camCine = null;
   const CHAP = { 1: { roman: 'I', t: 'Desde abajo', weather: 'cloud', hour: 3, shots: [[[-320, 140, 320], [-150, 25, 150], [-135, 5, 90]], [[-150, 25, 150], [-140, 4, 108], [-135, 2, 90]]], lines: ['Hay ciudades que nunca duermen.', 'Y gente que no duerme porque no tiene con qué pagar el alquiler.', 'Esta es la historia de cómo pasé de no tener nada… a tenerlo todo.', '…y de cómo lo perdí.'] },
     2: { roman: 'II', t: 'La calle', hour: 23, shots: [[[-30, 170, -380], [-80, 60, -150], [-45, 20, -40]], [[-80, 60, -150], [-60, 8, -40], [-45, 2, -9]]], lines: ['La plata fácil tiene un olor raro.', 'Rulo decía que era perfume.', 'El Tano no decía nada.'] },
-    3: { roman: 'III', t: 'El Rey del Barrio Sur', weather: 'rain', hour: 1, shots: [[[-370, 30, -6], [-200, 10, -6], [-100, 3, 0]], [[-200, 10, -6], [-150, 5, 0], [-135, 1.5, 0]]], lines: ['En Barrio Sur hay una sola ley:', 'la del Ruso.', 'Hasta esta noche.'] } };
+    3: { roman: 'III', t: 'El Rey del Barrio Sur', weather: 'rain', hour: 1, shots: [[[-370, 30, -6], [-200, 10, -6], [-100, 3, 0]], [[-200, 10, -6], [-150, 5, 0], [-135, 1.5, 0]]], lines: ['En Barrio Sur hay una sola ley:', 'la del Ruso.', 'Hasta esta noche.'] },
+    4: { roman: 'IV', t: 'La Cima', weather: 'clear', hour: 19, shots: [[[420, 120, -420], [320, 40, -330], [300, 12, -315]], [[330, 30, -260], [300, 8, -300], [306, 4, -315]]], lines: ['Arriba de la ciudad hay otra ciudad.', 'Con pileta, seguridad privada y amigos en todos lados.', 'Nosotros íbamos a entrar.'] },
+    5: { roman: 'V', t: 'El golpe', weather: 'cloud', hour: 23, shots: [[[200, 60, -200], [270, 20, -300], [290, 4, -315]], [[260, 6, -330], [285, 3, -318], [304, 2, -315]]], lines: ['Un traje prestado.', 'Una caja fuerte.', 'Y nadie sabía qué había adentro.'] },
+    6: { roman: 'VI', t: 'Socios', weather: 'storm', hour: 2, shots: [[[200, 80, 400], [150, 25, 230], [135, 4, 200]], [[160, 10, 240], [140, 4, 215], [135, 2, 205]]], lines: ['El Tano decía que nunca me había fallado.', 'Tenía razón.', 'Hasta esa noche.'] },
+    7: { roman: 'VII', t: 'Vida Rápida', weather: 'rain', hour: 5, shots: [[[-380, 140, -380], [0, 60, 0], [279, 10, 135]], [[300, 20, 160], [285, 5, 140], [279, 2, 135]]], lines: ['Todo lo que conseguí, lo conseguí rápido.', 'Ahora tenía que decidir rápido también.', 'Qué hacer con la verdad.'] } };
   function chapterIntro(n) { return new Promise(ok => { const C = CHAP[n]; if (C.weather) ENV.setWeather(C.weather); if (C.hour != null) ENV.hour = C.hour; document.body.classList.add('cine'); $('cineBars').className = 'on';
       let t = 0, li = -1; const dur = 13, per = dur / C.lines.length; camCine = { t: 0 }; const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], ease = k => k * k * (3 - 2 * k);
       let done = false; const end = () => { if (done) return; done = true; camCine = null; $('cineTxt2').className = ''; $('chap').innerHTML = `<small>CAPÍTULO</small><b>${C.roman}</b><span>${C.t}</span>`; $('chap').className = 'on'; sfx.win(); setTimeout(() => { $('chap').className = ''; $('cineBars').className = ''; document.body.classList.remove('cine'); ok() }, 3600) };
@@ -518,7 +724,7 @@
   let stamina = 100, tired = false; const SKN = { manejo: '🚗 Manejo', punteria: '🎯 Puntería', fuerza: '💪 Fuerza', resistencia: '🏃 Resistencia' };
   G.skill = (k, n) => { const before = Math.floor(S.sk[k] / 25); S.sk[k] = Math.min(100, S.sk[k] + n); if (Math.floor(S.sk[k] / 25) > before) G.notif('⭐', `${SKN[k]} subió a nivel ${Math.floor(S.sk[k] / 25)}`, k === 'manejo' ? 'Más agarre en las curvas' : k === 'punteria' ? 'Apuntás mejor y más lejos' : k === 'fuerza' ? 'Tus golpes tiran más fuerte' : 'Corrés más tiempo sin cansarte', '#ffd23f') };
   G.hurt = (n, why) => { S.hp = Math.max(0, S.hp - n); shake = .4; if (S.hp <= 0) hospital(why) };
-  function hospital(why) { fade(() => { const bill = Math.min(S.money, 200); S.money -= bill; S.hp = 100; S.stars = 0; if (car && P.inCar) P.inCar = false; P.x = -90 + 15; P.z = -135; snapCam = true; inside = null; G.notif('🏥', 'Te despertaste en el hospital', `${why || 'Te desmayaste'} · cuenta: $${bill}`, '#ff5a5a') }) }
+  function hospital(why) { const fc = failCur; failCur = null; if (fc) setTimeout(() => fc('ko'), 300); fade(() => { mansionIn = false; const bill = Math.min(S.money, 200); S.money -= bill; S.hp = 100; S.stars = 0; if (car && P.inCar) P.inCar = false; P.x = -90 + 15; P.z = -135; snapCam = true; inside = null; G.notif('🏥', 'Te despertaste en el hospital', `${why || 'Te desmayaste'} · cuenta: $${bill}`, '#ff5a5a') }) }
   G.heal = (n) => { S.hp = Math.min(100, S.hp + n) };
   function useItem(k) { if (!S.inv[k]) return toast('No tenés'); if (S.hp >= 100) return toast('Estás con la vida llena'); S.inv[k]--; G.heal(k === 'botiquin' ? 60 : 15); sfx.coin(); toast(k === 'botiquin' ? '🩹 +60 de vida' : '🥪 +15 de vida', '#5fd16a'); save() }
   G._useItem = useItem;
@@ -630,6 +836,7 @@
       else if (onH) { const J2 = Math.round(t[1] / CELL); gpsPts.push([i * CELL, j * CELL]); while (j !== J2) { j += Math.sign(J2 - j); gpsPts.push([i * CELL, j * CELL]) } gpsPts.push([t[0], J2 * CELL]); gpsPts.push(t) }
       else { gpsPts.push([i * CELL, j * CELL]); while (i !== ti) { i += Math.sign(ti - i); gpsPts.push([i * CELL, j * CELL]) } while (j !== tj) { j += Math.sign(tj - j); gpsPts.push([i * CELL, j * CELL]) } gpsPts.push(t) } }
     gpsLine.geometry.dispose(); gpsLine.geometry = new T.BufferGeometry().setFromPoints(gpsPts.map(p => new T.Vector3(p[0], .35, p[1]))); gpsLine.visible = gpsPts.length > 1 }
+  G._run = i => runMission(i); G._foes = () => foes; G._hitFoe = hitFoe; G._hunters = () => hunters; G._mis = () => activeMission && activeMission.id; G._goal = () => goal;
   G._gps = () => gpsPts; G._dbg = () => ({ goal, race: !!race, inside: !!inside, mission: activeMission && activeMission.id, camYaw, job: !!job });
   setWp();
   // ================= RADIO =================
@@ -652,7 +859,7 @@
     if (goal && goal.r && hyp(goal.x - c.x, goal.z - c.z) < goal.r && (!goal.needCar || P.inCar)) { const f = goal.ok; goal.r = 0; f() }
     { const need = goal && goal.r && goal.needCar && !P.inCar && (ownCar || car) && !inside, oc = ownCar || car; if (need && !carMark) { carMark = W.marker(oc.x, oc.z, 0x5ac8ff, '🚗 Tu auto'); updGps(true) } if (!need && carMark) { scene.remove(carMark); carMark = null; updGps(true) } if (carMark) carMark.position.set(oc.x, 0, oc.z) }
     const fadeB = m => { m.userData.ring.rotation.z += dt; const d = hyp(m.position.x - camera.position.x, m.position.z - camera.position.z); m.userData.beam.material.opacity = clamp((d - 10) / 40, .02, .16) }; if (goalMark) fadeB(goalMark); markMeshes.forEach(fadeB);
-    updLife(dt, !P.inCar && P.running && P.spd > 5); updJob(dt); updEvents(dt); updGps(); if (AC && RADIO.st) RADIO.volume(P.inCar && S.set.sound && !camCine ? .55 : 0);
+    for (const f of ticks) f(dt); updFoes(dt); updHunters(dt); updLife(dt, !P.inCar && P.running && P.spd > 5); updJob(dt); updEvents(dt); updGps(); if (AC && RADIO.st) RADIO.volume(P.inCar && S.set.sound && !camCine ? .55 : 0);
     actT -= dt; if (actT <= 0) { actT = .15; acts = computeActs(); drawActs() } updCombat(dt); if (inside) G._cashier.userData.anim(dt, 0, G._cashier.userData.robbed ? 'hands' : null); updateCam(dt); hud(dt, dr); if (Math.floor(now / 250) !== Math.floor((now - raw * 1000) / 250)) drawMini(); W.render() }
   requestAnimationFrame(loop);
   setTimeout(() => { const l = $('loading'); if (l) { l.classList.add('out'); setTimeout(() => l.remove(), 500) } }, 200);

@@ -25,7 +25,7 @@ window.VD = (function () {
   const WHO = {
     yo: { n: 'Vos', ic: '🙂', c: '#9ad0ff' }, tano: { n: 'El Tano', ic: '🧔', c: '#5fff8a' }, rulo: { n: 'Rulo', ic: '😎', c: '#ffd23f' },
     pibe: { n: 'Pibe Nafta', ic: '🧢', c: '#ff9a2a' }, ruso: { n: 'El Ruso', ic: '🥶', c: '#9ad8ff' }, toro: { n: 'Toro Medina', ic: '🐂', c: '#ff5a5a' },
-    tel: { n: 'Teléfono', ic: '📱', c: '#ccc' }, cana: { n: 'Policía', ic: '🚓', c: '#6a9aff' }, narr: { n: '', ic: '🌃', c: '#ddd' }, bar: { n: 'Mozo del bar', ic: '🍸', c: '#c070ff' }
+    tel: { n: 'Teléfono', ic: '📱', c: '#ccc' }, cana: { n: 'Policía', ic: '🚓', c: '#6a9aff' }, narr: { n: '', ic: '🌃', c: '#ddd' }, bar: { n: 'Mozo del bar', ic: '🍸', c: '#c070ff' }, lucia: { n: 'Lucía Ferro', ic: '📰', c: '#ff9ad0' }
   };
   // carreras: nodos de esquinas (i,j) → coordenadas i*90, j*90
   const RACES = {

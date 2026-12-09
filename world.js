@@ -59,11 +59,12 @@
   function buildCity() {
     const groups = { warm: [], cold: [], neon: [] }, col = new T.Color();
     W.bldgs = []; const pushBox = (arr, x, z, w, d, h, c) => { const o = { x, z, w, d, h, c, blk: blocks[blocks.length - 1] }; arr.push(o); W.bldgs.push(o) };
-    const special = { '-2,1': 'home', '-1,1': 'taller', '1,2': 'galpon', '-2,-2': 'conce', '2,1': 'park', '-3,-1': 'park', '1,-3': 'park', '0,0': 'plaza', '-1,-1': 'bar', '2,0': 'gas', '-4,-3': 'gas', '-3,-2': 'parking', '-3,2': 'super' };
+    const special = { '-2,1': 'home', '-1,1': 'taller', '1,2': 'galpon', '-2,-2': 'conce', '2,1': 'park', '-3,-1': 'park', '1,-3': 'park', '0,0': 'plaza', '-1,-1': 'bar', '2,0': 'gas', '-4,-3': 'gas', '-3,-2': 'parking', '-3,2': 'super', '3,-4': 'mansion' };
     for (let i = -HALF; i < HALF; i++) for (let j = -HALF; j < HALF; j++) {
       const cx = (i + .5) * CELL, cz = (j + .5) * CELL, d = W.district(cx, cz), key = i + ',' + j, kind = special[key] || 'normal'; blocks.push({ cx, cz, d, kind, i, j });
       const inner = BLK - 8, x0 = cx - inner / 2, z0 = cz - inner / 2;
       if (kind === 'park' || kind === 'plaza') { addPark(cx, cz, inner, kind === 'plaza'); continue } if (kind === 'gas' || kind === 'parking') continue;
+      if (kind === 'mansion') { addMansion(cx, cz, inner); continue }
       if (kind === 'super') { col.setHSL(.58, .1, .7); pushBox(groups.cold, cx, cz, inner, inner, 9, col.clone()); continue }
       if (kind !== 'gas' && kind !== 'parking') W.solids.push({ x0: cx - BLK / 2 + 4, z0: cz - BLK / 2 + 4, x1: cx + BLK / 2 - 4, z1: cz + BLK / 2 - 4, b: blocks[blocks.length - 1] });
       if (d === 'centro') { const n = 2; for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const w = inner / n - 3, h = srr(28, 95) * (kind === 'conce' ? .4 : 1); col.setHSL(srr(.55, .62), srr(.12, .25), srr(.38, .58)); pushBox(srnd() < .5 ? groups.cold : groups.neon, x0 + (a + .5) * inner / n, z0 + (b + .5) * inner / n, w, w, h, col.clone()) } }
@@ -86,6 +87,22 @@
     const neon = [['HOTEL', -2, -3, '#ff4fd0'], ['CASINO', -1, -2, '#ffd23f'], ['BAR LA NOCHE', -1, -1, '#4ff0ff'], ['MOTEL', -3, 2, '#ff5a5a'], ['GALPÓN 9', 1, 2, '#ff9a2a'], ['TALLER DEL TANO', -1, 1, '#5fff8a'], ['AUTOS PREMIUM', -2, -2, '#9ad0ff'], ['FARMACIA', -4, 0, '#5fff8a'], ['PIZZA', -3, 3, '#ff9a2a'], ['DISCO', 0, -2, '#c070ff']];
     for (const [t, i, j, c] of neon) { const s = W.textSprite(t, { color: c, glow: c, size: 1.2, bg: 'rgba(0,0,0,0)' }); s.position.set((i + .5) * CELL + 26, 16, (j + .5) * CELL + 30); scene.add(s) } }
 
+  // la mansión de Las Lomas (Acto 2): muro, jardín, pileta y casa grande. Se entra por el portón oeste.
+  function addMansion(cx, cz, inner) { const P = [], B = new T.BoxGeometry(1, 1, 1), m = VM.mx, h = inner / 2 + 3, box = (x, y, z, w, hh, d, c) => P.push({ geo: B, m: m(cx + x, y, cz + z, 0, 0, 0, w, hh, d), c });
+    box(0, .02, 0, inner + 6, .04, inner + 6, 0x2a5a2a); // pasto
+    for (const s of [-1, 1]) { box(0, 1.3, s * h, inner + 6, 2.6, .5, 0xa8a090); box(-h, 1.3, s * (h + 4) / 2, .5, 2.6, h - 4, 0xa8a090) } box(h, 1.3, 0, .5, 2.6, inner + 6, 0xa8a090);
+    box(-h, 2.75, 0, .3, .3, 8, 0x2a2a2a); box(-h, 1.3, -4.6, 1.2, 3.4, 1.2, 0xe8e0d0); box(-h, 1.3, 4.6, 1.2, 3.4, 1.2, 0xe8e0d0); // portón
+    box(-h / 2 + 2, .03, 0, h - 4, .05, 6, 0x9a9488); // camino
+    box(6, 4, 0, 30, 8, 26, 0xd0cabe); box(8, 10.5, 0, 22, 5, 20, 0xc4beb2); box(6, 8.15, 0, 31, .3, 27, 0x5a5a60); box(8, 13.15, 0, 23, .3, 21, 0x5a5a60);
+    for (let k = -2; k <= 2; k++) box(-9.4, 3.6, k * 3, .7, 7.2, .7, 0xffffff);
+    for (const y of [2.4, 5.6, 10.5]) for (let k = -5; k <= 5; k++) { box(-9.05, y, k * 2.2, .1, 1.5, 1.2, 0xffd88a) }
+    box(6, .1, -h + 7, 16, .2, 7, 0x2a9ad8); box(6, .05, -h + 7, 17.5, .1, 8.5, 0xcfc8b8);
+    const mesh = new T.Mesh(VM.merge(P), new T.MeshLambertMaterial({ vertexColors: true })); scene.add(mesh);
+    const glow = new T.Mesh(new T.PlaneGeometry(16, 7), new T.MeshBasicMaterial({ color: 0x40c0ff, transparent: true, opacity: .35 })); glow.rotation.x = -Math.PI / 2; glow.position.set(cx + 6, .22, cz - h + 7); scene.add(glow);
+    for (const s of [-1, 1]) { const l = new T.Mesh(new T.SphereGeometry(.35, 8, 6), new T.MeshBasicMaterial({ color: 0xfff0c0 })); l.position.set(cx - h, 3.3, cz + s * 4.6); scene.add(l) }
+    // sólidos: muro (con hueco en el portón) y la casa
+    const t = .6; W.solids.push({ x0: cx - h - t, z0: cz - h - t, x1: cx + h + t, z1: cz - h + t }, { x0: cx - h - t, z0: cz + h - t, x1: cx + h + t, z1: cz + h + t }, { x0: cx + h - t, z0: cz - h, x1: cx + h + t, z1: cz + h }, { x0: cx - h - t, z0: cz - h, x1: cx - h + t, z1: cz - 4 }, { x0: cx - h - t, z0: cz + 4, x1: cx - h + t, z1: cz + h }, { x0: cx + 6 - 15.5, z0: cz - 13.5, x1: cx + 6 + 15.5, z1: cz + 13.5 });
+    W.mansion = { x: cx - h - 6, z: cz, door: [cx - 10.5, cz] } }
   function addPark(cx, cz, inner, plaza) { const g = new T.Mesh(new T.PlaneGeometry(inner + 6, inner + 6), new T.MeshLambertMaterial({ color: plaza ? 0x3a3a44 : 0x1a3a1e })); g.rotation.x = -Math.PI / 2; g.position.set(cx, .03, cz); scene.add(g);
     if (plaza) { const f = new T.Mesh(new T.CylinderGeometry(5, 6, 1.2, 12), new T.MeshLambertMaterial({ color: 0x8a8a90 })); f.position.set(cx, .6, cz); scene.add(f); const w = new T.Mesh(new T.CylinderGeometry(4.4, 4.4, .2, 12), new T.MeshBasicMaterial({ color: 0x2a7aff })); w.position.set(cx, 1.25, cz); scene.add(w); W.solids.push({ x0: cx - 6, z0: cz - 6, x1: cx + 6, z1: cz + 6 }); return }
     for (let k = 0; k < 14; k++) { const x = cx + srr(-inner / 2 + 4, inner / 2 - 4), z = cz + srr(-inner / 2 + 4, inner / 2 - 4); addTree(x, z); W.solids.push({ x0: x - .8, z0: z - .8, x1: x + .8, z1: z + .8 }) } }
