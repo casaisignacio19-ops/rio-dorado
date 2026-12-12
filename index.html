@@ -1,6 +1,121 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Juego nuevo en camino</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#05070f">
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#05070f;color:#fff;font:600 18px system-ui;text-align:center}b{display:block;font-size:34px;margin-bottom:8px}</style></head>
-<body><div><b>🛠️ Juego nuevo en camino</b>Volvé pronto.</div>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Ruta de la Vida</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#8fd0f5">
+<meta name="claude:search" content="Juego de mesa en 3D para el celular: girás una ruleta, tu autito de juguete avanza por un tablero con caminos, cobrás días de pago, elegís universidad o trabajo, te casás, tenés hijos, comprás casa, juntás acciones y fichas LIFE y al final gana el más rico. Contra rivales de la máquina, con menú para elegir color del auto y opciones. Estilo juego de la vida.">
+<style>
+:root{--y:#ffd23f;--p:#ff4f8a;--g:#2ab35a;--b:#2a6aff;--ink:#1b1530;--card:#fffaf0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#7ec8f0;font:700 15px/1.35 'Trebuchet MS',system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;cursor:pointer;border:0;color:inherit;touch-action:manipulation}
+.scr{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.scr.on{display:flex}
+.box{background:var(--card);color:var(--ink);border-radius:24px;padding:20px;width:min(440px,100%);max-height:100%;overflow:auto;box-shadow:0 10px 0 rgba(0,0,0,.18),0 20px 60px rgba(0,0,0,.35);animation:pop .35s cubic-bezier(.2,1.5,.4,1)}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.box h2{margin:0 0 10px;font-size:24px}
+.btn{display:block;width:100%;min-height:52px;margin-top:10px;border-radius:16px;background:var(--b);color:#fff;font-size:18px;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.btn.y{background:var(--y);color:var(--ink)}.btn.g{background:var(--g)}.btn.p{background:var(--p)}.btn.ghost{background:#e8e2d4;color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:42px;height:42px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #ccc}.sw.on{box-shadow:0 0 0 4px var(--ink)}
+.seg{display:flex;background:#e8e2d4;border-radius:14px;padding:4px;gap:4px;margin:6px 0 12px}.seg button{flex:1;min-height:40px;border-radius:10px;color:var(--ink);font-size:14px}.seg button.on{background:var(--b);color:#fff}
+label.l{display:block;font-size:13px;color:#6a6280;margin-top:8px}
+input.t{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:14px;border:2px solid #d8d0c0;color:var(--ink);background:#fff;user-select:text;-webkit-user-select:text}
+#menu{background:linear-gradient(180deg,rgba(30,60,140,.25),rgba(20,10,50,.55))}
+#menu .logo{font:900 clamp(40px,11vw,70px)/.95 'Trebuchet MS',sans-serif;text-align:center;color:#fff;text-shadow:0 5px 0 #e8343a,0 10px 0 #2a6aff,0 14px 30px rgba(0,0,0,.4);margin-bottom:18px;letter-spacing:-1px}
+#menu .col{width:min(360px,100%)}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:none}#hud.on{display:block}
+#me{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));background:rgba(255,250,240,.95);color:var(--ink);border-radius:18px;padding:8px 12px;min-width:170px;box-shadow:0 4px 0 rgba(0,0,0,.15);pointer-events:auto}
+#me .n{font-size:13px;display:flex;align-items:center;gap:6px}#me .n i{width:12px;height:12px;border-radius:50%;display:inline-block}
+#me .m{font-size:26px;font-weight:900;color:#1a8a3a;transition:transform .15s}#me .m.up{transform:scale(1.15)}#me .m.down{color:#d02a2a}
+#me .s{font-size:12px;color:#6a6280}
+#others{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+#others div{background:rgba(20,15,40,.7);border-radius:12px;padding:4px 10px;font-size:12px;display:flex;gap:6px;align-items:center}#others div.turn{background:var(--y);color:var(--ink)}#others i{width:10px;height:10px;border-radius:50%;display:inline-block}
+#pauseB{position:absolute;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));width:46px;height:46px;border-radius:14px;background:rgba(20,15,40,.6);pointer-events:auto;font-size:20px}
+#spinB{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe98a,#ffb800 60%,#e08a00);color:var(--ink);font-size:26px;font-weight:900;box-shadow:0 8px 0 #a05a00,0 0 0 6px rgba(255,255,255,.6),0 14px 40px rgba(0,0,0,.35);pointer-events:auto;display:none;animation:pulse 1.2s infinite}
+#spinB.on{display:block}#spinB small{display:block;font-size:12px;font-weight:700}
+@keyframes pulse{50%{box-shadow:0 8px 0 #a05a00,0 0 0 14px rgba(255,255,255,.25),0 14px 40px rgba(0,0,0,.35)}}
+#msg{position:absolute;left:50%;top:22%;transform:translate(-50%,-50%) scale(.6);opacity:0;text-align:center;transition:.3s cubic-bezier(.2,1.6,.4,1);pointer-events:none;width:92%}
+#msg.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#msg b{display:block;font-size:clamp(30px,8vw,52px);font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 20px rgba(0,0,0,.25)}#msg span{font-size:16px;text-shadow:0 2px 4px rgba(0,0,0,.6)}
+#steps{position:absolute;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:44px;font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.35);display:none}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:15;overflow:hidden}
+.coin{position:absolute;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a0,#ffc21a 55%,#c08000);box-shadow:0 0 0 2px #a06a00 inset;font:900 13px sans-serif;color:#7a4a00;display:grid;place-items:center}
+.conf{position:absolute;width:9px;height:14px;border-radius:2px}
+.pop{position:absolute;font-weight:900;font-size:26px;text-shadow:0 3px 0 rgba(0,0,0,.4);white-space:nowrap}
+/* cartas */
+.card{background:#fff;border-radius:18px;border:4px solid var(--c,#2a6aff);padding:16px;text-align:center;margin:6px 0;animation:flip .5s}
+@keyframes flip{from{transform:rotateY(90deg)}}
+.card .k{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--c,#2a6aff)}.card .t{font-size:20px;margin:6px 0}.card .v{font-size:30px;font-weight:900}
+.pick2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pick2 button{background:#fff;border:3px solid #d8d0c0;border-radius:16px;padding:12px 8px;color:var(--ink);min-height:110px}.pick2 small{display:block;font-size:12px;color:#6a6280;margin-top:4px}.pick2 button span{display:block}.pick2 button b{display:block;font-size:22px;color:#1a8a3a}
+.tiles{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}.tile{width:54px;height:54px;border-radius:10px;background:#7a4aff;display:grid;place-items:center;font-size:12px;color:#fff;transform-style:preserve-3d;transition:transform .4s}.tile.gold{background:linear-gradient(135deg,#fff3a0,#ffb800);color:#5a3a00}
+table.rk{width:100%;border-collapse:collapse;font-size:14px}table.rk td{padding:6px 4px;border-bottom:1px solid #eee}table.rk td:last-child{text-align:right;white-space:nowrap}
+.mut{color:#6a6280;font-size:13px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="fx"></div>
+
+<div id="hud">
+  <div id="me"><div class="n"><i id="meC"></i><span id="meN"></span></div><div class="m" id="meM">$0</div><div class="s" id="meS"></div></div>
+  <button id="pauseB" aria-label="Pausa">☰</button>
+  <div id="others"></div>
+  <div id="msg"><b id="msgB"></b><span id="msgS"></span></div>
+  <div id="steps"></div>
+  <button id="spinB">GIRAR<small>la ruleta</small></button>
+</div>
+
+<div class="scr on" id="menu"><div class="col">
+  <div class="logo">RUTA<br>DE LA<br>VIDA</div>
+  <button class="btn y" id="contB" style="display:none">▶ Continuar</button>
+  <button class="btn g" id="newB">Nueva partida</button>
+  <button class="btn" id="optB">Opciones</button>
+  <button class="btn ghost" id="helpB">Cómo se juega</button>
+</div></div>
+
+<div class="scr" id="setup"><div class="box">
+  <h2>Tu partida</h2>
+  <label class="l">Tu nombre</label><input class="t" id="nameI" maxlength="12" value="Nacho">
+  <label class="l">Color del auto</label><div class="row" id="carC"></div>
+  <label class="l">Color de tu muñequito</label><div class="row" id="pegC"></div>
+  <label class="l">Rivales</label><div class="seg" id="botsS"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
+  <label class="l">Plata al empezar</label><div class="seg" id="startS"><button data-v="10000">Clásico $10.000</button><button data-v="50000">Fácil $50.000</button></div>
+  <button class="btn y" id="goB">¡A jugar!</button><button class="btn ghost" data-back>Volver</button>
+</div></div>
+
+<div class="scr" id="opts"><div class="box">
+  <h2>Opciones</h2>
+  <label class="l">Velocidad de los rivales</label><div class="seg" id="o_bot"><button data-v="1">Normal</button><button data-v="2">Rápida</button><button data-v="3">Instantánea</button></div>
+  <label class="l">Cámara</label><div class="seg" id="o_cam"><button data-v="0">Cerca</button><button data-v="1">Lejos</button><button data-v="2">Desde arriba</button></div>
+  <label class="l">Ver la ruleta al girar</label><div class="seg" id="o_spin"><button data-v="1">Sí</button><button data-v="0">No, más rápido</button></div>
+  <label class="l">Gráficos</label><div class="seg" id="o_gfx"><button data-v="1">Lindos</button><button data-v="0">Ahorro de batería</button></div>
+  <label class="l">Sonido</label><div class="seg" id="o_snd"><button data-v="1">Sí</button><button data-v="0">No</button></div>
+  <label class="l">Música</label><div class="seg" id="o_mus"><button data-v="1">Sí</button><button data-v="0">No</button></div>
+  <button class="btn" data-close>Listo</button>
+  <button class="btn ghost" id="toMenuB" style="display:none">Volver al menú (se guarda)</button>
+</div></div>
+
+<div class="scr" id="help"><div class="box">
+  <h2>Cómo se juega</h2>
+  <p>Girá la ruleta y avanzá con tu autito. Al principio elegís <b>universidad</b> (te endeudás pero ganás más) o <b>trabajar</b>.</p>
+  <p><b>💵 Día de pago:</b> cobrás tu sueldo cada vez que pasás por uno.<br><b>🃏 Acción:</b> te pasa algo, bueno o malo.<br><b>⭐ LIFE:</b> ganás una ficha con un premio oculto que se ve al final. Hay una dorada rarísima.<br><b>👶 Bebé:</b> sumás un muñequito y regalos.<br><b>📈 Bolsa:</b> comprás una acción con un número. Cada vez que <i>cualquiera</i> saca ese número en la ruleta, cobrás.<br><b>⚖️ Venganza:</b> le sacás plata a otro jugador.<br><b>✨ Dorado:</b> girás para un premio gigante.<br><b>🛑 Paradas:</b> recibirte, casarte, comprar casa y jubilarte. Ahí frenás sí o sí.</p>
+  <p>Al jubilarte vendés tu casa, pagás tus préstamos y se dan vuelta las fichas LIFE. <b>Gana el más rico.</b></p>
+  <button class="btn" data-close>Entendido</button>
+</div></div>
+
+<div class="scr" id="modal"><div class="box" id="modalB"></div></div>
+
+<script src="three.min.js"></script>
+<script src="data.js"></script>
+<script src="game.js"></script>
+<script>try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}</script>
+</body>
+</html>
