@@ -1,7 +1,9 @@
-# Vida Rápida
+# Asfalto Rider
 
-Mundo abierto de noche para el celu: arrancás sin nada en Barrio Sur y subís con picadas, encargos y peleas clandestinas, hasta tener autos de lujo y mansiones. Tiene historia por actos.
+Juego de motos en primera persona para el celu, al estilo Traffic Rider pero con más dopamina: esquivás tráfico a fondo, sumás combos con los casi choques, usás nitro y desbloqueás motos en el garaje.
 
-- Jugar: abrí la página en el celu y agregala a la pantalla de inicio. Funciona sin internet.
+- **Sakura Update:** evento con cerezos en flor, cielo rosa, pétalos que caen y portales torii.
+- **Autopista:** atardecer nublado con molinos de viento.
+- Jugar: abrí la página en el celu (acostado) y agregala a la pantalla de inicio. Funciona sin internet.
 - Río Dorado 3D sigue en la carpeta `rio-dorado/` (con su partida guardada).
 - El Río Dorado clásico (2D) está en `clasico/`.
