@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Asfalto Rider">
+    <meta name="theme-color" content="#0b0c0e">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>Asfalto Rider</title>
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0b0c0e; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+      #unity-canvas { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; background: #0b0c0e; outline: none; }
+      #ar-loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 60%, #2a2016 0%, #0b0c0e 70%); color: #fff; font-family: system-ui, -apple-system, sans-serif; z-index: 5; }
+      #ar-loading h1 { margin: 0; font-size: 11vmin; letter-spacing: .02em; font-weight: 900; font-style: italic; }
+      #ar-loading h1 span { color: #ffb020; }
+      #ar-bar { width: 50vmin; height: 1.4vmin; border-radius: 1vmin; background: rgba(255,255,255,.15); margin-top: 4vmin; overflow: hidden; }
+      #ar-fill { height: 100%; width: 0; background: linear-gradient(90deg, #ff6a1a, #ffb020); }
+      #ar-msg { margin-top: 2.5vmin; font-size: 3.2vmin; opacity: .7; text-align: center; padding: 0 6vmin; }
+      #ar-rotate { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; background: #0b0c0e; color: #fff; font: 600 5vmin system-ui, sans-serif; z-index: 10; text-align: center; }
+      #ar-rotate .phone { width: 16vmin; height: 28vmin; border: 1.2vmin solid #fff; border-radius: 3vmin; margin-bottom: 6vmin; animation: rot 2s ease-in-out infinite; }
+      @keyframes rot { 0%, 30% { transform: rotate(0) } 60%, 100% { transform: rotate(-90deg) } }
+      @media (orientation: portrait) { body.mobile #ar-rotate { display: flex; } }
+    </style>
+  </head>
+  <body>
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="ar-loading"><h1>ASFALTO <span>RIDER</span></h1><div id="ar-bar"><div id="ar-fill"></div></div><div id="ar-msg">Cargando… (la primera vez tarda un poco; después anda sin internet)</div></div>
+    <div id="ar-rotate"><div class="phone"></div>Girá el celu para jugar<br><small style="opacity:.6;font-size:3.4vmin">Consejo: agregalo a la pantalla de inicio para pantalla completa</small></div>
+    <script src="Build/WebGL.loader.js"></script>
+    <script>
+      var mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+      if (mobile) document.body.classList.add('mobile');
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+      // Evitar zoom y gestos del navegador
+      document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+      document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+      document.addEventListener('dblclick', function (e) { e.preventDefault(); });
+      var canvas = document.querySelector('#unity-canvas');
+      var dpr = Math.min(window.devicePixelRatio || 1, mobile ? 2 : 1.5);
+      createUnityInstance(canvas, {
+        arguments: [],
+        dataUrl: "Build/WebGL.data.unityweb",
+        frameworkUrl: "Build/WebGL.framework.js.unityweb",
+        codeUrl: "Build/WebGL.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "Asfalto",
+        productName: "Asfalto Rider",
+        productVersion: "0.1.0",
+        devicePixelRatio: dpr,
+        autoSyncPersistentDataPath: true
+      }, function (p) { document.getElementById('ar-fill').style.width = Math.round(p * 100) + '%'; }).then(function (u) {
+        window.unityInstance = u;
+        setTimeout(function () { var l = document.getElementById('ar-loading'); if (l) l.style.display = 'none'; }, 4000);
+        // Guardar todo para jugar sin internet desde la primera vez
+        if (window.caches) caches.open('asfalto-unity-v1').then(function (c) {
+          return c.addAll(['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png',
+            'Build/WebGL.loader.js', 'Build/WebGL.data.unityweb', 'Build/WebGL.framework.js.unityweb'
+            , 'Build/WebGL.wasm.unityweb'
+          ]);
+        }).catch(function () {});
+      }).catch(function (message) {
+        document.getElementById('ar-msg').textContent = 'Error: ' + message;
+      });
+    </script>
+  </body>
+</html>
