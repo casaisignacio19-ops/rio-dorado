@@ -34,6 +34,7 @@ d.textContent='Error: '+e.message+' ('+(e.filename||'').split('/').pop()+':'+e.l
 <style>
 #menu{flex-direction:column;background:#1b1c1f;padding:0}
 .top{display:flex;align-items:center;gap:10px;background:#0f1012;padding:max(6px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left));border-bottom:1px solid #2a2b2f}
+.top.tb{position:relative}.ib.back svg{stroke-width:2.6}
 .top .logo{font-weight:800;font-style:italic;font-size:22px;letter-spacing:.5px}.top .logo span{color:var(--acc)}
 .ib{width:44px;height:40px;border-radius:8px;background:#ffffff0f;display:grid;place-items:center}
 .ib svg{width:24px;height:24px;fill:none;stroke:#ddd;stroke-width:2}
@@ -73,8 +74,7 @@ aside.side{width:min(210px,32vw);background:#141518;border-left:2px solid var(--
 </style>
 <section id="menu" class="scr">
   <div class="top">
-    <button class="ib" id="gar" aria-label="Garaje"><svg viewBox="0 0 24 24"><circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l5-6h5l2 6M11 10l-2-3H6"/></svg></button>
-    <button class="ib" id="set" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+    <button class="ib back" id="mback" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>
     <span class="logo">ASFALTO <span>RIDER</span></span>
     <span class="pill"><i class="plus">+</i><span id="mcoins">0</span><i class="coin"></i></span>
   </div>
@@ -100,8 +100,77 @@ aside.side{width:min(210px,32vw);background:#141518;border-left:2px solid var(--
 </section>
 
 <style>
-#garage,#settings,#pause,#over{align-items:center;justify-content:center;background:#0008}
-#garage .pan{width:min(640px,100%);padding:18px 20px}
+#home{padding:0;flex-direction:column}
+.tl{display:flex;align-items:center;gap:10px}
+.av{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9aa0aa);color:#222;display:grid;place-items:center;font-weight:800;font-size:22px;position:relative}
+.av b{position:absolute;right:-8px;bottom:-6px;background:#e7b416;color:#111;font-size:12px;border-radius:9px;padding:0 5px;border:2px solid #111}
+.xp{width:150px;height:7px;background:#333;border-radius:4px;overflow:hidden;margin-top:3px}.xp i{display:block;height:100%;background:#d6262b}
+.tl small{font-size:18px;font-weight:700}
+.hc{position:absolute;display:flex;flex-direction:column;gap:12px;top:64px}
+.hc.l{left:max(12px,env(safe-area-inset-left))}.hc.r{right:max(12px,env(safe-area-inset-right))}
+.tile{width:92px;min-height:80px;background:linear-gradient(#2a2c31,#17181b);border:1px solid #ffffff22;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:4px 2px 6px;font-weight:800;font-size:14px;color:#eee;position:relative;box-shadow:0 4px 10px #0008}
+.tile i{font-style:normal;font-size:34px;line-height:1.1}
+.tile em{position:absolute;right:-6px;top:-6px;width:22px;height:22px;border-radius:50%;background:#e02424;color:#fff;font-style:normal;display:grid;place-items:center;font-size:15px;border:2px solid #fff}
+.tile.ev{background:linear-gradient(#ff8fc0,#b8336e);border-color:#ffc2dc}
+.tile small{font-size:12px;color:#ffd75e}
+.hb2{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));display:flex;gap:10px}
+.hb2 .tile{min-height:72px}
+.hbr{position:absolute;right:0;bottom:0;display:flex;align-items:stretch}
+.gbtn{background:#111c;color:#e7b416;font-weight:800;font-size:22px;padding:8px 26px;display:flex;flex-direction:column;align-items:center;justify-content:center;clip-path:polygon(14% 0,100% 0,100% 100%,0 100%)}
+.gbtn i{font-style:normal;font-size:30px}
+.next{background:linear-gradient(#78d63a,#4fae1f);color:#111;font-weight:800;font-size:26px;padding:8px max(34px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) 34px;display:flex;flex-direction:column;align-items:center}
+.next span{font-size:34px;line-height:1}
+.brand{position:absolute;top:58px;left:50%;transform:translateX(-50%);font-weight:800;font-style:italic;font-size:30px;color:#ffffffcc;text-shadow:0 2px 8px #000a;pointer-events:none}
+.brand span{color:var(--acc)}
+#mis,#prog{align-items:center;justify-content:center;background:#000a}
+#mis .pan,#prog .pan{width:min(560px,100%);padding:16px 18px;max-height:96%;overflow:auto}
+.mi{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff14}
+.mi div{flex:1}.mi b{font-size:18px;display:block}.mi small{color:var(--mut)}
+.mi .bar{height:7px;background:#ffffff1a;border-radius:4px;overflow:hidden;margin-top:4px}.mi .bar i{display:block;height:100%;background:var(--ok)}
+.mi button{background:linear-gradient(#78d63a,#4fae1f);color:#fff;font-weight:800;padding:8px 14px;border-radius:7px;min-width:96px}
+.mi button:disabled{background:#444;color:#aaa}
+.pg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 12px}
+.pg div{background:#ffffff0d;border-radius:10px;padding:8px}.pg small{display:block;color:var(--mut)}.pg b{font-size:24px}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:#111e;border:2px solid #e7b416;color:#ffd75e;font-weight:800;font-size:26px;padding:10px 22px;border-radius:12px;display:none;z-index:8;pointer-events:none}
+</style>
+<section id="home" class="scr">
+  <div class="top">
+    <div class="tl"><span class="av">P<b id="hlv">1</b></span><div><small>PILOTO</small><div class="xp"><i id="hxp"></i></div></div></div>
+    <span class="pill"><i class="plus">+</i><span id="hcoins">0</span><i class="coin"></i></span>
+  </div>
+  <div class="brand">ASFALTO <span>RIDER</span></div>
+  <div class="hc l">
+    <button class="tile" id="tfree"><i>🎁</i>GRATIS<small id="tfreet"></small></button>
+    <button class="tile" id="tdaily"><i>💰</i>BONUS DIARIO<small id="tdailyt"></small></button>
+  </div>
+  <div class="hc r">
+    <button class="tile ev" id="tev"><i>🌸</i>EVENTO</button>
+    <button class="tile" id="tmis"><i>📋</i>MISIONES</button>
+    <button class="tile" id="tprog"><i>🗺️</i>PROGRESO</button>
+  </div>
+  <div class="hb2"><button class="tile" id="set"><i>⚙️</i>AJUSTES</button></div>
+  <div class="hbr"><button class="gbtn" id="gar"><i>🏍️</i>GARAJE</button><button class="next" id="hnext"><span>▶</span>SIGUIENTE</button></div>
+</section>
+<section id="mis" class="scr"><div class="pan">
+  <div class="row" style="justify-content:space-between"><h2>MISIONES</h2><button class="btn g" id="misx">CERRAR</button></div>
+  <div id="mlist"></div>
+</div></section>
+<section id="prog" class="scr"><div class="pan">
+  <div class="row" style="justify-content:space-between"><h2>PROGRESO</h2><button class="btn g" id="progx">CERRAR</button></div>
+  <div class="pg" id="plist"></div>
+</div></section>
+<div id="toast"></div>
+<style>
+#settings,#pause,#over{align-items:center;justify-content:center;background:#0008}
+#garage{background:none;align-items:stretch;justify-content:flex-start;flex-direction:column;padding:0}
+.garr{position:absolute;top:42%;width:56px;height:80px;font-size:60px;line-height:1;color:#fff;background:#0007;border-radius:10px;left:max(10px,env(safe-area-inset-left))}
+.garr.r{left:auto;right:max(10px,env(safe-area-inset-right))}
+.gpan{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:18px;background:linear-gradient(#0000,#000d 35%);padding:26px max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.gpan b#gname{font-size:32px;display:block;line-height:1}.gpan small{color:var(--mut);font-size:15px}
+.gst{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;flex:1;font-size:14px;font-weight:700;color:#ccc;max-width:340px}
+.gst i{height:9px;background:#ffffff22;border-radius:5px;overflow:hidden}.gst i b{display:block;height:100%;background:linear-gradient(90deg,#78d63a,#c3f26b)}
+.gbuy{margin-left:auto;background:linear-gradient(#78d63a,#4fae1f);color:#fff;font-weight:800;font-size:22px;padding:12px 26px;border-radius:8px;min-width:170px}
+.gbuy.no{background:#555}
 h2{font-size:30px;font-weight:800;margin-bottom:8px}
 .bikes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0 14px}
 .bk{padding:10px;border-radius:12px;background:#ffffff0d;border:2px solid #ffffff1a;text-align:left}
@@ -116,11 +185,16 @@ h2{font-size:30px;font-weight:800;margin-bottom:8px}
 .seg button{padding:6px 12px;border-radius:7px;font-size:17px;font-weight:700;min-height:38px}
 .seg button[aria-pressed=true]{background:var(--acc);color:#111}
 </style>
-<section id="garage" class="scr"><div class="pan">
-  <div class="row" style="justify-content:space-between"><h2>GARAJE</h2><span class="coins"><i class="coin"></i><span id="gcoins">0</span></span></div>
-  <div class="bikes" id="bikes"></div>
-  <div class="row"><button class="btn" id="gbuy">USAR</button><button class="btn g" id="gback">VOLVER</button></div>
-</div></section>
+<section id="garage" class="scr">
+  <div class="top tb"><button class="ib back" id="gback" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button><span class="logo">GARAJE</span>
+    <span class="pill"><i class="plus">+</i><span id="gcoins">0</span><i class="coin"></i></span></div>
+  <button class="garr" id="gprev" aria-label="Moto anterior">‹</button><button class="garr r" id="gnext" aria-label="Moto siguiente">›</button>
+  <div class="gpan">
+    <div><b id="gname">R-250</b><small id="gdesc"></small></div>
+    <div class="gst"><span>VELOCIDAD</span><i><b id="gsv"></b></i><span>ACELERACIÓN</span><i><b id="gsa"></b></i><span>FRENOS</span><i><b id="gsb"></b></i></div>
+    <button class="gbuy" id="gbuy">USAR</button>
+  </div>
+</section>
 
 <section id="settings" class="scr"><div class="pan">
   <h2>AJUSTES</h2>
@@ -168,11 +242,10 @@ h2{font-size:30px;font-weight:800;margin-bottom:8px}
 .ctrl svg{width:100%;height:100%;overflow:visible}
 .ctrl svg g{fill:#ffffff14;stroke:#fff;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
 .ctrl.on2 svg g{fill:#ff3b3040;stroke:#ff8a80}
-#steer{left:0;bottom:0;width:56%;height:62%}
-#bar{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));width:250px;height:96px;transform-origin:50% 60%;pointer-events:none}
-#bar svg{width:100%;height:100%}#bar g{fill:#ffffff14;stroke:#fff;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
-#steerHint{position:absolute;left:max(70px,env(safe-area-inset-left));bottom:104px;font-size:15px;font-weight:700;color:#fff;opacity:.75;pointer-events:none;text-shadow:0 1px 3px #000}
-#bb{right:max(6px,env(safe-area-inset-right));bottom:max(4px,env(safe-area-inset-bottom));width:180px;height:116px}
+#lg{left:max(4px,env(safe-area-inset-left));bottom:max(2px,env(safe-area-inset-bottom));width:min(230px,30vw);height:auto;aspect-ratio:230/110}
+#rg{right:max(4px,env(safe-area-inset-right));bottom:max(2px,env(safe-area-inset-bottom));width:min(230px,30vw);height:auto;aspect-ratio:230/110}
+#lg::before,#rg::before{content:"";position:absolute;inset:-30px -10px -10px -10px}
+#bb{right:max(16px,env(safe-area-inset-right));top:52%;width:100px;height:56px}
 #gb{right:max(10px,env(safe-area-inset-right));bottom:132px;width:110px;height:70px}
 #hb{left:max(16px,env(safe-area-inset-left));top:50%;width:56px;height:44px}
 #nb{left:max(84px,env(safe-area-inset-left));top:46%;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#29d3ff var(--n,0%),#ffffff22 0);padding:4px}
@@ -180,22 +253,19 @@ h2{font-size:30px;font-weight:800;margin-bottom:8px}
 #nb.on2 span{background:#1d5b7acc}
 </style>
 <section id="ctl" class="scr">
-  <div id="steer" class="ctrl" aria-label="Manubrio: deslizá para doblar"></div>
-  <div id="bar"><svg viewBox="0 0 250 96"><g>
-    <path d="M20 56 L104 46 L104 54 L22 66 Z"/><path d="M230 56 L146 46 L146 54 L228 66 Z"/>
-    <rect x="98" y="36" width="54" height="22" rx="6"/><circle cx="125" cy="47" r="6"/>
-    <rect x="6" y="52" width="48" height="20" rx="9" transform="rotate(-7 30 62)"/><rect x="196" y="52" width="48" height="20" rx="9" transform="rotate(7 220 62)"/>
-    <path d="M30 40 Q56 32 88 36 L88 42 Q58 40 32 47 Z"/><path d="M220 40 Q194 32 162 36 L162 42 Q192 40 218 47 Z"/>
-  </g></svg></div>
-  <div id="steerHint">◀ deslizá el manubrio ▶</div>
+  <button id="lg" class="ctrl" aria-label="Izquierda"><svg viewBox="0 0 230 110"><g>
+    <rect x="8" y="58" width="96" height="32" rx="15" transform="rotate(8 56 74)"/>
+    <path d="M104 70 L196 60 L198 70 L106 82 Z"/><rect x="184" y="44" width="40" height="34" rx="7"/>
+    <path d="M30 44 Q84 34 160 42 L160 52 Q86 46 34 56 Z"/><rect x="96" y="58" width="30" height="30" rx="6"/>
+  </g></svg></button>
+  <button id="rg" class="ctrl" aria-label="Derecha"><svg viewBox="0 0 230 110"><g>
+    <rect x="126" y="58" width="96" height="32" rx="15" transform="rotate(-8 174 74)"/>
+    <path d="M126 70 L34 60 L32 70 L124 82 Z"/><rect x="6" y="44" width="40" height="34" rx="7"/>
+    <path d="M200 44 Q146 34 70 42 L70 52 Q144 46 196 56 Z"/><rect x="104" y="58" width="30" height="30" rx="6"/>
+  </g></svg></button>
+  <button id="bb" class="ctrl" aria-label="Freno"><svg viewBox="0 0 110 60"><g><path d="M6 22 Q50 10 104 18 L104 30 Q52 24 10 36 Z"/></g><text x="55" y="54" fill="#fff" font-size="14" text-anchor="middle" font-weight="700">FRENO</text></svg></button>
   <button id="hb" class="ctrl" aria-label="Bocina"><svg viewBox="0 0 56 44"><g><path d="M6 16 H18 L40 4 V40 L18 28 H6 Z"/><path d="M46 14 Q52 22 46 30"/></g></svg></button>
   <button id="nb" class="ctrl" aria-label="Nitro"><span>NITRO</span></button>
-  <button id="bb" class="ctrl" aria-label="Freno"><svg viewBox="0 0 180 116"><g>
-    <rect x="88" y="62" width="86" height="30" rx="14" transform="rotate(-10 130 77)"/>
-    <rect x="56" y="64" width="36" height="34" rx="7"/>
-    <path d="M14 44 Q70 30 150 38 L151 48 Q74 44 18 56 Z"/>
-    <path d="M60 64 L66 50"/>
-  </g></svg></button>
   <button id="gb" class="ctrl" aria-label="Acelerar" hidden><svg viewBox="0 0 110 70"><g><rect x="8" y="22" width="94" height="30" rx="14"/><path d="M30 22 V52 M44 22 V52"/></g><text x="55" y="68" fill="#fff" font-size="13" text-anchor="middle" font-weight="700">GAS</text></svg></button>
 </section>
 
@@ -242,7 +312,8 @@ h2{font-size:30px;font-weight:800;margin-bottom:8px}
 <div id="rot"><div><i>📱</i>Girá el celu para jugar</div></div>
 
 <script src="three.min.js"></script>
-<script src="game.js?v=3"></script>
+<script src="GLTFLoader.js"></script>
+<script src="game.js?v=4"></script>
 <script>try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}</script>
 </body>
 </html>

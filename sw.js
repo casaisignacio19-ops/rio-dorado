@@ -1,7 +1,7 @@
 // Guarda Asfalto Rider (y Río Dorado) en el celu para jugar sin internet.
 // Siempre busca primero la versión nueva en internet; si no hay conexión, usa la copia guardada.
-const C = 'asfalto-rider-v3';
-const F = ["./", "./index.html", "./game.js?v=3", "./three.min.js", "./manifest.json", "./icon-192.png", "./icon-512.png", "./rio-dorado/", "./rio-dorado/index.html", "./rio-dorado/data.js", "./rio-dorado/world.js", "./rio-dorado/game.js", "./rio-dorado/social.js", "./rio-dorado/ux.js", "./rio-dorado/extra.js", "./rio-dorado/puzzles.js", "./rio-dorado/legend.js", "./rio-dorado/dopa.js", "./rio-dorado/cine.js", "./rio-dorado/three.min.js", "./clasico/", "./clasico/index.html"];
+const C = 'asfalto-rider-v4';
+const F = ["./", "./index.html", "./game.js?v=4", "./GLTFLoader.js", "./modelos/pack.glb", "./modelos/utilitario.glb", "./modelos/colectivo.glb", "./modelos/moto.glb", "./three.min.js", "./manifest.json", "./icon-192.png", "./icon-512.png", "./rio-dorado/", "./rio-dorado/index.html", "./rio-dorado/data.js", "./rio-dorado/world.js", "./rio-dorado/game.js", "./rio-dorado/social.js", "./rio-dorado/ux.js", "./rio-dorado/extra.js", "./rio-dorado/puzzles.js", "./rio-dorado/legend.js", "./rio-dorado/dopa.js", "./rio-dorado/cine.js", "./rio-dorado/three.min.js", "./clasico/", "./clasico/index.html"];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => Promise.all(F.map(u => fetch(u, { cache: 'reload' }).then(r => r.ok && c.put(u, r)).catch(() => {})))));
@@ -27,7 +27,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   // lo nuestro (game.js, etc.): primero internet con límite de 3 s; sin señal, la copia guardada
-  if (!/three\.min\.js|\.png$/.test(req.url)) {
+  if (!/three\.min\.js|GLTFLoader|\.png$|\.glb$/.test(req.url)) {
     const net = fetch(req, { cache: 'no-cache' }).then(save);
     const cached = caches.match(req, { ignoreSearch: false });
     e.respondWith(new Promise(ok => { let done = false; const go = r => { if (!done && r) { done = true; ok(r) } };
