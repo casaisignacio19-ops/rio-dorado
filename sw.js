@@ -1,7 +1,7 @@
 // Guarda Asfalto Rider (y Río Dorado) en el celu para jugar sin internet.
 // Siempre busca primero la versión nueva en internet; si no hay conexión, usa la copia guardada.
-const C = 'asfalto-rider-v1';
-const F = ["./", "./index.html", "./game.js", "./three.min.js", "./manifest.json", "./icon-192.png", "./icon-512.png", "./rio-dorado/", "./rio-dorado/index.html", "./rio-dorado/data.js", "./rio-dorado/world.js", "./rio-dorado/game.js", "./rio-dorado/social.js", "./rio-dorado/ux.js", "./rio-dorado/extra.js", "./rio-dorado/puzzles.js", "./rio-dorado/legend.js", "./rio-dorado/dopa.js", "./rio-dorado/cine.js", "./rio-dorado/three.min.js", "./clasico/", "./clasico/index.html"];
+const C = 'asfalto-rider-v3';
+const F = ["./", "./index.html", "./game.js?v=3", "./three.min.js", "./manifest.json", "./icon-192.png", "./icon-512.png", "./rio-dorado/", "./rio-dorado/index.html", "./rio-dorado/data.js", "./rio-dorado/world.js", "./rio-dorado/game.js", "./rio-dorado/social.js", "./rio-dorado/ux.js", "./rio-dorado/extra.js", "./rio-dorado/puzzles.js", "./rio-dorado/legend.js", "./rio-dorado/dopa.js", "./rio-dorado/cine.js", "./rio-dorado/three.min.js", "./clasico/", "./clasico/index.html"];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => Promise.all(F.map(u => fetch(u, { cache: 'reload' }).then(r => r.ok && c.put(u, r)).catch(() => {})))));
@@ -26,6 +26,15 @@ self.addEventListener('fetch', e => {
       setTimeout(() => cached.then(h => go(h)), 2500); net.catch(() => {}); }));
     return;
   }
-  // scripts e imágenes: primero la copia guardada (arranca al instante); si no está, internet
+  // lo nuestro (game.js, etc.): primero internet con límite de 3 s; sin señal, la copia guardada
+  if (!/three\.min\.js|\.png$/.test(req.url)) {
+    const net = fetch(req, { cache: 'no-cache' }).then(save);
+    const cached = caches.match(req, { ignoreSearch: false });
+    e.respondWith(new Promise(ok => { let done = false; const go = r => { if (!done && r) { done = true; ok(r) } };
+      net.then(go).catch(() => cached.then(h => h ? go(h) : caches.match(req, { ignoreSearch: true }).then(go)));
+      setTimeout(() => cached.then(h => go(h)), 3000); net.catch(() => {}); }));
+    return;
+  }
+  // three.js e imágenes (no cambian): primero la copia guardada
   e.respondWith(caches.match(req).then(h => h || fetch(req).then(save).catch(() => caches.match(req, { ignoreSearch: true }))));
 });
