@@ -31,8 +31,8 @@ const MAPS = {
   },
   autopista: {
     n: 'Autopista', d: 'Atardecer nublado', thumb: 'linear-gradient(#4a5160,#c8b79a 55%,#3f4a2c 56%,#2f3a22)',
-    hor: [.8, .72, .6], zen: [.27, .31, .39], cd: [.17, .17, .19], cl: [.7, .62, .52], sc: [1, .86, .62], cov: .36,
-    sun: [-.15, .1, -1], fogN: 40, fogF: 640, grass: ['#3e4a2b', '#4a5634', '#2f3922'], hemi: [0xc9d2e0, 0x3a3a2a, .55], dirc: [0xffd9a8, 1.1],
+    hor: [.5, .47, .42], zen: [.13, .14, .17], cd: [.07, .07, .08], cl: [.52, .47, .4], sc: [1, .9, .72], cov: .26,
+    sun: [-.05, .13, -1], fogN: 30, fogF: 560, grass: ['#2c3520', '#364027', '#232b19'], hemi: [0x8f96a3, 0x2a2a22, .5], dirc: [0xffe2b8, .9],
     trees: 'pine', turbines: 1, torii: 0, petals: 0,
     tods: { dia: { hor: [.8, .85, .9], zen: [.32, .52, .82], cd: [.74, .76, .8], cl: [1, 1, 1], sc: [1, .98, .92], cov: .5, sun: [-.3, .7, -.6], hemi: [0xdfe9ff, 0x4a5a3a, 1.0], dirc: [0xffffff, 1.6] },
       noche: { hor: [.13, .15, .21], zen: [.02, .03, .07], cd: [.05, .06, .09], cl: [.17, .19, .26], sc: [.75, .8, 1], cov: .45, sun: [.3, .35, -1], hemi: [0x37425e, 0x0d0f12, .4], dirc: [0x8ea2d0, .25], night: 1 } },
@@ -65,7 +65,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.07+vec2(1
 void main(){vec3 d=normalize(vD);float y=d.y;float s=max(dot(d,normalize(sd)),0.);
 vec3 col=mix(hor,zen,pow(clamp(y,0.,1.),.5));col+=sc*pow(s,6.)*.3;
 if(y>0.){vec2 uv=d.xz/(y+.12);float c=fbm(uv*.7+vec2(t*.006,t*.003));
-float m=smoothstep(cov,cov+.32,c)*smoothstep(0.,.13,y);
+float m=smoothstep(cov,cov+.42,c)*smoothstep(0.,.1,y);
 vec3 cc=mix(cd,cl,clamp(pow(s,3.)*.85+.2*(1.-c),0.,1.));
 col=mix(col,cc,m*.93);col+=sc*pow(s,28.)*(1.-m*.8)*.85;}
 col+=sc*pow(s,700.)*2.;
