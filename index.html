@@ -27,36 +27,70 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
 <canvas id="fx"></canvas>
 
 <style>
-#menu{flex-direction:column;justify-content:space-between;background:linear-gradient(90deg,#0b0c0ecc,#0b0c0e33 55%,#0b0c0e00)}
-#menu h1{font-size:64px;line-height:.95;font-weight:800;font-style:italic;letter-spacing:1px}
-#menu h1 span{color:var(--acc)}
-#menu .sub{color:#fff;font-size:19px;margin-top:4px;text-shadow:0 1px 3px #000,0 0 10px #000a}
-#menu h1{text-shadow:0 2px 12px #0007}
+#menu{flex-direction:column;background:#1b1c1f;padding:0}
+.top{display:flex;align-items:center;gap:10px;background:#0f1012;padding:max(6px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left));border-bottom:1px solid #2a2b2f}
+.top .logo{font-weight:800;font-style:italic;font-size:22px;letter-spacing:.5px}.top .logo span{color:var(--acc)}
+.ib{width:44px;height:40px;border-radius:8px;background:#ffffff0f;display:grid;place-items:center}
+.ib svg{width:24px;height:24px;fill:none;stroke:#ddd;stroke-width:2}
+.pill{margin-left:auto;display:flex;align-items:center;gap:8px;background:#000;border:1px solid #333;border-radius:6px;padding:3px 10px;font-weight:700;font-size:18px}
+.pill .plus{width:18px;height:18px;border-radius:3px;background:#e7b416;color:#111;display:grid;place-items:center;font-size:15px;font-weight:900}
+.mid{flex:1;display:flex;min-height:0}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 14px;gap:6px}
+.center h2{font-size:30px;letter-spacing:1px;color:#eee;margin:0}
+.center hr{width:min(460px,80%);border:0;border-top:1px solid #444;margin:2px 0 8px}
+.cards{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.card{display:flex;flex-direction:column;align-items:center;gap:5px;font-weight:800;font-size:17px;color:#ddd;text-transform:uppercase}
+.card svg{width:96px;height:96px;border-radius:10px;border:2px solid #ffffff30;box-shadow:0 4px 10px #0008;display:block}
+.card[aria-pressed=true]{color:var(--ok)}
+.card[aria-pressed=true] svg{border-color:var(--ok);box-shadow:0 0 0 3px #8be04a55,0 0 22px #8be04a88}
+.tag{display:inline-block;background:var(--pink);color:#3a0d22;font-size:11px;font-weight:800;padding:1px 6px;border-radius:5px}
+.tods{display:flex;gap:26px;margin-top:10px}
+.tod{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;font-size:15px;color:#ddd;position:relative}
+.tod i{width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#2c2e33,#111 70%);display:grid;place-items:center;font-style:normal;font-size:30px;border:2px solid #ffffff18}
+.tod[aria-pressed=true]{color:var(--ok)}.tod[aria-pressed=true] i{border-color:var(--ok);box-shadow:0 0 16px #8be04a88}
+.tod em{position:absolute;right:-34px;top:30px;color:var(--ok);font-style:normal;font-size:13px;transform:rotate(60deg)}
+.tod .buy{background:#5bb82e;color:#fff;font-size:12px;padding:2px 8px;border-radius:3px}
+.tod .lock{position:absolute;left:-4px;top:20px;font-size:16px}
+aside.side{width:min(210px,32vw);background:#141518;border-left:2px solid var(--ok);display:flex;flex-direction:column;padding-right:env(safe-area-inset-right)}
+.side .in{flex:1;padding:10px 12px;display:flex;flex-direction:column;align-items:center;gap:3px;overflow:hidden}
+.side b.bn{font-size:20px;color:#ddd;text-shadow:0 0 10px #8be04a55}
+.side svg.bk2{width:120px;height:66px}
+.side .ln{align-self:stretch;display:flex;gap:8px;align-items:center;font-weight:700;font-size:14px;color:#ccc;text-transform:uppercase}
+.side .ln.h{font-size:18px;color:#eee}
+.side .ln i{width:22px;text-align:center;font-style:normal}
+.side small{color:var(--ok);font-weight:700;font-size:13px;margin-top:6px}
+.side .bs{font-size:30px;font-weight:800;color:var(--ok);line-height:1}
+.go{background:linear-gradient(#78d63a,#4fae1f);color:#fff;font-weight:800;font-size:20px;display:flex;flex-direction:column;align-items:center;padding:8px 0 max(8px,env(safe-area-inset-bottom));min-height:72px;justify-content:center}
+.go span{font-size:30px;line-height:1}
 .coins{display:inline-flex;gap:6px;align-items:center;font-size:22px;font-weight:700;color:#ffd75e}
 .coin{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3a8,#e0a200 60%,#9a6a00);display:inline-block}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.maps{display:flex;gap:12px;margin:10px 0 14px}
-.map{width:150px;border-radius:12px;overflow:hidden;border:3px solid #ffffff25;text-align:left;background:#1c1e23}
-.map[aria-pressed=true]{border-color:var(--acc)}
-.map i{display:block;height:74px}
-.map b{display:block;padding:6px 10px 0;font-size:19px}
-.map small{display:block;padding:0 10px 7px;color:var(--mut);font-size:14px}
-.tag{display:inline-block;background:var(--pink);color:#3a0d22;font-size:12px;font-weight:800;padding:1px 6px;border-radius:5px;margin-left:4px;vertical-align:2px}
-#best{color:var(--mut);font-size:18px}
 </style>
 <section id="menu" class="scr">
-  <div class="row" style="justify-content:space-between;align-items:flex-start">
-    <div><h1>ASFALTO <span>RIDER</span></h1><p class="sub" id="evsub">🌸 Sakura Update: evento de flores de cerezo</p></div>
-    <span class="coins"><i class="coin"></i><span id="mcoins">0</span></span>
+  <div class="top">
+    <button class="ib" id="gar" aria-label="Garaje"><svg viewBox="0 0 24 24"><circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l5-6h5l2 6M11 10l-2-3H6"/></svg></button>
+    <button class="ib" id="set" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+    <span class="logo">ASFALTO <span>RIDER</span></span>
+    <span class="pill"><i class="plus">+</i><span id="mcoins">0</span><i class="coin"></i></span>
   </div>
-  <div>
-    <div class="maps" id="maps"></div>
-    <div class="row">
-      <button class="btn" id="play">▶ JUGAR</button>
-      <button class="btn g" id="gar">GARAJE</button>
-      <button class="btn g" id="set">AJUSTES</button>
-      <span id="best"></span>
+  <div class="mid">
+    <div class="center">
+      <h2>ESCENARIO</h2><hr>
+      <div class="cards" id="maps"></div>
+      <div class="tods" id="tods"></div>
     </div>
+    <aside class="side">
+      <div class="in">
+        <b class="bn" id="sbn">R-250</b>
+        <svg class="bk2" id="sbk" viewBox="0 0 120 66"></svg>
+        <div class="ln h"><i>🚦</i>INFINITO</div>
+        <div class="ln"><i>⇅</i>DOS DIRECCIONES</div>
+        <div class="ln"><i>🛣</i><span id="smap">Sakura</span></div>
+        <div class="ln"><i id="stodi">🌇</i><span id="stod">Tarde</span></div>
+        <small>PUNTUACIÓN MÁS ALTA</small><span class="bs" id="best">0</span>
+      </div>
+      <button class="go" id="play"><span>▶</span>JUGAR</button>
+    </aside>
   </div>
 </section>
 
@@ -85,7 +119,7 @@ h2{font-size:30px;font-weight:800;margin-bottom:8px}
 
 <section id="settings" class="scr"><div class="pan">
   <h2>AJUSTES</h2>
-  <div class="opt">Dirección<div class="seg" id="sdir"><button data-v="0">Botones</button><button data-v="1">Inclinar</button></div></div>
+  <div class="opt">Dirección<div class="seg" id="sdir"><button data-v="0">Manubrio</button><button data-v="1">Inclinar</button></div></div>
   <div class="opt">Acelerador<div class="seg" id="sacc"><button data-v="1">Automático</button><button data-v="0">Botón</button></div></div>
   <div class="opt">Sonido<div class="seg" id="ssnd"><button data-v="1">Sí</button><button data-v="0">No</button></div></div>
   <div class="row" style="margin-top:14px"><button class="btn" id="sback">LISTO</button></div>
@@ -124,18 +158,40 @@ h2{font-size:30px;font-weight:800;margin-bottom:8px}
 </section>
 
 <style>
-#ctl{pointer-events:none;justify-content:space-between;align-items:flex-end}
-#ctl .side{display:flex;gap:14px;align-items:flex-end;pointer-events:auto}
-.cb{width:86px;height:86px;border-radius:50%;background:#ffffff18;border:2px solid #ffffff38;display:grid;place-items:center;font-size:34px;font-weight:800;touch-action:none}
-.cb.on2{background:#ffffff40}
-.cb small{font-size:15px}
-#nb{border-color:#5fd1ff;color:#8ee6ff}
-#hb{width:58px;height:58px;font-size:24px}
-#gb{background:#8be04a33;border-color:#8be04a}
+#ctl{pointer-events:none;padding:0}
+.ctrl{position:absolute;pointer-events:auto;touch-action:none;opacity:.8}
+.ctrl svg{width:100%;height:100%;overflow:visible}
+.ctrl svg g{fill:#ffffff14;stroke:#fff;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.ctrl.on2 svg g{fill:#ff3b3040;stroke:#ff8a80}
+#steer{left:0;bottom:0;width:56%;height:62%}
+#bar{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));width:250px;height:96px;transform-origin:50% 60%;pointer-events:none}
+#bar svg{width:100%;height:100%}#bar g{fill:#ffffff14;stroke:#fff;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+#steerHint{position:absolute;left:max(70px,env(safe-area-inset-left));bottom:104px;font-size:15px;font-weight:700;color:#fff;opacity:.75;pointer-events:none;text-shadow:0 1px 3px #000}
+#bb{right:max(6px,env(safe-area-inset-right));bottom:max(4px,env(safe-area-inset-bottom));width:180px;height:116px}
+#gb{right:max(10px,env(safe-area-inset-right));bottom:132px;width:110px;height:70px}
+#hb{left:max(16px,env(safe-area-inset-left));top:50%;width:56px;height:44px}
+#nb{left:max(84px,env(safe-area-inset-left));top:46%;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#29d3ff var(--n,0%),#ffffff22 0);padding:4px}
+#nb span{width:100%;height:100%;border-radius:50%;background:#0d0e11cc;display:grid;place-items:center;font-size:12px;font-weight:800;color:#8ee6ff}
+#nb.on2 span{background:#1d5b7acc}
 </style>
 <section id="ctl" class="scr">
-  <div class="side" id="lside"><button class="cb" id="lb" aria-label="Izquierda">◀</button><button class="cb" id="rb" aria-label="Derecha">▶</button><button class="cb" id="hb" aria-label="Bocina">📯</button></div>
-  <div class="side"><button class="cb" id="nb" aria-label="Nitro"><small>NITRO</small></button><button class="cb" id="bb" aria-label="Freno"><small>FRENO</small></button><button class="cb" id="gb" aria-label="Acelerar" hidden><small>GAS</small></button></div>
+  <div id="steer" class="ctrl" aria-label="Manubrio: deslizá para doblar"></div>
+  <div id="bar"><svg viewBox="0 0 250 96"><g>
+    <path d="M20 56 L104 46 L104 54 L22 66 Z"/><path d="M230 56 L146 46 L146 54 L228 66 Z"/>
+    <rect x="98" y="36" width="54" height="22" rx="6"/><circle cx="125" cy="47" r="6"/>
+    <rect x="6" y="52" width="48" height="20" rx="9" transform="rotate(-7 30 62)"/><rect x="196" y="52" width="48" height="20" rx="9" transform="rotate(7 220 62)"/>
+    <path d="M30 40 Q56 32 88 36 L88 42 Q58 40 32 47 Z"/><path d="M220 40 Q194 32 162 36 L162 42 Q192 40 218 47 Z"/>
+  </g></svg></div>
+  <div id="steerHint">◀ deslizá el manubrio ▶</div>
+  <button id="hb" class="ctrl" aria-label="Bocina"><svg viewBox="0 0 56 44"><g><path d="M6 16 H18 L40 4 V40 L18 28 H6 Z"/><path d="M46 14 Q52 22 46 30"/></g></svg></button>
+  <button id="nb" class="ctrl" aria-label="Nitro"><span>NITRO</span></button>
+  <button id="bb" class="ctrl" aria-label="Freno"><svg viewBox="0 0 180 116"><g>
+    <rect x="88" y="62" width="86" height="30" rx="14" transform="rotate(-10 130 77)"/>
+    <rect x="56" y="64" width="36" height="34" rx="7"/>
+    <path d="M14 44 Q70 30 150 38 L151 48 Q74 44 18 56 Z"/>
+    <path d="M60 64 L66 50"/>
+  </g></svg></button>
+  <button id="gb" class="ctrl" aria-label="Acelerar" hidden><svg viewBox="0 0 110 70"><g><rect x="8" y="22" width="94" height="30" rx="14"/><path d="M30 22 V52 M44 22 V52"/></g><text x="55" y="68" fill="#fff" font-size="13" text-anchor="middle" font-weight="700">GAS</text></svg></button>
 </section>
 
 <style>

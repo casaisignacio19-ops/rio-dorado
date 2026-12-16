@@ -9,7 +9,7 @@ const fmt = n => Math.round(n).toLocaleString('es-AR');
 
 // ---------- Guardado ----------
 const KEY = 'asfalto-rider-v1';
-const save = { best: 0, coins: 0, owned: [0], bike: 0, tilt: 0, auto: 1, snd: 1, map: 'sakura' };
+const save = { best: 0, coins: 0, owned: [0], bike: 0, tilt: 0, auto: 1, snd: 1, map: 'sakura', tod: 'tarde', night: 0, hint: 1 };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')) } catch (e) {}
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)) } catch (e) {} };
 
@@ -26,6 +26,8 @@ const MAPS = {
     hor: [1, .84, .88], zen: [.86, .58, .76], cd: [.93, .66, .79], cl: [1, .93, .95], sc: [1, .9, .92], cov: .42,
     sun: [-.25, .16, -1], fogN: 40, fogF: 620, grass: ['#6f9a4a', '#5d8a3f', '#f3a9c8'], hemi: [0xffe6f0, 0x5d7a45, .95], dirc: [0xffe2ea, 1.25],
     trees: 'sakura', turbines: 0, torii: 1, petals: 1,
+    tods: { dia: { hor: [.97, .9, .94], zen: [.55, .72, .95], cd: [.95, .9, .95], cl: [1, 1, 1], sc: [1, .97, .95], cov: .52, sun: [-.3, .7, -.6], hemi: [0xfff0f6, 0x5d7a45, 1.05], dirc: [0xffffff, 1.5] },
+      noche: { hor: [.36, .22, .4], zen: [.07, .05, .15], cd: [.2, .12, .22], cl: [.55, .38, .55], sc: [1, .86, .96], cov: .5, sun: [.3, .3, -1], hemi: [0x6a4a78, 0x15121a, .55], dirc: [0xffc0e0, .35], night: 1 } },
     paints: ['#ffffff', '#f4c6d7', '#a8d5e8', '#f2f0e6', '#2a2c30', '#e66b8e', '#b5c7a1', '#c9cdd3']
   },
   autopista: {
@@ -33,6 +35,8 @@ const MAPS = {
     hor: [.8, .72, .6], zen: [.27, .31, .39], cd: [.17, .17, .19], cl: [.7, .62, .52], sc: [1, .86, .62], cov: .36,
     sun: [-.15, .1, -1], fogN: 40, fogF: 640, grass: ['#3e4a2b', '#4a5634', '#2f3922'], hemi: [0xc9d2e0, 0x3a3a2a, .75], dirc: [0xffd9a8, 1.35],
     trees: 'pine', turbines: 1, torii: 0, petals: 0,
+    tods: { dia: { hor: [.8, .85, .9], zen: [.32, .52, .82], cd: [.74, .76, .8], cl: [1, 1, 1], sc: [1, .98, .92], cov: .5, sun: [-.3, .7, -.6], hemi: [0xdfe9ff, 0x4a5a3a, 1.0], dirc: [0xffffff, 1.6] },
+      noche: { hor: [.13, .15, .21], zen: [.02, .03, .07], cd: [.05, .06, .09], cl: [.17, .19, .26], sc: [.75, .8, 1], cov: .45, sun: [.3, .35, -1], hemi: [0x37425e, 0x0d0f12, .4], dirc: [0x8ea2d0, .25], night: 1 } },
     paints: ['#c9cdd3', '#b3121b', '#123a80', '#17191c', '#f1f1ef', '#5a5e66', '#2d6b45', '#7a1616']
   }
 };
@@ -51,11 +55,11 @@ const lin = a => new T.Color().setRGB(a[0], a[1], a[2]).convertSRGBToLinear();
 // Cielo con nubes (shader)
 const skyU = {};
 ['hor', 'zen', 'cd', 'cl', 'sc', 'sd'].forEach(k => skyU[k] = { value: new T.Vector3() });
-skyU.cov = { value: .4 }; skyU.t = { value: 0 };
+skyU.cov = { value: .4 }; skyU.t = { value: 0 }; skyU.ns = { value: 0 };
 const skyMat = new T.ShaderMaterial({
   uniforms: skyU, side: T.BackSide, depthWrite: false, fog: false,
   vertexShader: 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
-  fragmentShader: `uniform vec3 hor,zen,cd,cl,sc,sd;uniform float cov,t;varying vec3 vD;
+  fragmentShader: `uniform vec3 hor,zen,cd,cl,sc,sd;uniform float cov,t,ns;varying vec3 vD;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.07+vec2(1.7,9.2);a*=.5;}return v;}
@@ -66,6 +70,7 @@ float m=smoothstep(cov,cov+.32,c)*smoothstep(0.,.13,y);
 vec3 cc=mix(cd,cl,clamp(pow(s,3.)*.85+.2*(1.-c),0.,1.));
 col=mix(col,cc,m*.93);col+=sc*pow(s,28.)*(1.-m*.8)*.85;}
 col+=sc*pow(s,700.)*2.;
+if(ns>0.&&y>0.){vec3 q=floor(d*420.);float st=step(.9975,fract(sin(dot(q,vec3(12.9,78.2,37.7)))*43758.5));col+=vec3(st)*ns*smoothstep(0.,.25,y)*(1.-smoothstep(cov,cov+.3,fbm(d.xz/(y+.12)*.7)));}
 if(y<0.)col=hor*mix(1.,.9,clamp(-y*3.,0.,1.));
 gl_FragColor=vec4(col,1.);}`
 });
@@ -86,6 +91,7 @@ function envColors(mp) { // degradé simple del cielo para los reflejos
 
 const hemi = new T.HemisphereLight(0xffffff, 0x444444, .8); S.add(hemi);
 const sun = new T.DirectionalLight(0xffffff, 1.2); S.add(sun); S.add(sun.target);
+const headL = new T.SpotLight(0xfff0d8, 0, 120, .42, .55, 1.2); headL.position.set(0, -.2, -.6); cam.add(headL); const headT = new T.Object3D(); headT.position.set(0, -2.2, -30); cam.add(headT); headL.target = headT;
 
 // Texturas dibujadas
 function canvasTex(w, h, draw, rep) {
@@ -436,8 +442,10 @@ let score = 0, shownScore = 0, combo = 0, comboT = 0, bestCombo = 0, nearN = 0, 
 let input = { l: 0, r: 0, brake: 0, nitro: 0, gas: 0 }, tiltS = 0, steer = 0, roll = 0, shake = 0, crashT = 0, cdT = 0, timeScale = 1;
 const LANES = [-5.25, -1.75, 1.75, 5.25];
 
+const TODS = { dia: { n: 'Mediodía', ic: '☀️', b: 0 }, tarde: { n: 'Tarde', ic: '🌇', b: 15 }, noche: { n: 'Noche', ic: '🌙', b: 30, price: 2000 } };
 function applyMap() {
-  const mp = MAPS[map];
+  const mp = Object.assign({}, MAPS[map], MAPS[map].tods[save.tod] || {});
+  skyU.ns.value = mp.night ? 1 : 0; headL.intensity = mp.night ? 2.6 : 0;
   ['hor', 'zen', 'cd', 'cl', 'sc'].forEach(k => skyU[k].value.set(...mp[k]));
   skyU.sd.value.set(...mp.sun).normalize(); skyU.cov.value = mp.cov;
   S.fog.color.copy(lin(mp.hor)); S.fog.near = mp.fogN; S.fog.far = mp.fogF;
@@ -556,12 +564,37 @@ function drawFX(dt) {
 
 // ---------- Pantallas ----------
 const scr = id => ['menu', 'garage', 'settings', 'hud', 'ctl', 'pause', 'over'].forEach(s => $(s).classList.toggle('on', id.includes(s)));
+function thumb(k) {
+  const sk = k === 'sakura', sky = sk ? ['#f39cc2', '#ffe1ed'] : ['#6fa6dc', '#f1d9a8'];
+  let deco = '';
+  if (sk) { deco = '<g fill="#c8202a"><rect x="38" y="36" width="2.4" height="19"/><rect x="59.6" y="36" width="2.4" height="19"/><rect x="34" y="34" width="32" height="2.6"/><rect x="36" y="39" width="28" height="1.8"/></g>';
+    [[12, 48, 11], [26, 52, 8], [86, 47, 12], [74, 53, 8], [5, 62, 9], [95, 63, 10]].forEach(([x, y, r]) => deco += `<rect x="${x - 1}" y="${y}" width="2" height="${r}" fill="#4a3530"/><circle cx="${x}" cy="${y}" r="${r}" fill="#f6a3c6"/><circle cx="${x - r * .4}" cy="${y - r * .3}" r="${r * .6}" fill="#fbc6da"/>`);
+    for (let i = 0; i < 14; i++) deco += `<ellipse cx="${(i * 37) % 100}" cy="${8 + (i * 23) % 50}" rx="1.3" ry=".8" fill="#fff"/>`;
+  } else { deco = '<g stroke="#e8e8e8" stroke-width="1"><path d="M80 52 V22 M80 22 L80 10 M80 22 L90 28 M80 22 L70 28"/><path d="M20 54 V34 M20 34 V26 M20 34 L26 38 M20 34 L14 38"/></g>';
+    [[8, 56, 12], [18, 60, 10], [90, 56, 13], [80, 62, 10], [30, 57, 7], [70, 57, 7]].forEach(([x, y, h]) => deco += `<path d="M${x} ${y - h * 1.6} L${x + h * .45} ${y} H${x - h * .45} Z" fill="#2f5a2a"/>`) }
+  return `<svg viewBox="0 0 100 100"><defs><linearGradient id="t${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>
+<rect width="100" height="57" fill="url(#t${k})"/><circle cx="50" cy="${sk ? 40 : 45}" r="8" fill="#fff6e0" opacity=".85"/><path d="M0 57 L16 44 L30 52 L48 40 L66 51 L84 42 L100 52 V57 Z" fill="${sk ? '#d3a6bf' : '#8e9cb3'}"/>
+<rect y="56" width="100" height="44" fill="${sk ? '#7fae55' : '#4f8a34'}"/><path d="M46 56 H54 L92 100 H8 Z" fill="#46474c"/><path d="M49.6 56 L47.4 100 H49 Z M50.4 56 L52.6 100 H51 Z" fill="#f2c230"/><path d="M47 56 L20 100 M53 56 L80 100" stroke="#eee" stroke-width=".8"/>${deco}</svg>`;
+}
+function bikeSVG(b) {
+  return `<g><circle cx="24" cy="48" r="14" fill="#111" stroke="#555" stroke-width="3"/><circle cx="96" cy="48" r="14" fill="#111" stroke="#555" stroke-width="3"/><circle cx="24" cy="48" r="5" fill="#999"/><circle cx="96" cy="48" r="5" fill="#999"/>
+<path d="M96 48 L84 20" stroke="#bbb" stroke-width="4"/><path d="M24 48 L50 40 L70 44" stroke="#777" stroke-width="4" fill="none"/>
+<path d="M30 30 L46 24 L60 22 L76 14 L92 16 L104 30 L98 36 L80 38 L72 46 L52 46 L42 36 Z" fill="${b.col}" stroke="#ffffff30"/>
+<path d="M46 24 L60 22 L58 30 L44 31 Z" fill="${b.acc2}"/><path d="M76 14 L88 8 L92 16 Z" fill="#9ab"/><path d="M80 24 L100 28" stroke="${b.acc2}" stroke-width="3"/><path d="M24 30 L44 26" stroke="#222" stroke-width="5" stroke-linecap="round"/></g>`;
+}
 function menuUI() {
   $('mcoins').textContent = fmt(save.coins);
-  $('best').textContent = save.best ? 'Récord: ' + fmt(save.best) : '';
-  $('maps').innerHTML = Object.entries(MAPS).map(([k, m]) => `<button class="map" data-k="${k}" aria-pressed="${k === map}"><i style="background:${m.thumb}"></i><b>${m.n}${m.ev ? '<span class="tag">EVENTO</span>' : ''}</b><small>${m.d}</small></button>`).join('');
+  $('best').textContent = fmt(save.best);
+  $('maps').innerHTML = Object.entries(MAPS).map(([k, m]) => `<button class="card" data-k="${k}" aria-pressed="${k === map}"><span>${m.n}${m.ev ? ' <i class="tag">EVENTO</i>' : ''}</span>${thumb(k)}</button>`).join('');
+  $('tods').innerHTML = Object.entries(TODS).map(([k, t]) => { const lock = t.price && !save.night;
+    return `<button class="tod" data-k="${k}" aria-pressed="${k === save.tod}">${t.n.toUpperCase()}<i>${t.ic}</i>${t.b ? `<em>+${t.b}% ●</em>` : ''}${lock ? `<span class="lock">🔒</span><span class="buy">COMPRAR ● ${fmt(t.price)}</span>` : ''}</button>` }).join('');
+  $('sbn').textContent = bike.n; $('sbk').innerHTML = bikeSVG(bike);
+  $('smap').textContent = MAPS[map].n; $('stod').textContent = TODS[save.tod].n; $('stodi').textContent = TODS[save.tod].ic;
 }
-$('maps').addEventListener('click', e => { const b = e.target.closest('.map'); if (!b || b.dataset.k === map) return; map = save.map = b.dataset.k; store(); applyMap(); menuUI() });
+$('maps').addEventListener('click', e => { const b = e.target.closest('.card'); if (!b || b.dataset.k === map) return; map = save.map = b.dataset.k; store(); applyMap(); menuUI() });
+$('tods').addEventListener('click', e => { const b = e.target.closest('.tod'); if (!b) return; const k = b.dataset.k, t = TODS[k];
+  if (t.price && !save.night) { if (save.coins < t.price) { b.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 250); return } save.coins -= t.price; save.night = 1; audio(); sfx('ding', 8) }
+  if (k !== save.tod) { save.tod = k; applyMap() } store(); menuUI() });
 function toMenu() { state = 'menu'; scr(['menu']); menuUI(); cracks = null; timeScale = 1; v = 120 / 3.6; clearCars(); nextSpawn = dist }
 let gsel = 0;
 function garageUI() {
@@ -581,7 +614,7 @@ const back = () => toMenu();
 $('gar').onclick = () => { gsel = save.bike; scr(['garage']); garageUI() };
 $('gback').onclick = back; $('sback').onclick = back;
 $('set').onclick = () => { scr(['settings']); setUI() };
-function setUI() { [['sdir', 'tilt'], ['sacc', 'auto'], ['ssnd', 'snd']].forEach(([id, k]) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === +save[k]))); $('gb').hidden = !!save.auto; $('lside').style.visibility = save.tilt ? 'hidden' : 'visible' }
+function setUI() { [['sdir', 'tilt'], ['sacc', 'auto'], ['ssnd', 'snd']].forEach(([id, k]) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === +save[k]))); $('gb').hidden = !!save.auto; ['steer', 'bar', 'steerHint'].forEach(id => $(id).style.display = save.tilt ? 'none' : ''); if (!save.hint) $('steerHint').style.display = 'none' }
 [['sdir', 'tilt'], ['sacc', 'auto'], ['ssnd', 'snd']].forEach(([id, k]) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; save[k] = +b.dataset.v; store(); setUI();
   if (k === 'tilt' && save.tilt && window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().catch(() => {});
   if (k === 'snd' && eng) eng.out.gain.value = save.snd ? .9 : 0; if (k === 'snd' && save.snd) audio() }));
@@ -603,8 +636,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && (st
 
 function gameOver() {
   state = 'over';
-  const coins = Math.round(score / 40) + bonusCoins, rec = score > save.best;
-  save.coins += coins; if (rec) save.best = Math.round(score); store();
+  let coins = Math.round(score / 40) + bonusCoins; const rec = score > save.best;
+  coins = Math.round(coins * (1 + TODS[save.tod].b / 100)); save.coins += coins; if (rec) save.best = Math.round(score); store();
   $('obig').textContent = fmt(score); $('od').textContent = (dist / 1000).toFixed(2).replace('.', ',') + ' km'; $('oc').textContent = bestCombo + 'x'; $('on').textContent = nearN; $('om').textContent = '+' + fmt(coins);
   $('rec').style.display = rec ? 'block' : 'none'; scr(['over']);
 }
@@ -612,7 +645,14 @@ function gameOver() {
 // Controles
 const hold = (id, k) => { const el = $(id); const on = e => { e.preventDefault(); input[k] = 1; el.classList.add('on2'); audio() }, off = e => { input[k] = 0; el.classList.remove('on2') };
   el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off) };
-hold('lb', 'l'); hold('rb', 'r'); hold('bb', 'brake'); hold('nb', 'nitro'); hold('gb', 'gas');
+hold('bb', 'brake');
+// Manubrio: tocá y deslizá para doblar
+let drag = null, dragS = 0;
+const st = $('steer');
+st.addEventListener('pointerdown', e => { e.preventDefault(); audio(); drag = { id: e.pointerId, x: e.clientX }; dragS = 0; try { st.setPointerCapture(e.pointerId) } catch (_) {} });
+st.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { dragS = clamp((e.clientX - drag.x) / 70, -1, 1); if (save.hint && Math.abs(dragS) > .5) { save.hint = 0; store(); $('steerHint').style.display = 'none' } } });
+const stEnd = e => { if (drag && e.pointerId === drag.id) { drag = null; dragS = 0 } };
+st.addEventListener('pointerup', stEnd); st.addEventListener('pointercancel', stEnd); hold('nb', 'nitro'); hold('gb', 'gas');
 $('hb').addEventListener('pointerdown', e => { e.preventDefault(); if (state === 'play') honk() });
 const keys = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowDown: 'brake', s: 'brake', Shift: 'nitro', ArrowUp: 'gas', w: 'gas' };
 addEventListener('keydown', e => { if (keys[e.key]) { input[keys[e.key]] = 1; audio() } if (e.key === 'h' && state === 'play') honk(); if (e.key === 'Enter' && state === 'menu') start() });
@@ -635,7 +675,7 @@ function botSteer() {
 }
 
 // ---------- Bucle ----------
-const kmhEl = $('kmh'), kmEl = $('km'), scEl = $('sc'), hsEl = $('bhs'), opEl = $('bop'), cbEl = $('combo');
+const menuEl = $('menu'), kmhEl = $('kmh'), kmEl = $('km'), scEl = $('sc'), hsEl = $('bhs'), opEl = $('bop'), cbEl = $('combo');
 let last = performance.now(), hudT = 0;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -658,7 +698,7 @@ function frame(now) {
   } else if (state === 'crash') v *= Math.pow(.2, dt);
   // dirección
   let s = 0;
-  if (state === 'play') s = BOT ? botSteer() : save.tilt ? tiltS : input.r - input.l;
+  if (state === 'play') s = BOT ? botSteer() : save.tilt ? tiltS : drag ? dragS : input.r - input.l;
   else if (state === 'menu') s = botSteer() * .7;
   steer += (s - steer) * Math.min(1, dt * 9);
   const lmax = 4.5 + v * .07; lv += (steer * lmax - lv) * Math.min(1, dt * 7);
@@ -689,7 +729,7 @@ function frame(now) {
   cam.fov += (fov - cam.fov) * Math.min(1, rdt * 4); cam.updateProjectionMatrix();
   sky.position.copy(cam.position);
   if (petals) petals.position.set(0, 0, 0);
-  bars.rotation.y = -steer * .06;
+  bars.rotation.y = -steer * .28; $('bar').style.transform = 'rotate(' + (steer * 14).toFixed(1) + 'deg)';
   // tablero y motor
   const fr = v / top, gears = [0, .17, .32, .47, .62, .79, 1.3]; let gi = 1; while (gi < 6 && fr > gears[gi]) gi++;
   const rpm = clamp(.25 + .75 * (fr - gears[gi - 1]) / (gears[gi] - gears[gi - 1]), .2, 1.02) * (state === 'crash' ? .3 : 1);
@@ -703,9 +743,9 @@ function frame(now) {
     hsEl.style.display = hsT > .3 ? 'flex' : 'none'; $('bhst').textContent = hsT.toFixed(1).replace('.', ',') + 's';
     opEl.style.display = opT > .3 ? 'flex' : 'none'; $('bopt').textContent = opT.toFixed(1).replace('.', ',') + 's';
     cbEl.style.display = combo > 1 ? 'flex' : 'none'; $('cbn').textContent = combo + 'x'; $('cbar').style.width = (comboT / 4.5 * 100) + '%';
-    $('nbar').style.width = nitro * 100 + '%'; $('nb').style.opacity = nitro > 0 ? 1 : .4;
+    $('nbar').style.width = nitro * 100 + '%'; $('nb').style.setProperty('--n', (nitro * 100).toFixed(0) + '%');
   }
-  R.render(S, cam); drawFX(rdt);
+  if (!menuEl.classList.contains('on')) R.render(S, cam); drawFX(rdt);
 }
 
 function resize() {
