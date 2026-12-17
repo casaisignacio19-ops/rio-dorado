@@ -1,4 +1,4 @@
-// Asfalto Rider (Unity): primero la red, si no hay conexión se usa la copia guardada.
+// Highway Rider (Unity): primero la red, si no hay conexión se usa la copia guardada.
 const CACHE = 'asfalto-unity-v1';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {

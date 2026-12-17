@@ -1,6 +1,6 @@
 {
-  "name": "Asfalto Rider",
-  "short_name": "Asfalto Rider",
+  "name": "Highway Rider",
+  "short_name": "Highway Rider",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",
