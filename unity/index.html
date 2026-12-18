@@ -30,7 +30,7 @@
     <canvas id="unity-canvas" tabindex="-1"></canvas>
     <div id="ar-loading"><h1>HIGHWAY <span>RIDER</span></h1><div id="ar-bar"><div id="ar-fill"></div></div><div id="ar-msg">Cargando… (la primera vez tarda un poco; después anda sin internet)</div></div>
     <div id="ar-rotate"><div class="phone"></div>Girá el celu para jugar<br><small style="opacity:.6;font-size:3.4vmin">Consejo: agregalo a la pantalla de inicio para pantalla completa</small></div>
-    <script src="Build/WebGL.loader.js?v=202612172314"></script>
+    <script src="Build/WebGL.loader.js?v=202612172337"></script>
     <script>
       var mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
       if (mobile) document.body.classList.add('mobile');
@@ -45,13 +45,13 @@
       var dpr = Math.min(window.devicePixelRatio || 1, mobile ? 2 : 1.5);
       createUnityInstance(canvas, {
         arguments: [],
-        dataUrl: "Build/WebGL.data.unityweb?v=202612172314",
-        frameworkUrl: "Build/WebGL.framework.js.unityweb?v=202612172314",
-        codeUrl: "Build/WebGL.wasm.unityweb?v=202612172314",
+        dataUrl: "Build/WebGL.data.unityweb?v=202612172337",
+        frameworkUrl: "Build/WebGL.framework.js.unityweb?v=202612172337",
+        codeUrl: "Build/WebGL.wasm.unityweb?v=202612172337",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "Asfalto",
         productName: "Asfalto Rider",
-        productVersion: "202612172314",
+        productVersion: "202612172337",
         devicePixelRatio: dpr,
         autoSyncPersistentDataPath: true
       }, function (p) { document.getElementById('ar-fill').style.width = Math.round(p * 100) + '%'; }).then(function (u) {
