@@ -30,7 +30,7 @@
     <canvas id="unity-canvas" tabindex="-1"></canvas>
     <div id="ar-loading"><h1>HIGHWAY <span>RIDER</span></h1><div id="ar-bar"><div id="ar-fill"></div></div><div id="ar-msg">Cargando… (la primera vez tarda un poco; después anda sin internet)</div></div>
     <div id="ar-rotate"><div class="phone"></div>Girá el celu para jugar<br><small style="opacity:.6;font-size:3.4vmin">Consejo: agregalo a la pantalla de inicio para pantalla completa</small></div>
-    <script src="Build/WebGL.loader.js"></script>
+    <script src="Build/WebGL.loader.js?v=202612172314"></script>
     <script>
       var mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
       if (mobile) document.body.classList.add('mobile');
@@ -39,17 +39,19 @@
       document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
       document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
       document.addEventListener('dblclick', function (e) { e.preventDefault(); });
+      // guarda los últimos errores de la consola para mostrarlos si el juego no arranca
+      window.__arLog = []; (function () { var oe = console.error; console.error = function () { try { window.__arLog.push(Array.prototype.join.call(arguments, ' ').slice(0, 200)); } catch (e) {} oe.apply(console, arguments); }; })();
       var canvas = document.querySelector('#unity-canvas');
       var dpr = Math.min(window.devicePixelRatio || 1, mobile ? 2 : 1.5);
       createUnityInstance(canvas, {
         arguments: [],
-        dataUrl: "Build/WebGL.data.unityweb",
-        frameworkUrl: "Build/WebGL.framework.js.unityweb",
-        codeUrl: "Build/WebGL.wasm.unityweb",
+        dataUrl: "Build/WebGL.data.unityweb?v=202612172314",
+        frameworkUrl: "Build/WebGL.framework.js.unityweb?v=202612172314",
+        codeUrl: "Build/WebGL.wasm.unityweb?v=202612172314",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "Asfalto",
         productName: "Asfalto Rider",
-        productVersion: "0.1.0",
+        productVersion: "202612172314",
         devicePixelRatio: dpr,
         autoSyncPersistentDataPath: true
       }, function (p) { document.getElementById('ar-fill').style.width = Math.round(p * 100) + '%'; }).then(function (u) {
@@ -62,8 +64,15 @@
             , 'Build/WebGL.wasm.unityweb'
           ]);
         }).catch(function () {});
+        try { sessionStorage.removeItem('ar-retry'); } catch (e) {}
       }).catch(function (message) {
-        document.getElementById('ar-msg').textContent = 'Error: ' + message;
+        // si falla (por ejemplo, archivos viejos guardados mezclados con nuevos): borrar la copia guardada y recargar una vez
+        var tried = false; try { tried = sessionStorage.getItem('ar-retry') === '1'; sessionStorage.setItem('ar-retry', '1'); } catch (e) {}
+        if (!tried) {
+          document.getElementById('ar-msg').textContent = 'Actualizando el juego…';
+          var clear = window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }) : Promise.resolve();
+          clear.catch(function () {}).then(function () { location.reload(); });
+        } else document.getElementById('ar-msg').textContent = 'Error: ' + message + ' — cerrá y volvé a abrir la página. ' + (window.__arLog || []).slice(-3).join(' | ');
       });
     </script>
   </body>
